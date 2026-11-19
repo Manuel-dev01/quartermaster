@@ -1,0 +1,24 @@
+{
+  "name": "@quartermaster/spike-s1-kernel-userop",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Spike S1: Kernel v3.1 via the ZeroDev SDK (useMetaFactory: false) sending a tUSD8 UserOp through a bundler.",
+  "scripts": {
+    "bundler": "bash ../../scripts/run-alto-fork.sh",
+    "probe-bundler": "tsx src/probe-bundler.ts",
+    "userop": "tsx --env-file-if-exists=../../.env src/userop.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@zerodev/ecdsa-validator": "5.4.9",
+    "@zerodev/sdk": "5.5.12",
+    "viem": "2.57.12"
+  },
+  "devDependencies": {
+    "@pimlico/alto": "0.0.21",
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

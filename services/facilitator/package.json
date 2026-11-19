@@ -1,0 +1,11 @@
+{
+  "name": "@quartermaster/facilitator",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Public x402 v2 facilitator for Aevum: /supported, /verify, /settle, idempotency ledger, nonce queue.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+}

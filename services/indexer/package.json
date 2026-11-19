@@ -1,0 +1,11 @@
+{
+  "name": "@quartermaster/indexer",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Indexes DelegationManager, enforcer and tUSD8 events on Aevum (getLogs in 1,000-block chunks).",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+}

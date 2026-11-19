@@ -1,0 +1,23 @@
+{
+  "name": "@quartermaster/spike-s6-indexer",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Spike S6: index tUSD8 Transfer on Aevum with Ponder vs the kit's getLogsChunked poller + SQLite; measure head lag.",
+  "scripts": {
+    "poller": "tsx src/poller.ts",
+    "ponder": "ponder dev --root ponder --disable-ui --port 42069",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@aevum-kit/aevum": "workspace:*",
+    "hono": "4.13.19",
+    "ponder": "0.18.8",
+    "viem": "2.57.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

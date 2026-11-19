@@ -1,0 +1,11 @@
+{
+  "name": "@quartermaster/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "MCP server exposing get_budget, pay_x402, delegate_budget, hire_agent and report, scoped to one delegation.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+}

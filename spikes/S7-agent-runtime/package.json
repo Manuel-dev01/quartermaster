@@ -1,0 +1,20 @@
+{
+  "name": "@quartermaster/spike-s7-agent-runtime",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Spike S7: Tool Runner + claude-opus-5-5 planner with 2 strict tools and a quarantined structured-output extractor.",
+  "scripts": {
+    "scenario": "tsx --env-file-if-exists=../../.env src/scenario.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.9.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

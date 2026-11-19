@@ -1,0 +1,11 @@
+{
+  "name": "@quartermaster/receipts",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "EIP-712 receipts with CDK finality stage (sequenced, virtual, verified) and x-qday-signature webhooks.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+}

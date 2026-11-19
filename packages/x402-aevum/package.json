@@ -1,0 +1,11 @@
+{
+  "name": "@quartermaster/x402-aevum",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "x402 v2 facilitator core (exact/eip3009, exact/erc7710) and Hono merchant middleware for eip155:44005.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+}

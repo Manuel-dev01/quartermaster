@@ -1,0 +1,79 @@
+# Order (CLAUDE.md / MASTER_PROMPT): secret scan → forge build → Shanghai opcode check → forge test → typecheck.
+# Adapted from the Aevum Starter Kit's CI (MIT, PQA Labs).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks git --redact --no-banner --verbose
+
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Submodules (only what we compile)
+        run: bash scripts/init-submodules.sh
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.7.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: forge build
+        run: cd contracts && forge build --sizes
+      - name: Shanghai opcode check (ours + delegation framework)
+        run: node tools/check-shanghai.mjs contracts/out --include lib/delegation-framework/src/
+      - name: forge test (unit)
+        run: cd contracts && forge test --no-match-path 'test/fork/*' -vv
+
+      - name: Spike builds + opcode check (S2–S5)
+        run: |
+          (cd spikes/S4-erc8004 && npm ci --no-audit --no-fund --ignore-scripts)
+          for s in S2-delegation-kernel S3-erc1271-eip3009 S4-erc8004 S5-aevum-counters; do
+            (cd spikes/$s && forge build)
+          done
+          node tools/check-shanghai.mjs spikes/S2-delegation-kernel/out --include lib/delegation-framework/src/
+          node tools/check-shanghai.mjs spikes/S3-erc1271-eip3009/out
+          node tools/check-shanghai.mjs spikes/S4-erc8004/out --include lib/erc-8004-contracts/contracts/ --include node_modules/@openzeppelin/
+          node tools/check-shanghai.mjs spikes/S5-aevum-counters/out
+      - name: S5 probes (local)
+        run: cd spikes/S5-aevum-counters && forge test -vv
+      - name: Fork tests (real Kernel v3.1, EntryPoint, tUSD8 on Aevum)
+        # Uses the public RPC; a flaky network shouldn't block the PR.
+        continue-on-error: true
+        run: |
+          cd contracts && forge test --match-path 'test/fork/*' --fork-url https://rpc-test.qday.info -vv && cd ..
+          for s in S2-delegation-kernel S3-erc1271-eip3009 S4-erc8004; do
+            (cd spikes/$s && forge test --fork-url https://rpc-test.qday.info -vv)
+          done
+
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: typecheck
+        run: pnpm typecheck
+      - name: console build
+        run: pnpm build

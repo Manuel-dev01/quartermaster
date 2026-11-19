@@ -1,0 +1,25 @@
+# Spike S5: gas and zkEVM-counter acceptance on real Aevum (3-link redemption, keccak loop, WOTS+ verify).
+# Local: forge test -vv   Fork dry run + Aevum run: see RESULT.md
+#
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["../../contracts/lib"]
+evm_version = "shanghai"
+auto_detect_solc = true
+optimizer = true
+optimizer_runs = 200
+allow_paths = ["../../contracts", "../common", "../S2-delegation-kernel"]
+remappings = [
+  "forge-std/=../../contracts/lib/forge-std/src/",
+  "@metamask/delegation-framework/=../../contracts/lib/delegation-framework/src/",
+  "@erc7579/=../../contracts/lib/delegation-framework/lib/erc7579-implementation/src/",
+  "@account-abstraction/=../../contracts/lib/delegation-framework/lib/account-abstraction/contracts/",
+  # Use the framework's own OpenZeppelin pin (5.0.2) so the bytecode matches upstream's sources.
+  "@openzeppelin/contracts/=../../contracts/lib/delegation-framework/lib/openzeppelin-contracts/contracts/",
+  "spikes-common/=../common/",
+  "s2/=../S2-delegation-kernel/src/",
+]
+script = "script"
+fs_permissions = [{ access = "read-write", path = "./results" }]

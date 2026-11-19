@@ -1,0 +1,21 @@
+packages:
+  - packages/*
+  - services/*
+  - apps/*
+  - spikes/*
+  - examples
+
+# From the Aevum Starter Kit's package.json "pnpm" block.
+overrides:
+  "@base-org/account": "2.2.0"
+  "ws@>=8.0.0 <8.21.0": "^8.21.0"
+
+# pnpm 11: which dependencies may run install scripts. esbuild (tsx, Next) needs its binary; the rest
+# are optional native speed-ups with pure-JS fallbacks.
+allowBuilds:
+  esbuild: true
+  bufferutil: false
+  keccak: false
+  msgpackr-extract: false
+  protobufjs: false
+  utf-8-validate: false

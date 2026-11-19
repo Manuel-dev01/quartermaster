@@ -1,0 +1,10 @@
+{
+  "name": "@quartermaster/spike-s4-erc8004",
+  "private": true,
+  "license": "MIT",
+  "description": "Spike S4: OpenZeppelin 5.4 sources for building the ERC-8004 registries with Foundry.",
+  "devDependencies": {
+    "@openzeppelin/contracts": "5.4.0",
+    "@openzeppelin/contracts-upgradeable": "5.4.0"
+  }
+}

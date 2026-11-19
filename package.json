@@ -1,0 +1,23 @@
+{
+  "name": "quartermaster",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An org chart for agent money on QDay Aevum: delegated, revocable budgets for AI agents, settled over x402.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@11.1.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "dev": "pnpm --filter @quartermaster/console dev",
+    "build": "pnpm --filter @quartermaster/console build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "fork": "bash scripts/fork.sh",
+    "contracts:build": "cd contracts && forge build && cd .. && node tools/check-shanghai.mjs contracts/out --include lib/delegation-framework/src/",
+    "contracts:test": "cd contracts && forge test --no-match-path 'test/fork/*' -vv",
+    "check:shanghai": "node tools/check-shanghai.mjs contracts/out --include lib/delegation-framework/src/",
+    "secrets:scan": "gitleaks git --redact --verbose"
+  }
+}

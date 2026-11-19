@@ -1,0 +1,19 @@
+# gitleaks config: the default rules, plus a rule for raw 32-byte hex private keys next to key-ish names.
+title = "quartermaster"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "evm-private-key"
+description = "Hex private key assigned to a key-like variable"
+regex = '''(?i)(?:private[_-]?key|priv[_-]?key|secret|signer[_-]?key|pk)\s*[:=]\s*["']?(0x)?[0-9a-f]{64}\b'''
+keywords = ["key", "secret", "pk"]
+
+[allowlist]
+description = "Public constants that look like keys"
+regexTarget = "line"
+regexes = [
+  # EIP-712 / ERC-7201 / Kernel constants and well-known hashes are 32-byte hex too
+  '''(?i)(typehash|_slot|storage_location|wrapper_type_hash|domain_separator|hash)\s*[:=]''',
+]

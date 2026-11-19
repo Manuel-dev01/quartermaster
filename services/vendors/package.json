@@ -1,0 +1,11 @@
+{
+  "name": "@quartermaster/vendors",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Demo x402 vendors: MarketData, WebResearch, Translator agent-org and the malicious ShadyData.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+}

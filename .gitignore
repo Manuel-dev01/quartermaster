@@ -1,0 +1,54 @@
+# ---- from the Aevum Starter Kit ----
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets: every .env file (Next.js also loads .env.production, .env.development…), except examples
+.env*
+!.env.example
+!**/.env.example
+
+# foundry
+contracts/out/
+contracts/cache/
+# deployment logs (keep local runs out; `git add -f` the Aevum 44005 one if you want it in your repo)
+contracts/broadcast/
+
+.DS_Store
+
+# ---- Quartermaster ----
+# Foundry spikes: build output, caches, and local-fork broadcast logs. Aevum (44005) runs are evidence:
+# add them with `git add -f spikes/<spike>/broadcast/*/44005/run-latest.json`.
+spikes/**/out/
+spikes/**/cache/
+spikes/**/broadcast/
+spikes/**/results/*-440050.json
+spikes/**/results/*-31337.json
+
+# key material and local state, never committed
+*.keystore
+keystores/
+vault/
+*.vault.json
+*.sqlite
+*.sqlite-journal
+*.db
+.ponder/
+ponder-env.d.ts
+generated/
+
+# editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+coverage/
+lcov.info
+
+# local run logs and measurements
+*.log
+spikes/S6-indexer/lag.csv
+
+# hot testnet keystores + their password files (never committed)
+.secrets/
