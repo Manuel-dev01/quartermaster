@@ -28,7 +28,8 @@ Behind Cloudflare; `GET /` is 403, JSON-RPC POST works, CORS `*`.
    which QDay's Rundler doesn't serve, so pass `userOperation.estimateFeesPerGas` yourself.
 2. `useMetaFactory: false` plus an explicit `factoryAddress` is all the SDK needs; no ZeroDev project id or paymaster.
 
-## Run the real one (you)
+## Run the real one
+**Automated (2026-11-19):** `bash scripts/s1.sh` starts the client, funds the fresh Kernel from `qm-ops` and waits for the receipt. Manual equivalent:
 ```bash
 cd spikes/S1-kernel-userop
 pnpm userop aevum        # prints a fresh Kernel address and the two funding commands, then waits

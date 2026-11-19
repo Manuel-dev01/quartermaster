@@ -10,9 +10,21 @@ Disabling one delegation kills the whole branch.
 > Based on Aevum Starter Kit (MIT, PQA Labs): https://github.com/qday-io/aevum-starter-kit (commit `b3ee8af`).
 > The kit's original README is kept at [`docs/STARTER_KIT_README.md`](docs/STARTER_KIT_README.md).
 
-**Status (16 Nov 2026):** day 0–1 de-risking is done. See [`spikes/`](spikes/README.md) for the S1–S7 results and
-[`docs/adr/ADR-001-delegation-layer.md`](docs/adr/ADR-001-delegation-layer.md) for the decisions. Next: Phase 1 contracts (gate G1).
-The full README (architecture, addresses, API, threat model) lands in Phase 5.
+**Status (19 Nov 2026):** Phase 1 contracts are built and tested (unit, fuzz, invariants I1–I7, fork tests against
+the real Kernel v3.1 and tUSD8, Slither); gate G1 runs end to end on a local Aevum fork and is ready for the testnet
+(`bash scripts/g1.sh aevum`). Day 0–1 spikes: [`spikes/`](spikes/README.md); decisions:
+[`docs/adr/ADR-001-delegation-layer.md`](docs/adr/ADR-001-delegation-layer.md). The full README lands in Phase 5.
+
+### Contracts (`contracts/src`)
+| Contract | What it does |
+|---|---|
+| `delegation/KernelDelegationManager` | MetaMask DelegationManager + the ERC-7579 hooks Kernel v3.1 needs to install it as an executor |
+| `breaker/BreakerRegistry` | second kill switch: guardians trip a delegation, quarantine an agent or freeze a realm; only the realm resumes |
+| `enforcers/CircuitBreakerEnforcer` | refuses redemptions the registry has stopped |
+| `enforcers/VerifiedPayeeEnforcer` | payee must be a verified ERC-8004 agent wallet (cached reputation) or in a Merkle allowlist |
+| `payees/VerifiedPayeeRegistry` | O(1) ERC-8004-backed payee verification; permissionless score refresh |
+| `enforcers/PurposeTagEnforcer` | binds / records the invoice or task id of every payment |
+| `escrow/EngagementEscrow` | hired agent's fee: EIP-3009-funded, released on ERC-8004 validation or buyer acceptance, refunded on timeout |
 
 ## Layout
 ```

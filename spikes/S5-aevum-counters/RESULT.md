@@ -46,7 +46,8 @@ params ("too many arguments, want at most 2"); `zkevm_estimateCounters` crashes 
 `handleOps{gas: 1_000_000}` with tighter op limits (250k / 250k). The facilitator and any direct-`handleOps` relayer
 need the same rule: tx gas ≥ verificationGasLimit + callGasLimit + preVerificationGas + overhead.
 
-## Run it on Aevum (you)
+## Run it on Aevum
+**Automated (2026-11-19):** `bash scripts/s5.sh aevum` does all of the below from the `qm-ops` testnet keystore (also part of `bash scripts/onchain-all.sh`). Manual equivalent:
 Needs a keystore `qm-deployer` with ≥ 0.05 tUSD8 and ≥ 0.03 tQDAY.
 ```bash
 cd spikes/S5-aevum-counters

@@ -16,4 +16,6 @@ regexTarget = "line"
 regexes = [
   # EIP-712 / ERC-7201 / Kernel constants and well-known hashes are 32-byte hex too
   '''(?i)(typehash|_slot|storage_location|wrapper_type_hash|domain_separator|hash)\s*[:=]''',
+  # Solidity interface names from ERC-8004 match the generic-api-key rule
+  '''\bIERC8004(Identity|Reputation|Validation)\b''',
 ]
