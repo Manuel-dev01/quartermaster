@@ -177,23 +177,34 @@ contract MockReputation {
     }
 }
 
+/// Behaves like ERC-8004 v1 ValidationRegistryUpgradeable (b9e466c) as seen through getValidationStatus:
+/// the request already stamps lastUpdate (response 0, no hash, no tag); a response sets score, hash and time.
 contract MockValidation {
     struct V {
         address validator;
         uint256 agentId;
         uint8 response;
+        bytes32 responseHash;
         uint256 lastUpdate;
     }
 
     mapping(bytes32 => V) public v;
 
     function request(bytes32 requestHash, address validator, uint256 agentId) external {
-        v[requestHash] = V(validator, agentId, 0, 0);
+        require(v[requestHash].validator == address(0), "exists");
+        v[requestHash] = V(validator, agentId, 0, bytes32(0), block.timestamp);
     }
 
+    /// Responds with a report hash, as Quartermaster's validators do.
     function respond(bytes32 requestHash, uint8 response) external {
+        respondWith(requestHash, response, keccak256(abi.encode(requestHash, response)));
+    }
+
+    function respondWith(bytes32 requestHash, uint8 response, bytes32 responseHash) public {
         require(msg.sender == v[requestHash].validator, "not validator");
+        require(response <= 100, "resp>100");
         v[requestHash].response = response;
+        v[requestHash].responseHash = responseHash;
         v[requestHash].lastUpdate = block.timestamp;
     }
 
@@ -204,6 +215,6 @@ contract MockValidation {
     {
         V memory x = v[requestHash];
         require(x.validator != address(0), "unknown");
-        return (x.validator, x.agentId, x.response, bytes32(0), "", x.lastUpdate);
+        return (x.validator, x.agentId, x.response, x.responseHash, "", x.lastUpdate);
     }
 }

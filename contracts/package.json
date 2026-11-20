@@ -1,0 +1,10 @@
+{
+  "name": "@quartermaster/contracts-deps",
+  "private": true,
+  "license": "MIT",
+  "description": "OpenZeppelin 5.4.0 sources that the ERC-8004 registries (lib/erc-8004-contracts @ b9e466c) are built with. Not part of the pnpm workspace; Foundry context remappings scope these to lib/erc-8004-contracts/.",
+  "devDependencies": {
+    "@openzeppelin/contracts": "5.4.0",
+    "@openzeppelin/contracts-upgradeable": "5.4.0"
+  }
+}

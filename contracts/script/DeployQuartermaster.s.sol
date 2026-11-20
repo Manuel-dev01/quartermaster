@@ -2,6 +2,7 @@
 pragma solidity 0.8.23;
 
 import { Script } from "forge-std/Script.sol";
+import { VmSafe } from "forge-std/Vm.sol";
 import { console2 } from "forge-std/console2.sol";
 import { AllowedTargetsEnforcer } from "@metamask/delegation-framework/enforcers/AllowedTargetsEnforcer.sol";
 import { AllowedMethodsEnforcer } from "@metamask/delegation-framework/enforcers/AllowedMethodsEnforcer.sol";
@@ -25,7 +26,7 @@ import { IERC8004Identity, IERC8004Reputation, IERC8004Validation } from "../src
 
 /// Deterministic deployment of the Quartermaster contracts through the Arachnid CREATE2 deployer
 /// (0x4e59…956C, live on Aevum). Idempotent: anything already at its CREATE2 address is kept.
-/// Writes deployments/<chainid>.json.
+/// Writes deployments/<chainid>.json, merging: keys already in the file are kept unless redeployed here.
 ///
 /// Env: QM_OWNER (DelegationManager / payee-registry owner; default: the broadcaster),
 ///      QM_SALT (default "quartermaster.v1"),
@@ -41,6 +42,9 @@ contract DeployQuartermaster is Script {
     function run() external {
         salt = keccak256(bytes(vm.envOr("QM_SALT", string("quartermaster.v1"))));
         require(CREATE2_DEPLOYER.code.length > 0, "Arachnid CREATE2 deployer missing on this chain");
+        string memory path = string.concat(vm.projectRoot(), "/../deployments/", vm.toString(block.chainid), ".json");
+        // Merge: keep every key already recorded (e.g. the ERC-8004 registries from DeployERC8004.s.sol).
+        if (vm.exists(path)) out = vm.serializeJson(json, vm.readFile(path));
         vm.startBroadcast();
         (, address me,) = vm.readCallers();
         address owner = vm.envOr("QM_OWNER", me);
@@ -86,7 +90,10 @@ contract DeployQuartermaster is Script {
         vm.serializeAddress(json, "tUSD8", tusd8);
         vm.serializeUint(json, "block", block.number);
         out = vm.serializeString(json, "commit", vm.envOr("QM_COMMIT", string("unknown")));
-        string memory path = string.concat(vm.projectRoot(), "/../deployments/", vm.toString(block.chainid), ".json");
+        if (vm.isContext(VmSafe.ForgeContext.ScriptDryRun)) {
+            console2.log("dry run (no --broadcast): not writing", path);
+            return;
+        }
         vm.writeJson(out, path);
         console2.log("DelegationManager:", dm);
         console2.log("wrote", path);

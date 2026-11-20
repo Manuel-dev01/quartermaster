@@ -35,10 +35,16 @@ jobs:
         with:
           node-version: 22
 
+      - name: OpenZeppelin 5.4 for the ERC-8004 registries (contracts/package.json, outside the pnpm workspace)
+        run: cd contracts && npm ci --no-audit --no-fund --ignore-scripts
+      - name: forge build (ERC-8004 registries, profile erc8004 → out/erc8004)
+        run: cd contracts && FOUNDRY_PROFILE=erc8004 forge build --sizes
       - name: forge build
         run: cd contracts && forge build --sizes
-      - name: Shanghai opcode check (ours + delegation framework)
-        run: node tools/check-shanghai.mjs contracts/out --include lib/delegation-framework/src/
+      - name: Shanghai opcode check (ours + delegation framework + ERC-8004 registries and their OZ 5.4)
+        run: |
+          node tools/check-shanghai.mjs contracts/out --include lib/delegation-framework/src/ --include lib/erc-8004-contracts/contracts/ --include node_modules/@openzeppelin/
+          node tools/check-shanghai.mjs contracts/out/erc8004 --include lib/erc-8004-contracts/contracts/ --include node_modules/@openzeppelin/
       - name: forge test (unit)
         run: cd contracts && forge test --no-match-path 'test/fork/*' -vv
 

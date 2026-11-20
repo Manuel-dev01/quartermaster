@@ -149,12 +149,21 @@ contract EngagementEscrow {
 
     /// @dev Answered only if the agreed validator answered for the agreed provider. Unknown requests count as
     ///      unanswered (the registry reverts on them).
+    ///      The ERC-8004 v1 ValidationRegistry stamps `lastUpdate` on the *request* (response 0, no hash, no tag)
+    ///      and exposes no `hasResponse` getter, so `lastUpdate != 0` alone would read a pending request as a
+    ///      failing score and let anyone refund the buyer before the validator answers. A response counts once it
+    ///      carries a non-zero score, a responseHash or a tag. A bare 0 with neither is indistinguishable from
+    ///      pending: it stays unanswered and the buyer is refunded after the deadline. Validators that fail work
+    ///      early must post a responseHash (Quartermaster's validators always do).
     function _validationResult(Terms storage t) internal view returns (bool answered, uint8 response) {
         if (address(validation) == address(0)) return (false, 0);
         try validation.getValidationStatus(t.requestHash) returns (
-            address validator, uint256 agentId, uint8 resp, bytes32, string memory, uint256 lastUpdate
+            address validator, uint256 agentId, uint8 resp, bytes32 responseHash, string memory tag, uint256 lastUpdate
         ) {
-            if (validator == t.validator && agentId == t.providerAgentId && lastUpdate != 0) return (true, resp);
+            bool responded = resp != 0 || responseHash != bytes32(0) || bytes(tag).length != 0;
+            if (validator == t.validator && agentId == t.providerAgentId && lastUpdate != 0 && responded) {
+                return (true, resp);
+            }
         } catch { }
         return (false, 0);
     }

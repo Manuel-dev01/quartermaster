@@ -101,6 +101,46 @@ contract EngagementEscrowTest is Test {
         assertEq(token.balanceOf(buyer), 100e6);
     }
 
+    /// Regression: ERC-8004's registry stamps lastUpdate on the *request*. A pending request (response 0, no hash)
+    /// must neither release nor let anyone refund the buyer before the validator answers.
+    function test_pendingRequestIsNotAFailingScore() public {
+        EngagementEscrow.Terms memory t = _terms(3e6, "r1");
+        bytes32 id = _fund(t);
+        validation.request(t.requestHash, validator, AGENT);
+        vm.expectRevert(EngagementEscrow.NotValidated.selector);
+        escrow.release(id);
+        vm.expectRevert(EngagementEscrow.NotRefundable.selector);
+        escrow.refund(id);
+        vm.prank(validator);
+        validation.respond(t.requestHash, 85);
+        escrow.release(id);
+        assertEq(token.balanceOf(payee), 3e6);
+    }
+
+    /// A 0 with a report hash is a real (failing) answer; a bare 0 is indistinguishable from pending.
+    function test_zeroScore_hashedRefundsNow_bareWaitsForDeadline() public {
+        EngagementEscrow.Terms memory t = _terms(3e6, "r2");
+        bytes32 id = _fund(t);
+        validation.request(t.requestHash, validator, AGENT);
+        vm.prank(validator);
+        validation.respondWith(t.requestHash, 0, keccak256("report"));
+        escrow.refund(id);
+        assertEq(token.balanceOf(buyer), 100e6);
+
+        t = _terms(3e6, "r3");
+        id = _fund(t);
+        validation.request(t.requestHash, validator, AGENT);
+        vm.prank(validator);
+        validation.respondWith(t.requestHash, 0, bytes32(0));
+        vm.expectRevert(EngagementEscrow.NotRefundable.selector);
+        escrow.refund(id);
+        vm.expectRevert(EngagementEscrow.NotValidated.selector);
+        escrow.release(id);
+        vm.warp(t.deadline + 1);
+        escrow.refund(id);
+        assertEq(token.balanceOf(buyer), 100e6);
+    }
+
     function test_buyerCanAcceptEarly_othersCannot() public {
         EngagementEscrow.Terms memory t = _terms(3e6, "e4");
         bytes32 id = _fund(t);
@@ -161,6 +201,7 @@ contract EngagementEscrowTest is Test {
     function testFuzz_conservation(uint128 a, uint128 b, uint8 score) public {
         a = uint128(bound(a, 1, 40e6));
         b = uint128(bound(b, 1, 40e6));
+        score = uint8(bound(score, 0, 100)); // ERC-8004 responses are 0..100 (the registry reverts above)
         EngagementEscrow.Terms memory t1 = _terms(a, "f1");
         EngagementEscrow.Terms memory t2 = _terms(b, "f2");
         bytes32 id1 = _fund(t1);

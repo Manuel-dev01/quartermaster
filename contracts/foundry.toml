@@ -11,7 +11,8 @@ auto_detect_solc = true
 optimizer = true
 optimizer_runs = 200
 # deploy + G1 scripts write deployments/<chainid>.json and docs/evidence/*
-fs_permissions = [{ access = "read-write", path = "../deployments" }, { access = "read-write", path = "../docs/evidence" }]
+# ./out: scripts and tests load the ERC-8004 registry artifacts by path (vm.getCode), see script/lib/ERC8004Deployer.sol
+fs_permissions = [{ access = "read-write", path = "../deployments" }, { access = "read-write", path = "../docs/evidence" }, { access = "read", path = "./out" }]
 remappings = [
   "forge-std/=lib/forge-std/src/",
   "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
@@ -21,6 +22,9 @@ remappings = [
   # The framework is built and audited against its own OpenZeppelin pin (5.0.2); keep it.
   "lib/delegation-framework/:@openzeppelin/contracts/=lib/delegation-framework/lib/openzeppelin-contracts/contracts/",
 ]
+# NOTE: every remapping lands in each contract's solc metadata, so it changes the metadata hash and therefore
+# every CREATE2 address. Don't add remappings here for third-party code: the live Phase 1 deployment
+# (deployments/44005.json) must rebuild byte for byte. The ERC-8004 registries build in [profile.erc8004].
 
 [profile.default.fuzz]
 runs = 256
@@ -39,3 +43,26 @@ local = "http://127.0.0.1:8545"
 
 [fmt]
 line_length = 110
+
+# ERC-8004 v1 registries (lib/erc-8004-contracts, commit b9e466c), with upstream's settings: solc 0.8.24, viaIR,
+# 200 runs, shanghai, OpenZeppelin 5.4.0 (`npm ci` in contracts/ installs it into node_modules, outside the pnpm
+# workspace). Kept out of the default profile so its remappings don't touch our bytecode (see the NOTE above).
+#   FOUNDRY_PROFILE=erc8004 forge build    → out/erc8004/, which script/lib/ERC8004Deployer.sol loads by path.
+# Run it before `forge test` / the deploy scripts (scripts/phase2-registries.sh and CI do).
+[profile.erc8004]
+src = "erc8004"
+test = "erc8004"
+script = "erc8004"
+out = "out/erc8004"
+cache_path = "cache/erc8004"
+libs = ["lib"]
+evm_version = "shanghai"
+auto_detect_solc = false
+solc_version = "0.8.24"
+via_ir = true
+optimizer = true
+optimizer_runs = 200
+remappings = [
+  "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+  "@openzeppelin/contracts-upgradeable/=node_modules/@openzeppelin/contracts-upgradeable/",
+]

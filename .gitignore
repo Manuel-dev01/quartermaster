@@ -61,3 +61,7 @@ docs/evidence/*-440050*
 # S1/S5 run logs
 spikes/S1-kernel-userop/*.log
 spikes/**/results/*-440050*
+
+# local-fork deployment outputs (Aevum 44005 ones are committed)
+deployments/440050*.json
+deployments/31337*.json
