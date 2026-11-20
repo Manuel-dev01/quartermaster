@@ -1,0 +1,89 @@
+# Deployment packaging: builds every image from deploy/Dockerfile WITHOUT pushing, validates the compose file in both
+# modes, checks fly.toml / railway.json / vercel.json parse, and smoke-tests a container (vendors: no chain needed).
+# Separate from ci.yml on purpose. Nothing here deploys, pushes or touches a chain.
+name: Images
+
+on:
+  push:
+    branches: [main]
+    paths: [deploy/**, .dockerignore, scripts/demo-up.sh, scripts/healthcheck.sh, services/**, packages/**, apps/console/**, pnpm-lock.yaml, pnpm-workspace.yaml, .github/workflows/images.yml]
+  pull_request:
+    paths: [deploy/**, .dockerignore, scripts/demo-up.sh, scripts/healthcheck.sh, services/**, packages/**, apps/console/**, pnpm-lock.yaml, pnpm-workspace.yaml, .github/workflows/images.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: |
+          bash -n scripts/demo-up.sh
+          bash -n scripts/healthcheck.sh
+          sh -n deploy/bin/qm-run.sh
+          node --check deploy/supervisor.mjs
+          node --check deploy/bin/qm-health.mjs
+      - name: docker compose config (fork and aevum)
+        run: |
+          for m in fork aevum; do
+            docker compose -f deploy/docker-compose.yml --env-file deploy/env/$m.env \
+              --profile anvil --profile console --profile tools config -q
+            echo "$m: ok"
+          done
+      - name: fly.toml, railway.json, vercel.json parse
+        run: |
+          python3 -c "import tomllib; d=tomllib.load(open('deploy/fly.toml','rb')); assert d['http_service']['internal_port']==8080; print('fly.toml ok')"
+          node -e 'for (const f of ["deploy/railway.json","deploy/vercel/vercel.json"]) { JSON.parse(require("fs").readFileSync(f,"utf8")); console.log(f, "ok"); }'
+      - name: No secrets in the build context rules
+        run: |
+          for p in .env .secrets '**/keystores' '**/*.pw' '**/vault' '**/*.vault.json' '**/*.sqlite' deploy/.run deploy/secrets; do
+            grep -qxF "$p" .dockerignore || { echo ".dockerignore is missing $p"; exit 1; }
+          done
+
+  build:
+    needs: config
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [services, services-cast, all, console]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.target }} (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          target: ${{ matrix.target }}
+          push: false
+          load: ${{ matrix.target == 'services' }}
+          tags: quartermaster/${{ matrix.target }}:ci
+          cache-from: type=gha,scope=qm-${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=qm-${{ matrix.target }}
+      - name: Image holds no secrets or local state
+        if: matrix.target == 'services'
+        run: |
+          found=$(docker run --rm --entrypoint sh quartermaster/services:ci -c \
+            'find /app -path /app/node_modules -prune -o \( -name ".env" -o \( -name ".env.*" ! -name ".env.example" \) -o -name "*.pw" -o -name "*.sqlite*" -o -name "*.vault.json" -o -name keystores -o -name .secrets \) -print | grep -v node_modules || true')
+          [ -z "$found" ] || { echo "unexpected files in the image:"; echo "$found"; exit 1; }
+      - name: Smoke test (vendors /health, through the edge too)
+        if: matrix.target == 'services'
+        run: |
+          docker network create qm-ci
+          docker run -d --name vendors --network qm-ci -e QM_VENDORS_HOST=0.0.0.0 -e QM_FACILITATOR_URL=http://127.0.0.1:9 quartermaster/services:ci vendors
+          docker run -d --name edge --network qm-ci -p 18080:8080 -e QM_SERVICES=none -e QM_HEALTH_SERVICES=vendors \
+            -e QM_UPSTREAM_VENDORS=http://vendors:4100 -e QM_CORS_ORIGINS=https://console.example quartermaster/services:ci all
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:18080/healthz && break; sleep 2; done
+          curl -sf http://127.0.0.1:18080/vendors/health
+          curl -sf -o /dev/null -D - -X OPTIONS http://127.0.0.1:18080/vendors/marketdata \
+            -H 'Origin: https://console.example' -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: payment-signature' \
+            | grep -i '^access-control-allow-origin: https://console.example'
+          docker logs vendors | tail -5; docker logs edge | tail -5

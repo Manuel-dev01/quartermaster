@@ -10,7 +10,9 @@
  *   GET  /api/receipts?limit&cursor          → ReceiptsPage
  *   GET  /api/receipts/export.csv            → text/csv
  *   GET  /api/approvals                      → Approval[]
- *   POST /api/approvals/:id/approve          ← ApproveRequest → ApproveResult  (admin token for the demo org)
+ *   GET  /api/approvals/:id/draft            → ApprovalDraft  (own org: the hash the treasury owner's wallet signs)
+ *   POST /api/approvals/:id/approve          ← ApproveRequest → ApproveResult  (admin token for the demo org;
+ *                                              own org: {draftId, signature}, checked by ERC-1271 on the treasury)
  *   POST /api/approvals/:id/reject           → Approval
  *   GET  /api/alerts                         → Alert[]        (watchtower, proxied with the admin token)
  *   POST /api/kill                           ← KillRequest → KillResult      (admin token; guardian tx)
@@ -22,6 +24,8 @@
  *   POST /api/redteam/run                    ← { cases?: string[] } → RunStarted (admin)
  *   GET  /api/runs/:id/events                → text/event-stream of RunEvent (SSE)
  *   GET  /api/vendors                        → Vendor[]       (catalog + ERC-8004 verification)
+ *   POST /api/registry/delegations           ← RegisterDelegations → RegisterDelegationsResult (admin; runtimes
+ *                                              that sign grants off-chain feed the live tree)
  * Setup wizard (a visitor's own treasury; the visitor's wallet signs, our relayer submits handleOps):
  *   POST /api/setup/kernel                   ← SetupKernelRequest → SetupKernelPlan
  *   POST /api/setup/kernel/submit            ← SetupKernelSubmit → TxResult
@@ -113,8 +117,24 @@ export const Approval = z.object({
   expiresAt: iso.nullable(),
 });
 export type Approval = z.infer<typeof Approval>;
-/** Demo org: the gateway signs with qm-cfo via the signer. Own org: the console sends the wallet's signature. */
-export const ApproveRequest = z.object({ signature: hex.optional() });
+/**
+ * Own org: what the treasury owner's wallet signs to approve. `hash` is Kernel v3.1's wrapped hash of the grant
+ * (a single-use delegation for payments, the escrow's receiveWithAuthorization for hires); sign it as raw ECDSA or
+ * with personal_sign over the 32 raw bytes (Kernel's ECDSA validator accepts both). Valid until `expiresAt`.
+ */
+export const ApprovalDraft = z.object({
+  approvalId: z.string(),
+  draftId: z.string(),
+  kind: z.enum(["payment", "escrow"]),
+  treasury: address,
+  hash: hex32,
+  signWith: z.string(),
+  summary: z.array(z.string()),
+  expiresAt: iso,
+});
+export type ApprovalDraft = z.infer<typeof ApprovalDraft>;
+/** Demo org: the gateway signs with qm-cfo via the signer. Own org: the console sends the wallet's signature over the draft. */
+export const ApproveRequest = z.object({ signature: hex.optional(), draftId: z.string().optional() });
 export const ApproveResult = z.object({ approval: Approval, delegationHash: hex32.nullable(), tx: hex32.nullable() });
 export type ApproveResult = z.infer<typeof ApproveResult>;
 
@@ -220,3 +240,11 @@ export const SetupKernelPlan = z.object({
 });
 export type SetupKernelPlan = z.infer<typeof SetupKernelPlan>;
 export const SetupKernelSubmit = z.object({ userOp: z.record(z.string(), z.unknown()), signature: hex });
+
+/** Delegation JSON as in SandboxSession.chain (bigint salt as a decimal string). */
+export const RegisterDelegations = z.object({
+  delegations: z.array(z.record(z.string(), z.unknown())).min(1).max(50),
+  kind: z.enum(["root", "grant", "approval", "leaf"]).optional(),
+  label: z.string().max(80).optional(),
+});
+export const RegisterDelegationsResult = z.object({ hashes: z.array(hex32) });

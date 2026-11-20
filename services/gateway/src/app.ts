@@ -1,0 +1,242 @@
+/**
+ * The gateway's HTTP API (Hono): the routes in @quartermaster/api, each response parsed with its schema before it is
+ * sent (a mismatch is a 500 and a log line, never a malformed body). Errors are `{error}` in plain language.
+ *
+ * Public: health, org, tree, receipts (+ CSV), approvals (read), alerts, settlements, vendors, policy preview,
+ * sandbox session, setup wizard, run event streams. Admin (bearer token): approve/reject, kill, showcase/redteam runs,
+ * registry feed.
+ */
+import { createHash, timingSafeEqual } from "node:crypto";
+import { Hono, type Context, type Next } from "hono";
+import { cors } from "hono/cors";
+import { streamSSE } from "hono/streaming";
+import { getConnInfo } from "@hono/node-server/conninfo";
+import { z, type ZodType } from "zod";
+import * as api from "@quartermaster/api";
+import type { ApprovalsService } from "./approvals";
+import { assertCanBroadcast } from "./chain";
+import type { InfoService } from "./info";
+import { kill, type KillDeps } from "./kill";
+import { previewPolicy, type PolicyDeps } from "./policy";
+import type { ReceiptsService } from "./receipts";
+import { delegationFromJson, type Registry } from "./registry";
+import type { RunManager } from "./runs";
+import type { SandboxService } from "./sandbox";
+import type { SetupService } from "./setup";
+import type { TreeService } from "./tree";
+import { HttpError, UpstreamError, WindowLimiter } from "./util";
+
+export interface AppDeps {
+  chainId: number;
+  live: boolean;
+  adminTokens: string[];
+  corsOrigins: string[];
+  trustProxy: boolean;
+  info: InfoService;
+  tree: TreeService;
+  receipts: ReceiptsService;
+  approvals?: ApprovalsService;
+  killDeps: KillDeps;
+  policy: PolicyDeps;
+  policyPerIpPerHour: number;
+  sandbox: SandboxService;
+  setup: SetupService;
+  runs: RunManager;
+  registry: Registry;
+  log?: (e: { level: string; msg: string; [k: string]: unknown }) => void;
+}
+
+const digest = (s: string) => createHash("sha256").update(s, "utf8").digest();
+const plainIssues = (e: z.ZodError) => e.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");
+
+export function createGatewayApp(d: AppDeps) {
+  const app = new Hono();
+  const log = d.log ?? (() => {});
+  const admins = d.adminTokens.map(digest);
+  const policyLimiter = new WindowLimiter(d.policyPerIpPerHour, 3_600_000);
+
+  app.use("/api/*", cors({ origin: d.corsOrigins.includes("*") ? "*" : d.corsOrigins, allowHeaders: ["authorization", "content-type", "last-event-id"], allowMethods: ["GET", "POST", "OPTIONS"], maxAge: 600 }));
+  app.use("/api/*", async (c, next) => {
+    await next();
+    if (!c.res.headers.has("cache-control")) c.header("cache-control", "no-store");
+  });
+
+  app.onError((err, c) => {
+    if (err instanceof HttpError) {
+      if (err.status === 429 && typeof err.extra.retryAfter === "number") c.header("retry-after", String(err.extra.retryAfter));
+      return c.json({ error: err.message, ...err.extra }, err.status as 400);
+    }
+    if (err instanceof UpstreamError) return c.json({ error: err.message }, err.status === 503 ? 503 : 502);
+    log({ level: "error", msg: "unhandled", path: c.req.path, err: err instanceof Error ? err.message : String(err) });
+    return c.json({ error: "The gateway hit an internal error." }, 500);
+  });
+  app.notFound((c) => c.json({ error: "Not found." }, 404));
+
+  /** Validate the response with the contract before sending it. */
+  const send = <S extends ZodType>(c: Context, schema: S, value: z.input<S>, status = 200) => {
+    const p = schema.safeParse(value);
+    if (!p.success) {
+      log({ level: "error", msg: "response doesn't match the api contract", path: c.req.path, issues: plainIssues(p.error) });
+      return c.json({ error: "The gateway built a response that doesn't match its contract; this is a bug." }, 500);
+    }
+    return c.json(p.data as object, status as 200);
+  };
+  const body = async <S extends ZodType>(c: Context, schema: S): Promise<z.output<S>> => {
+    const raw = await c.req.json().catch(() => undefined);
+    const p = schema.safeParse(raw ?? {});
+    if (!p.success) throw new HttpError(400, `The request doesn't fit: ${plainIssues(p.error)}`);
+    return p.data;
+  };
+  const ipOf = (c: Context) => {
+    if (d.trustProxy) {
+      const f = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+      if (f) return f;
+    }
+    try {
+      return getConnInfo(c).remote.address ?? "unknown";
+    } catch {
+      return "unknown";
+    }
+  };
+  const admin = async (c: Context, next: Next) => {
+    if (!admins.length) throw new HttpError(503, "Admin actions are off: this gateway has no admin token (QM_GATEWAY_ADMIN_TOKEN_FILE).");
+    const m = /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "");
+    const ok = m ? admins.some((a) => timingSafeEqual(a, digest(m[1]!))) : false;
+    if (!ok) throw new HttpError(401, "This action needs the gateway's admin token.");
+    await next();
+  };
+  const approvals = () => {
+    if (!d.approvals) throw new HttpError(503, "The approvals queue isn't available on this gateway.");
+    return d.approvals;
+  };
+
+  // ---------------------------------------------------------------- reads
+  app.get("/api/health", async (c) => send(c, api.Health, await d.info.health()));
+  app.get("/api/org", async (c) => send(c, api.Org, await d.info.org()));
+  app.get("/api/tree", async (c) => send(c, api.Tree, await d.tree.get()));
+  app.get("/api/receipts", async (c) => {
+    const limit = Number(c.req.query("limit") ?? 50);
+    return send(c, api.ReceiptsPage, await d.receipts.page(Number.isFinite(limit) ? limit : 50, c.req.query("cursor") ?? undefined));
+  });
+  app.get("/api/receipts/export.csv", async (c) => c.body(await d.receipts.csv(), 200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="quartermaster-receipts.csv"' }));
+  app.get("/api/approvals", (c) => send(c, z.array(api.Approval), approvals().list()));
+  app.get("/api/alerts", async (c) => send(c, z.array(api.Alert), await d.info.alerts()));
+  app.get("/api/settlements/:id", async (c) => send(c, api.Settlement, await d.info.settlement(c.req.param("id") ?? "")));
+  app.get("/api/vendors", async (c) => send(c, z.array(api.Vendor), await d.info.vendors()));
+
+  // ---------------------------------------------------------------- approvals
+  app.get("/api/approvals/:id/draft", async (c) => send(c, api.ApprovalDraft, await approvals().draft(c.req.param("id"))));
+  app.post("/api/approvals/:id/approve", async (c) => {
+    const b = await body(c, api.ApproveRequest);
+    // own-org approvals carry the owner's signature (checked by ERC-1271); the demo org needs the admin token
+    if (!b.signature) await admin(c, async () => {});
+    return send(c, api.ApproveResult, await approvals().approve(c.req.param("id"), { signature: b.signature as `0x${string}` | undefined, draftId: b.draftId }));
+  });
+  app.post("/api/approvals/:id/reject", admin, async (c) => {
+    const b = await body(c, z.object({ reason: z.string().max(200).optional() }));
+    return send(c, api.Approval, approvals().reject(c.req.param("id") ?? "", b.reason));
+  });
+
+  // ---------------------------------------------------------------- kill switches
+  app.post("/api/kill", admin, async (c) => send(c, api.KillResult, await kill(d.killDeps, await body(c, api.KillRequest))));
+
+  // ---------------------------------------------------------------- policy assistant (never signs)
+  app.post("/api/policy/preview", async (c) => {
+    const b = await body(c, api.PolicyPreviewRequest);
+    const ip = ipOf(c);
+    if (!policyLimiter.take(ip)) throw new HttpError(429, "Too many policy previews from your network; try again later.", { retryAfter: policyLimiter.retryAfter(ip) });
+    return send(c, api.PolicyPreview, await previewPolicy(d.policy, b.text, b.parent));
+  });
+
+  // ---------------------------------------------------------------- judge sandbox
+  app.post("/api/sandbox/session", async (c) => {
+    const b = await body(c, api.SandboxSessionRequest);
+    return send(c, api.SandboxSession, await d.sandbox.create(b.address, ipOf(c), b.captcha));
+  });
+  app.get("/api/sandbox/session/:address", async (c) => send(c, api.SandboxSession, await d.sandbox.status(c.req.param("address"))));
+
+  // ---------------------------------------------------------------- setup wizard
+  app.post("/api/setup/kernel", async (c) => {
+    const b = await body(c, api.SetupKernelRequest);
+    return send(c, api.SetupKernelPlan, await d.setup.plan(b.owner, ipOf(c), b.initialGrant));
+  });
+  app.post("/api/setup/kernel/submit", async (c) => {
+    const b = await body(c, api.SetupKernelSubmit);
+    return send(c, api.TxResult, await d.setup.submit(b.userOp, b.signature as `0x${string}`, ipOf(c)));
+  });
+
+  // ---------------------------------------------------------------- background runs (SSE)
+  const started = (c: Context, id: string) => send(c, api.RunStarted, { id, eventsUrl: `/api/runs/${id}/events` }, 202);
+  app.post("/api/showcase/run", admin, async (c) => {
+    assertCanBroadcast(d.chainId, d.live, "The showcase");
+    return started(c, d.runs.start("showcase").id);
+  });
+  app.post("/api/redteam/run", admin, async (c) => {
+    const b = await body(c, z.object({ cases: z.array(z.string().max(40)).max(20).optional() }));
+    assertCanBroadcast(d.chainId, d.live, "The red-team suite");
+    return started(c, d.runs.start("redteam", { cases: b.cases }).id);
+  });
+  app.get("/api/runs/:id/events", async (c) => {
+    const id = c.req.param("id");
+    if (!d.runs.get(id)) throw new HttpError(404, `There's no run ${id}.`);
+    const after = Number(c.req.header("last-event-id") ?? c.req.query("after") ?? 0) || 0;
+    return streamSSE(c, async (stream) => {
+      let resolveDone!: () => void;
+      const done = new Promise<void>((r) => (resolveDone = r));
+      const queue: api.RunEvent[] = [];
+      let wake: (() => void) | undefined;
+      const unsubscribe = d.runs.subscribe(
+        id,
+        after,
+        (e) => {
+          queue.push(api.RunEvent.parse(e));
+          wake?.();
+        },
+        () => resolveDone(),
+      );
+      let finished = false;
+      void done.then(() => {
+        finished = true;
+        wake?.();
+      });
+      stream.onAbort(() => {
+        finished = true;
+        unsubscribe();
+        wake?.();
+      });
+      const ping = setInterval(() => void stream.writeSSE({ event: "ping", data: "{}" }).catch(() => undefined), 15_000);
+      try {
+        for (;;) {
+          while (queue.length) {
+            const e = queue.shift()!;
+            await stream.writeSSE({ id: String(e.seq), event: "run", data: JSON.stringify(e) });
+          }
+          if (finished) break;
+          await new Promise<void>((r) => (wake = r));
+          wake = undefined;
+        }
+      } finally {
+        clearInterval(ping);
+        unsubscribe();
+      }
+    });
+  });
+
+  // ---------------------------------------------------------------- registry feed (runtimes that sign grants off-chain)
+  app.post("/api/registry/delegations", admin, async (c) => {
+    const b = await body(c, api.RegisterDelegations);
+    const hashes = b.delegations.map((j) => {
+      let del;
+      try {
+        del = delegationFromJson(j);
+      } catch {
+        throw new HttpError(400, "Each delegation needs delegate, delegator, authority, caveats, salt (decimal string) and signature.");
+      }
+      return d.registry.put(del, { kind: b.kind, label: b.label, source: "registered" });
+    });
+    d.tree.invalidate();
+    return send(c, api.RegisterDelegationsResult, { hashes });
+  });
+
+  return app;
+}

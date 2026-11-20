@@ -9,4 +9,5 @@ export * from "./store";
 export * from "./reporter";
 export * from "./app";
 export * from "./client";
-export { readSignerConfig, parsePolicies, buildContext, delegationVerifier, budgetFrom, discoverRedeemer, type SignerConfig } from "./config";
+export * from "./txpolicy";
+export { readSignerConfig, readPolicies, parsePolicies, buildContext, delegationVerifier, budgetFrom, discoverRedeemer, type SignerConfig } from "./config";

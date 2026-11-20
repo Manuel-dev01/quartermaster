@@ -12,6 +12,7 @@
 import { getAddress, isAddressEqual, slice, type Address, type Hex } from "viem";
 import { z } from "zod";
 import { linkTerms, type Budget, type LinkTerms, type QmContext } from "@quartermaster/sdk";
+import type { TxPolicy } from "./txpolicy";
 import { DELEGATION_MANAGER_DOMAIN, ROOT_AUTHORITY, delegationHash, type Delegation, type Deployment, type UnsignedDelegation } from "@quartermaster/x402-aevum";
 
 export const MAX_CHAIN_DEPTH = 8;
@@ -65,6 +66,8 @@ export interface AgentPolicy {
   /** Signatures per minute (sustained) and burst. */
   ratePerMinute: number;
   burst: number;
+  /** Transactions this key may sign via POST /sign-tx (contracts, functions, value and gas caps). Unset: none. */
+  tx?: TxPolicy;
 }
 
 export const DEFAULT_POLICY: AgentPolicy = { perPaymentLimit: 2_000_000n, allowRedelegation: true, ratePerMinute: 30, burst: 10 };

@@ -7,7 +7,7 @@
  *
  * A refusal throws `SignerRefusal` with the signer's plain-language reason and a stable `code`.
  */
-import { getAddress, type Address, type Hex, type TypedDataDefinition } from "viem";
+import { getAddress, type Address, type Hex, type TransactionSerializableLegacy, type TypedDataDefinition } from "viem";
 import type { DelegateSigner } from "@quartermaster/sdk";
 import type { Delegation } from "@quartermaster/x402-aevum";
 
@@ -36,6 +36,11 @@ export interface RemoteSigner extends DelegateSigner {
   registerDelegation(d: Delegation): Promise<Hex>;
   /** Delegations the signer knows that were granted to this agent. */
   grants(): Promise<Delegation[]>;
+  /**
+   * Sign a legacy (type-0) transaction under this key's tx policy (POST /sign-tx): only allowlisted contracts and
+   * functions, value and gas caps. Returns the serialized signed tx, ready for eth_sendRawTransaction.
+   */
+  signTransaction(tx: TransactionSerializableLegacy & { chainId: number; nonce: number; to: Address }): Promise<Hex>;
 }
 
 export interface RemoteSignerOptions {
@@ -92,6 +97,13 @@ export async function remoteSigner(url: string, token: string, agent: string, o:
     async registerDelegation(d: Delegation): Promise<Hex> {
       const out = await call("POST", "/delegations", { delegation: d });
       return out.hash as Hex;
+    },
+    async signTransaction(tx: TransactionSerializableLegacy & { chainId: number; nonce: number; to: Address }): Promise<Hex> {
+      const out = await call("POST", "/sign-tx", {
+        agent,
+        tx: { type: "legacy", chainId: tx.chainId, nonce: tx.nonce, gasPrice: tx.gasPrice ?? 0n, gas: tx.gas ?? 0n, to: tx.to, value: tx.value ?? 0n, data: tx.data ?? "0x" },
+      });
+      return out.signedTx as Hex;
     },
     async grants(): Promise<Delegation[]> {
       const out = (await call("GET", `/agents/${enc}/grants`)) as unknown as { delegation: Record<string, unknown> }[];

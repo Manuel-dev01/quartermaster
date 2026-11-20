@@ -204,3 +204,34 @@ It skips with a reason when the fork, the stack or the keystores are missing.
 - **Gas:** `quarantineAgent` costs about 53k gas on the fork (light). Before you rely on that on Aevum, measure it there on the first live run.
 - **Console:** give its server-side proxy the watchtower's admin token (`source: "*"`), and give reporters tokens scoped to their source, using `QM_WATCHTOWER_TOKENS_FILE`.
 - **Decided:** alerts and events are admin-only, and `/health` is public with no agent details. This is implemented.
+
+## Addendum 2026-11-21 (gateway agent): narrow transaction signing, `POST /sign-tx`
+Operational keys (the guardian, the gateway's ops relayer) send a few specific transactions. A raw-hash signer could sign *any* transaction, so they never get `kernelOwner`. Instead, each key can carry a **tx policy**, and `/sign-tx` signs only what that policy allows. Raw-hash signing stays with Kernel owners (qm-cfo).
+
+- **Route:** `POST /sign-tx {agent, tx: {chainId, nonce, gasPrice, gas, to, value, data}}`. Integers go as decimal strings. It returns `{signedTx, hash}`, a legacy (type-0) EIP-155 tx that viem's `signTransaction` signs inside the vault.
+- **Client:** `remoteSigner(...).signTransaction(tx)` returns the serialized tx, ready for `eth_sendRawTransaction`.
+- **Checks, in order** (each has a code and a plain reason, is audited as action `sign-tx`, and is reported to the watchtower as `kind: "denied"`, or `"error"` for `bad-request`):
+  - `bad-request`
+  - `tx-not-legacy`
+  - `tx-not-allowed`: the key has no tx policy
+  - `wrong-chain`
+  - `tx-target-not-allowed`
+  - `tx-selector-not-allowed`: this includes empty calldata
+  - `tx-value-not-allowed`: the default is 0
+  - `tx-gas-too-high`
+  - `tx-gas-price-too-high`
+  - `rate-limited`: the per-key bucket, shared with the other signing routes
+- **Presets (`src/txpolicy.ts`, resolved against deployments):**
+  - `guardian`: BreakerRegistry `tripDelegation`, `quarantineAgent` and `tripRealm`. Gas ≤ 300k, ≤ 100 gwei.
+  - `ops`: EntryPoint v0.7 `handleOps`, plus EngagementEscrow `fund`, `release` and `refund`. Gas ≤ 2M, ≤ 100 gwei.
+- **Config:**
+  - `QM_SIGNER_TX_KEYS="guardian:guardian,ops:ops"` (agent:preset).
+  - Or in `QM_SIGNER_POLICIES_FILE`: `{"ops": {"tx": "ops"}}` or `{"x": {"tx": {"allow": [{"to": "BreakerRegistry", "selectors": ["tripRealm"]}], "maxGas": "200000", "maxGasPriceGwei": "50", "maxValue": "0"}}}`. `to` takes a deployment name, "EntryPoint" or an address. `selectors` takes known function names or 4-byte hex.
+  - A file entry wins per field.
+- **Tests:** `test/txsign.test.ts` has 10 tests covering every refusal, the presets, config merging, signature recovery, audit and reports, token scope and rate limit, and that raw-hash is still refused for operational keys. The suite total is **51/51** (the 41 existing still pass), and typecheck is clean.
+- **Vault setup for the gateway:**
+  - `vault import guardian --qm qm-guardian`: no `--kernel-owner`.
+  - `vault generate ops`: no `--kernel-owner`.
+  - `vault import cfo --qm qm-cfo --kernel-owner`.
+  - `vault generate sandbox`.
+  - Run the signer with `QM_SIGNER_TX_KEYS=guardian:guardian,ops:ops`.

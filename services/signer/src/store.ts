@@ -13,7 +13,7 @@ export interface AuditRow {
   id: number;
   at: string;
   agent: string;
-  action: "sign-delegation" | "sign-hash" | "register";
+  action: "sign-delegation" | "sign-hash" | "sign-tx" | "register";
   outcome: "signed" | "refused" | "registered";
   code: string | null;
   reason: string | null;

@@ -1,0 +1,90 @@
+# Fly.io: the whole Quartermaster backend on ONE machine (deploy/supervisor.mjs), so the signer stays loopback-only
+# next to the gateway. Public routes on one origin: /api (gateway), /vendors, /facilitator, /healthz.
+#
+# Deploy (owner, from the repo root; docs/DEPLOY.md §4):
+#   fly deploy . --config deploy/fly.toml --dockerfile deploy/Dockerfile
+#
+# Secrets are NOT in this file and NOT in the image. Set them with `fly secrets set` (docs/DEPLOY.md §3):
+#   files (base64; written to /run/qm-secrets/<name>, mode 0400, at boot):
+#     QM_FILE_RELAYER_KEYSTORE_B64  QM_FILE_RELAYER_PW_B64          facilitator relayer (qm-relayer)
+#     QM_FILE_RECEIPTS_KEYSTORE_B64 QM_FILE_RECEIPTS_PW_B64         receipts signer (qm-receipts)
+#     QM_FILE_GUARDIAN_KEYSTORE_B64 QM_FILE_GUARDIAN_PW_B64         watchtower guardian (qm-guardian)
+#     QM_FILE_SIGNER_MASTER_PW_B64                                  the vault's master password
+#     QM_FILE_SIGNER_TOKEN_B64                                      signer API token (gateway → signer)
+#     QM_FILE_WATCHTOWER_TOKENS_JSON_B64                            [{token,source:"*"},{token,source:"signer"}]
+#     QM_FILE_SIGNER_WATCHTOWER_TOKEN_B64 QM_FILE_WATCHTOWER_ADMIN_TOKEN_B64 QM_FILE_GATEWAY_ADMIN_TOKEN_B64
+#   values: QM_RECEIPTS_ADMIN_TOKEN, DEEPSEEK_API_KEY, (optional) QM_SANDBOX_CAPTCHA_SECRET
+# The encrypted vault (agents.vault.json) goes on the volume at /data/vault/ (fly ssh sftp; §3.4).
+
+app = "quartermaster-demo" # change to the name you create with `fly apps create`
+primary_region = "sin"     # pick the region with the lowest round trip to rpc-test.qday.info (§2.3)
+kill_signal = "SIGTERM"
+kill_timeout = 30
+
+[build]
+  dockerfile = "Dockerfile" # relative to this file; the deploy command above also passes it explicitly
+  build-target = "all"
+
+[deploy]
+  strategy = "immediate" # one machine with one volume: no rolling/bluegreen
+
+[env]
+  QM_CHAIN_ID = "44005"
+  QM_RPC_URL = "https://rpc-test.qday.info"
+  QM_DATA_DIR = "/data"
+  QM_SECRETS_DIR = "/run/qm-secrets"
+  QM_PUBLIC_URL = "https://quartermaster-demo.fly.dev"                 # this app's public origin
+  QM_CORS_ORIGINS = "https://quartermaster-console.vercel.app"         # the console's origin(s), comma-separated
+  QM_ROOT_REDIRECT = "https://quartermaster-console.vercel.app"        # GET / sends visitors to the console
+  QM_DEPLOYMENTS_FILE = "/app/deployments/44005.json"
+  QM_DEPLOYMENTS = "/app/deployments/44005.json"                        # indexer
+  QM_AGENTS_FILE = "/app/deployments/44005.agents.json"
+  QM_TREASURY = "0xC19314F353a846E5E3332c69B596CC7731295A68"
+  QM_WATCHTOWER_REALMS = "0xC19314F353a846E5E3332c69B596CC7731295A68"
+  QM_INDEXER_WATCH = "treasury:acme:0xC19314F353a846E5E3332c69B596CC7731295A68"
+  # secret file paths (the files come from the QM_FILE_*_B64 secrets above)
+  QM_RELAYER_KEYSTORE = "/run/qm-secrets/relayer-keystore"
+  QM_RELAYER_PASSWORD_FILE = "/run/qm-secrets/relayer-pw"
+  QM_RECEIPTS_KEYSTORE = "/run/qm-secrets/receipts-keystore"
+  QM_RECEIPTS_PASSWORD_FILE = "/run/qm-secrets/receipts-pw"
+  QM_GUARDIAN_KEYSTORE = "/run/qm-secrets/guardian-keystore"
+  QM_GUARDIAN_PASSWORD_FILE = "/run/qm-secrets/guardian-pw"
+  QM_SIGNER_MASTER_PASSWORD_FILE = "/run/qm-secrets/signer-master-pw"
+  QM_SIGNER_TOKEN_FILE = "/run/qm-secrets/signer-token"
+  QM_WATCHTOWER_TOKENS_FILE = "/run/qm-secrets/watchtower-tokens-json"
+  QM_SIGNER_WATCHTOWER_TOKEN_FILE = "/run/qm-secrets/signer-watchtower-token"
+  QM_GATEWAY_WATCHTOWER_TOKEN_FILE = "/run/qm-secrets/watchtower-admin-token"
+  QM_GATEWAY_ADMIN_TOKEN_FILE = "/run/qm-secrets/gateway-admin-token"
+  # broadcast switches: the owner flips these (fly secrets set or edit + deploy) when going live
+  QM_WATCHTOWER_LIVE = "0"
+  QM_GATEWAY_LIVE = "0"
+
+[[mounts]]
+  source = "qm_data"
+  destination = "/data"
+  initial_size = "3gb"
+  snapshot_retention = 14
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off" # the indexer, receipts and watchtower poll continuously; judges get no cold starts
+  auto_start_machines = true
+  min_machines_running = 1
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 400
+
+  [[http_service.checks]]
+    # /livez, not /healthz: a failing Fly check pulls the machine out of routing, and one degraded service
+    # (say receipts) must not take the whole public API down. Monitor /healthz with scripts/healthcheck.sh.
+    grace_period = "60s"
+    interval = "30s"
+    method = "GET"
+    path = "/livez"
+    timeout = "8s"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2gb"

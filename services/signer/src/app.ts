@@ -7,6 +7,7 @@
  *   GET  /agents/:agent/grants                 delegations the signer knows that were granted to this agent
  *   POST /agents/:agent/sign-delegation        {typedData}  → {signature, delegationHash, kind} | 403 refusal
  *   POST /agents/:agent/sign-hash              {hash}       → {signature}  (Kernel owners only)
+ *   POST /sign-tx                              {agent, tx}  → {signedTx, hash}  (keys with a tx policy: exact contracts/functions, caps)
  *   POST /delegations                          {delegation} → {hash}  (signature checked on chain: EOA or ERC-1271)
  *   GET  /delegations/:hash
  *   GET  /audit?agent=&limit=
@@ -15,7 +16,7 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono, type Context } from "hono";
-import { getAddress, type Hex } from "viem";
+import { getAddress, keccak256, type Hex } from "viem";
 import { z } from "zod";
 import { TokenBucketLimiter, delegationHash, delegationTypedData, type Delegation } from "@quartermaster/x402-aevum";
 import type { Budget } from "@quartermaster/sdk";
@@ -29,6 +30,7 @@ import {
   type Refusal,
 } from "./policy";
 import type { Reporter } from "./reporter";
+import { checkTx } from "./txpolicy";
 import type { SignerStore } from "./store";
 import type { AgentInfo, Vault } from "./vault";
 
@@ -195,6 +197,34 @@ export function createSignerApp(deps: SignerDeps) {
     deps.store.audit({ agent: a.name, action: "sign-hash", outcome: "signed", code: null, reason: null, delegationHash: null, kind: "raw-hash" });
     log({ level: "info", msg: "signed raw hash", agent: a.name });
     return c.json({ signature });
+  });
+
+  // Narrow transaction signing for operational keys (guardian, ops relayer): exact contracts and functions, value and
+  // gas caps (src/txpolicy.ts). Body: {agent, tx: {chainId, nonce, gasPrice, gas, to, value, data}} → {signedTx, hash}.
+  app.post("/sign-tx", async (c) => {
+    const body = (await c.req.json().catch(() => undefined)) as { agent?: unknown; tx?: unknown } | undefined;
+    const name = typeof body?.agent === "string" ? body.agent : "";
+    const g = c.get("grant");
+    const a = deps.vault.get(name);
+    if (!a) return c.json({ error: `There's no key "${name}" in this signer.` }, 404);
+    if (g.agents !== "*" && !g.agents.includes(name)) return c.json({ error: `This token can't use key "${name}".` }, 403);
+    const refuse = (code: string, reason: string) => {
+      deps.store.audit({ agent: a.name, action: "sign-tx", outcome: "refused", code, reason, delegationHash: null, kind: "tx" });
+      log({ level: "warn", msg: "refused tx", agent: a.name, code, reason });
+      deps.report?.({ agent: a.address, agentName: a.name, reason, code, source: "signer", kind: code === "bad-request" ? "error" : "denied", at: new Date().toISOString() });
+      return c.json({ refused: true, code, reason }, 403);
+    };
+    const v = checkTx(policyFor(deps, a.name).tx, deps.env.chainId, body?.tx);
+    if (!v.ok) return refuse(v.code, v.reason);
+    if (!limiter(a.name).take(a.name)) return refuse("rate-limited", "Too many signing requests from this key.");
+    const t = v.tx;
+    const signedTx = await deps.vault.withAccount(a.name, (acct) =>
+      acct.signTransaction({ type: "legacy", chainId: t.chainId, nonce: t.nonce, gasPrice: t.gasPrice, gas: t.gas, to: t.to, value: t.value, data: t.data }),
+    );
+    const hash = keccak256(signedTx);
+    deps.store.audit({ agent: a.name, action: "sign-tx", outcome: "signed", code: null, reason: `${v.target} ${v.selector} nonce ${t.nonce}`, delegationHash: hash, kind: "tx" });
+    log({ level: "info", msg: "signed tx", agent: a.name, to: t.to, selector: v.selector, nonce: t.nonce, hash });
+    return c.json({ signedTx, hash });
   });
 
   app.post("/delegations", async (c) => {

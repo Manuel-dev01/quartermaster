@@ -1,0 +1,35 @@
+{
+  "name": "@quartermaster/gateway",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "The console's one HTTP API: live budget tree, receipts, approvals, alerts, kill switches, background runs (SSE), the judge sandbox, the policy assistant and the Kernel setup wizard.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "start": "tsx src/main.ts",
+    "test": "vitest run --exclude 'test/fork/**'",
+    "test:fork": "vitest run test/fork",
+    "sandbox:bootstrap": "tsx scripts/sandbox-bootstrap.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.9",
+    "@quartermaster/agents": "workspace:*",
+    "@quartermaster/api": "workspace:*",
+    "@quartermaster/sdk": "workspace:*",
+    "@quartermaster/signer": "workspace:*",
+    "@quartermaster/x402-aevum": "workspace:*",
+    "hono": "4.13.19",
+    "viem": "2.57.12",
+    "zod": "4.6.7"
+  }
+}
