@@ -89,6 +89,9 @@ importers:
       '@quartermaster/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@quartermaster/signer':
+        specifier: workspace:*
+        version: link:../../services/signer
       '@quartermaster/x402-aevum':
         specifier: workspace:*
         version: link:../x402-aevum

@@ -67,7 +67,7 @@ export async function grantRoot(ctx: QmContext, g: RootGrant): Promise<Delegatio
     caveats.timestamp(d.TimestampEnforcer, 0n, g.expiresAt),
     caveats.circuitBreaker(d.CircuitBreakerEnforcer, g.treasury),
   ];
-  if (g.period) cav.push(periodCaveat(ctx, g.period));
+  if (g.period) cav.push(periodCaveat(ctx, g.period, await periodStart(ctx, g.period.start)));
   if (policy) cav.push(caveats.verifiedPayeeErc8004(d.VerifiedPayeeEnforcer, ctx.verifiedPayeeRegistry, policy.minScore, policy.minCount, policy.maxAge));
   return signDelegationKernel(
     g.owner as Parameters<typeof signDelegationKernel>[0],
@@ -84,7 +84,7 @@ export async function redelegate(ctx: QmContext, r: Redelegation): Promise<Deleg
     caveats.erc20TransferAmount(d.ERC20TransferAmountEnforcer, TUSD8.address, r.cap),
     caveats.timestamp(d.TimestampEnforcer, 0n, r.expiresAt),
     caveats.circuitBreaker(d.CircuitBreakerEnforcer, r.realm),
-    ...(r.period ? [periodCaveat(ctx, r.period)] : []),
+    ...(r.period ? [periodCaveat(ctx, r.period, await periodStart(ctx, r.period.start))] : []),
     ...(r.extra ?? []),
   ];
   return signDelegationEoa(
@@ -95,9 +95,20 @@ export async function redelegate(ctx: QmContext, r: Redelegation): Promise<Deleg
   );
 }
 
-function periodCaveat(ctx: QmContext, p: { amount: bigint; periodSeconds: bigint; start?: bigint }): Caveat {
+/**
+ * Default period start: a minute before the earlier of the wall clock and the chain head's timestamp. The enforcer
+ * refuses transfers before `startDate` (transfer-not-started), and a chain that only makes blocks when there are
+ * txs (or a fresh fork) can lag the wall clock by minutes.
+ */
+async function periodStart(ctx: QmContext, explicit?: bigint): Promise<bigint> {
+  if (explicit !== undefined) return explicit;
+  const wall = BigInt(Math.floor(Date.now() / 1000));
+  const head = await ctx.client.getBlock({ blockTag: "latest" }).then((b) => b.timestamp).catch(() => wall);
+  return (head < wall ? head : wall) - 60n;
+}
+
+function periodCaveat(ctx: QmContext, p: { amount: bigint; periodSeconds: bigint }, start: bigint): Caveat {
   // ERC20PeriodTransferEnforcer terms: token (20) ‖ periodAmount (32) ‖ periodDuration (32) ‖ startDate (32)
-  const start = p.start ?? BigInt(Math.floor(Date.now() / 1000)) - 60n;
   const hex = (v: bigint) => v.toString(16).padStart(64, "0");
   return {
     enforcer: ctx.dep.ERC20PeriodTransferEnforcer,

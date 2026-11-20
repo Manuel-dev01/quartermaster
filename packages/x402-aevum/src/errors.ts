@@ -68,6 +68,7 @@ const REVERT_TRANSLATIONS: [RegExp, string][] = [
   [/InvalidAuthority/, "The delegation chain's links don't connect to a root grant."],
   [/InvalidEOASignature|InvalidERC1271Signature|EmptySignature/, "A delegation in the chain has an invalid signature."],
   [/ERC20TransferAmountEnforcer:allowance-exceeded/, "This payment would exceed a spending cap in the delegation chain."],
+  [/ERC20PeriodTransferEnforcer:transfer-not-started/, "This budget's spending period hasn't started yet."],
   [/ERC20PeriodTransferEnforcer/, "This payment would exceed a per-period spending limit."],
   [/LimitedCallsEnforcer:limit-exceeded/, "This single-use payment delegation has already been redeemed."],
   [/RedeemerEnforcer:unauthorized-redeemer/, "The delegation chain doesn't let this facilitator redeem it."],

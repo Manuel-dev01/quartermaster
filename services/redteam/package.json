@@ -1,0 +1,25 @@
+{
+  "name": "@quartermaster/redteam",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Scripted red-team suite: every attack on a Quartermaster budget must be refused, with a plain-language reason and an on-chain or settlement record.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "start": "tsx src/main.ts",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "@quartermaster/sdk": "workspace:*",
+    "@quartermaster/vendors": "workspace:*",
+    "@quartermaster/x402-aevum": "workspace:*",
+    "viem": "2.57.12"
+  }
+}
