@@ -1,0 +1,12 @@
+{
+  "name": "@quartermaster/api",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Typed contract (zod) between the Quartermaster console and gateway.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" },
+  "dependencies": { "zod": "4.6.7" }
+}
