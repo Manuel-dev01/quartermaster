@@ -42,7 +42,7 @@ export function loadReceiptsConfig(env: NodeJS.ProcessEnv = process.env): Receip
   return {
     chainId,
     rpcUrl,
-    indexerUrl: env.QM_INDEXER_URL ?? "http://127.0.0.1:4100",
+    indexerUrl: env.QM_INDEXER_URL ?? "http://127.0.0.1:4400",
     dbPath: env.QM_RECEIPTS_DB ?? resolve(REPO_ROOT, "services/receipts/data", `receipts-${chainId}.sqlite`),
     port: int(env, "QM_RECEIPTS_PORT", 4200),
     host: env.QM_RECEIPTS_HOST ?? "127.0.0.1",

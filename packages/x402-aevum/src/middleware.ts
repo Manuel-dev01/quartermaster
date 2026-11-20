@@ -67,6 +67,10 @@ export interface PaywallOptions {
   facilitatorUrl: string;
   /** Transfer methods to offer, in preference order. Default: eip3009 then erc7710 (if the facilitator supports it). */
   methods?: AssetTransferMethod[];
+  /** Seller hints merged into every `accepts[].extra` (e.g. `{ erc8004AgentId: "1" }`). Can't override the
+   *  protocol keys (name, version, assetTransferMethod, delegationManager, delegate). Buyers must check hints
+   *  against a typed source (the ERC-8004 registry) before relying on them. */
+  extra?: Record<string, string | number | boolean>;
   maxTimeoutSeconds?: number;
   /** CAIP-2 network; defaults to the facilitator's first `exact` kind. */
   network?: string;
@@ -86,6 +90,7 @@ export function toAtomic(price: PaywallOptions["price"], decimals: number): bigi
 }
 
 const EXPOSE = [HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE];
+const PROTOCOL_EXTRA_KEYS = new Set(["name", "version", "assetTransferMethod", "delegationManager", "delegate"]);
 
 function exposeHeaders(h: Headers) {
   const cur = (h.get("Access-Control-Expose-Headers") ?? "")
@@ -113,6 +118,7 @@ export function paywall(o: PaywallOptions): MiddlewareHandler {
   const asset = o.asset ?? TUSD8;
   const amount = toAtomic(o.price, asset.decimals).toString();
   const payTo = getAddress(o.payTo);
+  const sellerHints = Object.fromEntries(Object.entries(o.extra ?? {}).filter(([k]) => !PROTOCOL_EXTRA_KEYS.has(k)));
   const base = o.facilitatorUrl.replace(/\/+$/, "");
   const f = o.fetch ?? ((input: string, init?: RequestInit) => fetch(input, init));
   const deliveries = o.deliveries ?? new MemoryDeliveryStore();
@@ -142,7 +148,7 @@ export function paywall(o: PaywallOptions): MiddlewareHandler {
     const offered = (kind.extra?.assetTransferMethods as string[] | undefined) ?? ["eip3009"];
     const methods = (o.methods ?? ["eip3009", "erc7710"]).filter((m) => offered.includes(m));
     return methods.map((m) => {
-      const extra: Record<string, unknown> = { name: asset.eip712.name, version: asset.eip712.version };
+      const extra: Record<string, unknown> = { ...sellerHints, name: asset.eip712.name, version: asset.eip712.version };
       if (m === "erc7710") {
         extra.assetTransferMethod = "erc7710";
         extra.delegationManager = (kind.extra?.delegationManagers as string[] | undefined)?.[0];

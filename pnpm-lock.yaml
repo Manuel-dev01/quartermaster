@@ -138,7 +138,7 @@ importers:
         version: link:../../packages/x402-aevum
       openai:
         specifier: ^7.60.0
-        version: 7.60.0(ws@8.21.0(bufferutil@4.2.0)(utf-8-validate@5.0.10))(zod@4.6.7)
+        version: 7.60.0(ws@8.23.0(bufferutil@4.2.0)(utf-8-validate@5.0.10))(zod@4.6.7)
       viem:
         specifier: 2.57.12
         version: 2.57.12(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@4.6.7)
@@ -264,6 +264,9 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+      vitest:
+        specifier: ^5.1.1
+        version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(vite@8.3.1(@types/node@22.20.5)(esbuild@0.28.2)(tsx@4.23.15))
 
   spikes/S1-kernel-userop:
     dependencies:
@@ -4947,7 +4950,7 @@ snapshots:
       '@noble/hashes': 1.8.0
       '@scure/base': 1.2.6
       '@types/debug': 4.1.13
-      debug: 4.3.4
+      debug: 4.4.3
       pony-cause: 2.1.11
       semver: 7.8.6
       uuid: 9.0.1
@@ -7317,7 +7320,7 @@ snapshots:
 
   extension-port-stream@3.0.0:
     dependencies:
-      readable-stream: 3.6.2
+      readable-stream: 4.8.0
       webextension-polyfill: 0.10.0
 
   fast-content-type-parse@1.1.0: {}
@@ -7831,11 +7834,6 @@ snapshots:
   once@1.4.0:
     dependencies:
       wrappy: 1.0.2
-
-  openai@7.60.0(ws@8.21.0(bufferutil@4.2.0)(utf-8-validate@5.0.10))(zod@4.6.7):
-    optionalDependencies:
-      ws: 8.21.0(bufferutil@4.2.0)(utf-8-validate@5.0.10)
-      zod: 4.6.7
 
   openai@7.60.0(ws@8.23.0(bufferutil@4.2.0)(utf-8-validate@5.0.10))(zod@4.6.7):
     optionalDependencies:

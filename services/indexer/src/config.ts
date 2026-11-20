@@ -168,7 +168,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     backoffBaseMs: int(env, "QM_INDEXER_BACKOFF_BASE_MS", 1000, 1),
     backoffMaxMs: int(env, "QM_INDEXER_BACKOFF_MAX_MS", 60_000, 1),
     discoverTreasuries: (env.QM_INDEXER_DISCOVER ?? "1") !== "0",
-    port: int(env, "QM_INDEXER_PORT", 4100),
+    port: int(env, "QM_INDEXER_PORT", 4400),
     host: env.QM_INDEXER_HOST ?? "127.0.0.1",
     deployments,
     contracts: buildContracts(deployments, extraTokens as Address[]),

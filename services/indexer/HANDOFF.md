@@ -7,7 +7,7 @@ Both services are built, tested and smoke-run on plain Node against Aevum. Nothi
 Both services need Node ≥ 22.18, which strips the TypeScript types natively; no tsx or build step is needed.
 
 ```bash
-# 1. indexer: backfills from deployments/44005.json "block", then follows the head. API on :4100
+# 1. indexer: backfills from deployments/44005.json "block", then follows the head. API on :4400
 QM_INDEXER_WATCH="treasury:acme:0xC19314F353a846E5E3332c69B596CC7731295A68" \
   pnpm --filter @quartermaster/indexer start
 
@@ -39,7 +39,7 @@ QM_RECEIPTS_ADMIN_TOKEN=<≥24 chars> pnpm --filter @quartermaster/receipts star
 | `QM_INDEXER_WATCH` | | `role:label:0x…`, comma-separated |
 | `QM_INDEXER_TOKENS` | | |
 | `QM_INDEXER_DISCOVER` | 1 | |
-| `QM_INDEXER_PORT` | 4100 | |
+| `QM_INDEXER_PORT` | 4400 | |
 | `QM_INDEXER_HOST` | 127.0.0.1 | |
 
 ### Receipts environment
@@ -48,7 +48,7 @@ QM_RECEIPTS_ADMIN_TOKEN=<≥24 chars> pnpm --filter @quartermaster/receipts star
 | `QM_CHAIN_ID` | | |
 | `QM_RPC_URL` | | |
 | `QM_RPC_TIMEOUT_MS` | | |
-| `QM_INDEXER_URL` | `http://127.0.0.1:4100` | |
+| `QM_INDEXER_URL` | `http://127.0.0.1:4400` | |
 | `QM_RECEIPTS_DB` | | |
 | `QM_RECEIPTS_PORT` | 4200 | |
 | `QM_RECEIPTS_HOST` | | |
@@ -57,7 +57,7 @@ QM_RECEIPTS_ADMIN_TOKEN=<≥24 chars> pnpm --filter @quartermaster/receipts star
 | `QM_RECEIPTS_ADMIN_TOKEN` | | |
 | `QM_RECEIPTS_{INGEST,FINALITY,WEBHOOK}_POLL_MS` | 2000 / 15000 / 1000 | |
 
-On 440050 and 31337 the signer falls back to anvil's public key #9, and the admin routes are open.
+On 440050 and 31337 the receipts signer uses a key generated per process (no key in source), and the admin routes are open.
 
 ## Files
 
