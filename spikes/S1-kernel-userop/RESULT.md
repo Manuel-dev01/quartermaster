@@ -37,3 +37,14 @@ pnpm userop aevum        # prints a fresh Kernel address and the two funding com
 ```
 It then sends the UserOp through `bundler.qday.info` and prints userOpHash, tx hash and explorer link. GO when
 `success=true`. If the bundler rejects or stalls, the fallback (EOA `handleOps`) is already proven in S5.
+
+## Real Aevum run (2026-11-19/20): QDay bundler doesn't land UserOps yet
+| Attempt | Result |
+|---|---|
+| Counterfactual Kernel + factory initCode, via ZeroDev SDK → `bundler.qday.info` | estimate OK, **send rejected: "User Operation rejected with op code validation error"** (ERC-7562 rules during validation; the fork run used Alto with safe mode off, which is why it passed there). Kernel `0x9AcB…4a60` funded with 0.003 tQDAY + 0.001 tUSD8 and left undeployed. |
+| Deployed Kernel (G1 treasury `0xC193…5A68`), no initCode, raw RPC (`src/debug-bundler.ts`, signed via `cast wallet sign`) | **accepted**: userOpHash `0xedb6cfbc…595e`; `eth_getUserOperationByHash` knows it, but it was **not bundled** (no receipt after several minutes) |
+
+**Decision (updates ADR-001 §2):** until QDay's bundler bundles reliably, admin UserOps go through our relayer calling
+`EntryPoint.handleOps` directly with explicit gas (proven on Aevum in G1: install executor, appoint guardian, revoke).
+Accounts are created by a plain factory call. The bundler path stays behind a flag and is re-tested daily; the
+question is in `docs/DISCORD_QUESTIONS.md`.
