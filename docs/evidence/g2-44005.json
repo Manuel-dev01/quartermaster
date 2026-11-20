@@ -1,0 +1,111 @@
+{
+  "gate": "G2",
+  "chainId": 44005,
+  "ranAt": "2026-11-20T12:55:37.733Z",
+  "treasury": "0xC19314F353a846E5E3332c69B596CC7731295A68",
+  "delegations": {
+    "root": "0xcce8dedc403ce0a2f3155db5f27e5b22efd3416ecb408f2ff06072fb48fe873e",
+    "mid": "0x21403544ec1aa8cd4dd634849d287f5a50b9d871053f3498305fc036dbf38a90",
+    "leaf": "0x37479e7d2890fa67f815f07ad4f4097814c5a6817db41da227dbf21f8a40eb34"
+  },
+  "payment": {
+    "vendor": "MarketData",
+    "agentId": "1",
+    "payTo": "0xfD0f2b2D6F0396Ac8D2551bCA376C211f19d4c29",
+    "amount": "10000",
+    "resource": "http://127.0.0.1:4100/marketdata/report?topic=agent%20payments%20on%20Aevum",
+    "tx": "0x3345f66936c20af6f4afb61c38295f85e2a83d82042c93f18e32bbbd9991252b",
+    "block": "3663505",
+    "gasUsed": "628794",
+    "settlementId": "erc7710:0x37479e7d2890fa67f815f07ad4f4097814c5a6817db41da227dbf21f8a40eb34",
+    "clientMs": 13813,
+    "clientStatuses": [
+      {
+        "stage": "challenged",
+        "at": "2026-11-20T12:55:18.832Z"
+      },
+      {
+        "stage": "signed",
+        "at": "2026-11-20T12:55:19.744Z"
+      },
+      {
+        "stage": "settled",
+        "at": "2026-11-20T12:55:32.405Z"
+      }
+    ],
+    "vendorBody": {
+      "vendor": "MarketData",
+      "topic": "agent payments on Aevum",
+      "marketSizeUsdM": 996.1,
+      "cagrPct": 25.9,
+      "segments": [
+        {
+          "name": "infrastructure",
+          "sharePct": 25.6
+        },
+        {
+          "name": "wallets",
+          "sharePct": 22.9
+        },
+        {
+          "name": "merchant tooling",
+          "sharePct": 26.3
+        },
+        {
+          "name": "analytics",
+          "sharePct": 19.4
+        }
+      ],
+      "asOf": "2026-11",
+      "method": "synthetic demo data (deterministic from the topic)"
+    }
+  },
+  "treasuryBalance": {
+    "before": "185000",
+    "after": "175000"
+  },
+  "replay": {
+    "vendorStatus": 402,
+    "vendorReason": "This payment has already been used for an earlier request. Replays are rejected; make a new payment.",
+    "contentDelivered": false,
+    "settleReplayed": true,
+    "settleSameTx": true,
+    "verify": {
+      "isValid": false,
+      "invalidReason": "invalid_exact_evm_payload_delegation_used"
+    },
+    "relayerNonceBefore": 6,
+    "relayerNonceAfter": 6,
+    "rejected": true
+  },
+  "shadyData": {
+    "buyer": {
+      "ok": false,
+      "agentId": "4",
+      "reason": "Agent 4 isn't in the verified payee set (needs score ≥ 70 from ≥ 1 review)."
+    },
+    "facilitator": {
+      "isValid": false,
+      "invalidReason": "invalid_exact_evm_payload_delegation",
+      "invalidMessage": "The payee isn't on the verified payee list for this budget. (VerifiedPayeeEnforcer:payee-not-verified)",
+      "payer": "0xC19314F353a846E5E3332c69B596CC7731295A68"
+    }
+  },
+  "finality": {
+    "stage": "verified",
+    "history": [
+      {
+        "stage": "sequenced",
+        "at": "2026-11-20T12:55:37.735Z"
+      },
+      {
+        "stage": "virtual",
+        "at": "2026-11-20T13:27:21.897Z"
+      },
+      {
+        "stage": "verified",
+        "at": "2026-11-20T14:12:49.606Z"
+      }
+    ]
+  }
+}

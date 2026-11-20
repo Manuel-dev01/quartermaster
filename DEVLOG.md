@@ -2,6 +2,12 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-11-20 (evening): GATE G2 PASSED on Aevum; Phase 3 started, paused for usage budget
+- **G2 PASS on Aevum** (sequenced 12:55:37 → virtual 13:27:21 → ZK-verified 14:12:49 UTC, 77 min): 3-level delegated x402 payment to MarketData [0x3345f669…](https://explorer-test.qday.info/tx/0x3345f66936c20af6f4afb61c38295f85e2a83d82042c93f18e32bbbd9991252b) (628,794 gas); replay rejected (vendor 402, facilitator replayed, relayer nonce unchanged); ShadyData refused (buyer + `payee-not-verified` in simulation). Evidence `docs/evidence/G2-44005.md`.
+- **Committed (not pushed):** `1652e68` vendors + G2 runner, `cba9d3f` SDK core, `7d4ee8a` fork-stack.sh. Push with G2 evidence (owner approved).
+- **Phase 3 agents paused with handoffs, all work uncommitted:** agent runtime `services/agents/HANDOFF.md` (escrow + CFO approval fork test 2/2; showcase not run yet; added `packages/sdk/src/escrow.ts`, `approval.ts`); signer + watchtower `services/signer/HANDOFF.md` (41 + 11 unit tests; quarantine fork test next); red team `services/redteam/HANDOFF.md` (cases 1–3 blocked with reverted tx; case 4 hit "fetch failed", suspected >16 KB PAYMENT-SIGNATURE header for 4-link chains: check first); MCP `packages/mcp/HANDOFF.md` (28 unit + 6 fork tests; README next; NOTICE: @modelcontextprotocol/sdk 1.32.2 MIT, tsx).
+- **Before Aevum showcase:** gas (~0.002 tQDAY) for qm-agent-growth/research/translator; operator approval for agent 3; tUSD8 top-up (0.175 left, ~0.068 per run).
+
 ## 2026-11-20 (later): Phase 2 contracts live on Aevum; facilitator, indexer, receipts merged
 - **Agents resumed** from their handoffs (several restarts after network `ECONNRESET` drops, no work lost). Reviewed, re-tested and committed: `811dc5c` contracts, `4453da3` indexer + receipts, `3d846da` x402 rail + facilitator.
 - **ERC-8004 + payee registry + escrow on Aevum** (`bash scripts/phase2-registries.sh aevum`, 32 txs, all status 1, about 0.015 tQDAY):
