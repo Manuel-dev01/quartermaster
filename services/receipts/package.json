@@ -9,6 +9,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "start": "node src/main.ts",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {

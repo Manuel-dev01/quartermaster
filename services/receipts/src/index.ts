@@ -1,6 +1,18 @@
 /**
- * EIP-712 receipts with CDK finality stage (sequenced, virtual, verified) and x-qday-signature webhooks.
- *
- * Lands in Phase 2 (PLAN.md §8). Placeholder so the workspace, CI and typecheck are wired from day 0.
+ * @quartermaster/receipts: EIP-712 payment receipts with the status ladder signed → submitted → sequenced → virtual →
+ * verified (CDK finality via zkevm_* RPCs), x-qday-signature webhooks, and CSV/JSON export.
  */
 export const PACKAGE = "@quartermaster/receipts" as const;
+export * from "./api.ts";
+export * from "./config.ts";
+export * from "./csv.ts";
+export * from "./eip712.ts";
+export * from "./finality.ts";
+export * from "./hmac.ts";
+export * from "./keystore.ts";
+export * from "./service.ts";
+export * from "./signer.ts";
+export * from "./source.ts";
+export * from "./stages.ts";
+export * from "./store.ts";
+export * from "./webhooks.ts";
