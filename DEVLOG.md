@@ -2,6 +2,13 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-11-21 (early): Phase 4 in progress, paused for usage budget
+- **Committed locally (not pushed):** `bb984c5` api contract, `73b1379` browser entry points for x402-aevum/sdk, `ec8018c` CORS (vendors, facilitator /verify), console checkpoint (headless layer; **G4 sandbox flow 10.7 s on a fork**, all three break-it attempts refused by the real stack).
+- **Paused agents, uncommitted work on disk:** gateway `services/gateway/HANDOFF.md` (+ signer `POST /sign-tx` with per-key allowlists: guardian/ops are NOT raw-hash signers), deploy packaging `deploy/HANDOFF.md`.
+- **Pending:** console `next` 16.4.3 → 16.4.5 (GHSA-mfr8-8qww-v76h; `next build` refuses until upgraded); `pnpm add` timed out twice reaching the npm registry. Retry: `pnpm --filter @quartermaster/console add next@16.4.5 --save-exact`.
+- **Design:** owner is doing the visual design in Claude Design; the console exposes hooks + mocks for it (`apps/console/HANDOFF.md`).
+- **Push** after Phase 4 review (owner approved).
+
 ## 2026-11-20 (night): GATE G3 PASSED on Aevum (Phase 3: agents, signer, watchtower, red team, MCP)
 - **Showcase (PLAN 7.1) unattended on Aevum, 2 consecutive passes, 12/12 checks each** (`docs/evidence/showcase-44005.md`): Research buys WebResearch from its own budget and MarketData via a CFO single-use delegation; Growth hires the external Translator (0.03 tUSD8 escrowed via CFO-approved ERC-1271 `receiveWithAuthorization`, delivery validated at 95, fee released); ShadyData's injection flagged by the quarantined extractor; the compromised agent's own redemption reverted on chain ([0x0484e9c2…](https://explorer-test.qday.info/tx/0x0484e9c2)); watchtower froze Research; "Freeze Growth" in one tx stopped the whole subtree. Per run: ~150–166 s, $0.004–0.013 LLM (DeepSeek), 0.068 tUSD8, 10 txs.
 - **Red team on Aevum, cases 1–7 BLOCKED with reverted txs** (`docs/evidence/redteam-44005.md`): injection and lookalike (`payee-not-verified`), over-delegation (`allowance-exceeded`), runaway loop on a 4-link chain (quarantine, `redeemer-quarantined`), replay (no second tx), expired (`expired-delegation`), revoked ancestor (`CannotUseADisabledDelegation`). Cases 8 (relayer outage) and 9 (RPC timeout mid-settle) BLOCKED on the fork (`docs/evidence/redteam-440050.md`; they need anvil cheats).
