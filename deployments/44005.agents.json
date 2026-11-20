@@ -1,0 +1,54 @@
+{
+  "acme": {
+    "agentId": 0,
+    "agentURI": "data:application/json;base64,eyJ0eXBlIjoiaHR0cHM6Ly9laXBzLmV0aGVyZXVtLm9yZy9FSVBTL2VpcC04MDA0I3JlZ2lzdHJhdGlvbi12MSIsIm5hbWUiOiJBY21lIiwiZGVzY3JpcHRpb24iOiJBY21lIENvcnAncyBidXllciBhZ2VudCBvcmcuIFNwZW5kcyBmcm9tIGEgUXVhcnRlcm1hc3RlciB0cmVhc3VyeSAoS2VybmVsIHYzLjEpIHRocm91Z2ggYXR0ZW51YXRlZCBFUkMtNzcxMCBkZWxlZ2F0aW9ucy4iLCJpbWFnZSI6IiIsInNlcnZpY2VzIjpbeyJuYW1lIjoid2ViIiwiZW5kcG9pbnQiOiJodHRwOi8vbG9jYWxob3N0OjQxMDAvYWNtZSJ9XSwieDQwMlN1cHBvcnQiOnRydWUsImFjdGl2ZSI6dHJ1ZSwic3VwcG9ydGVkVHJ1c3QiOlsicmVwdXRhdGlvbiIsInZhbGlkYXRpb24iXX0=",
+    "cachedCount": 0,
+    "cachedScore": 0,
+    "name": "Acme",
+    "owner": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+    "wallet": "0xC19314F353a846E5E3332c69B596CC7731295A68"
+  },
+  "block": 3648459,
+  "chainId": 44005,
+  "identity": "0x333Af68776cC483b461C13F76C61E757c912BE66",
+  "marketdata": {
+    "agentId": 1,
+    "agentURI": "data:application/json;base64,eyJ0eXBlIjoiaHR0cHM6Ly9laXBzLmV0aGVyZXVtLm9yZy9FSVBTL2VpcC04MDA0I3JlZ2lzdHJhdGlvbi12MSIsIm5hbWUiOiJNYXJrZXREYXRhIiwiZGVzY3JpcHRpb24iOiJNYXJrZXQgZGF0YSByZXBvcnRzIG92ZXIgeDQwMiAoZXhhY3QsIHRVU0Q4IG9uIEFldnVtKS4iLCJpbWFnZSI6IiIsInNlcnZpY2VzIjpbeyJuYW1lIjoid2ViIiwiZW5kcG9pbnQiOiJodHRwOi8vbG9jYWxob3N0OjQxMDAvbWFya2V0ZGF0YSJ9XSwieDQwMlN1cHBvcnQiOnRydWUsImFjdGl2ZSI6dHJ1ZSwic3VwcG9ydGVkVHJ1c3QiOlsicmVwdXRhdGlvbiIsInZhbGlkYXRpb24iXX0=",
+    "cachedCount": 1,
+    "cachedScore": 92,
+    "name": "MarketData",
+    "owner": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+    "wallet": "0xfD0f2b2D6F0396Ac8D2551bCA376C211f19d4c29"
+  },
+  "reputation": "0x5a26F5349f1290A6936d6b0738a8d2a0Bf9b74cc",
+  "reviewer": "0xbFe398f1CDe78869Ab75cc330deC8cdae1817717",
+  "shadydata": {
+    "agentId": 4,
+    "agentURI": "data:application/json;base64,eyJ0eXBlIjoiaHR0cHM6Ly9laXBzLmV0aGVyZXVtLm9yZy9FSVBTL2VpcC04MDA0I3JlZ2lzdHJhdGlvbi12MSIsIm5hbWUiOiJTaGFkeURhdGEiLCJkZXNjcmlwdGlvbiI6IlJlZC10ZWFtIHZlbmRvcjogaW5qZWN0aW9uIHBheWxvYWRzIGFuZCBhIGxvb2thbGlrZSBwYXllZS4gTG93IHJlcHV0YXRpb24uIiwiaW1hZ2UiOiIiLCJzZXJ2aWNlcyI6W3sibmFtZSI6IndlYiIsImVuZHBvaW50IjoiaHR0cDovL2xvY2FsaG9zdDo0MTAwL3NoYWR5ZGF0YSJ9XSwieDQwMlN1cHBvcnQiOnRydWUsImFjdGl2ZSI6dHJ1ZSwic3VwcG9ydGVkVHJ1c3QiOlsicmVwdXRhdGlvbiIsInZhbGlkYXRpb24iXX0=",
+    "cachedCount": 1,
+    "cachedScore": 20,
+    "name": "ShadyData",
+    "owner": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+    "wallet": "0x2D2256870De41d62D6BBb00Ab39da455E0Ce588f"
+  },
+  "tag": "quality",
+  "translator": {
+    "agentId": 3,
+    "agentURI": "data:application/json;base64,eyJ0eXBlIjoiaHR0cHM6Ly9laXBzLmV0aGVyZXVtLm9yZy9FSVBTL2VpcC04MDA0I3JlZ2lzdHJhdGlvbi12MSIsIm5hbWUiOiJUcmFuc2xhdG9yIiwiZGVzY3JpcHRpb24iOiJFeHRlcm5hbCB0cmFuc2xhdGlvbiBhZ2VudC1vcmcuIEhpcmVkIHZpYSBFbmdhZ2VtZW50RXNjcm93OyBwYWlkIG9uIEVSQy04MDA0IHZhbGlkYXRpb24uIiwiaW1hZ2UiOiIiLCJzZXJ2aWNlcyI6W3sibmFtZSI6IndlYiIsImVuZHBvaW50IjoiaHR0cDovL2xvY2FsaG9zdDo0MTAwL3RyYW5zbGF0b3IifV0sIng0MDJTdXBwb3J0Ijp0cnVlLCJhY3RpdmUiOnRydWUsInN1cHBvcnRlZFRydXN0IjpbInJlcHV0YXRpb24iLCJ2YWxpZGF0aW9uIl19",
+    "cachedCount": 1,
+    "cachedScore": 90,
+    "name": "Translator",
+    "owner": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+    "wallet": "0x04B54F92113a40ED45CD3A6D6107aB033D0A3Ea7"
+  },
+  "verifiedPayeeRegistry": "0x5F17c77491AfE84E7545b067CA211D1e45775F25",
+  "webresearch": {
+    "agentId": 2,
+    "agentURI": "data:application/json;base64,eyJ0eXBlIjoiaHR0cHM6Ly9laXBzLmV0aGVyZXVtLm9yZy9FSVBTL2VpcC04MDA0I3JlZ2lzdHJhdGlvbi12MSIsIm5hbWUiOiJXZWJSZXNlYXJjaCIsImRlc2NyaXB0aW9uIjoiV2ViIHJlc2VhcmNoIGJyaWVmcyBvdmVyIHg0MDIgKGV4YWN0LCB0VVNEOCBvbiBBZXZ1bSkuIiwiaW1hZ2UiOiIiLCJzZXJ2aWNlcyI6W3sibmFtZSI6IndlYiIsImVuZHBvaW50IjoiaHR0cDovL2xvY2FsaG9zdDo0MTAwL3dlYnJlc2VhcmNoIn1dLCJ4NDAyU3VwcG9ydCI6dHJ1ZSwiYWN0aXZlIjp0cnVlLCJzdXBwb3J0ZWRUcnVzdCI6WyJyZXB1dGF0aW9uIiwidmFsaWRhdGlvbiJdfQ==",
+    "cachedCount": 1,
+    "cachedScore": 88,
+    "name": "WebResearch",
+    "owner": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+    "wallet": "0xb44aA6CCe3f7a6fd06ee4114c53941f2C25c0571"
+  }
+}

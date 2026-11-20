@@ -2,6 +2,23 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-11-20 (later): Phase 2 contracts live on Aevum; facilitator, indexer, receipts merged
+- **Agents resumed** from their handoffs (several restarts after network `ECONNRESET` drops, no work lost). Reviewed, re-tested and committed: `811dc5c` contracts, `4453da3` indexer + receipts, `3d846da` x402 rail + facilitator.
+- **ERC-8004 + payee registry + escrow on Aevum** (`bash scripts/phase2-registries.sh aevum`, 32 txs, all status 1, about 0.015 tQDAY):
+  - Identity proxy `0x333Af68776cC483b461C13F76C61E757c912BE66` [0xedf7f2b3…](https://explorer-test.qday.info/tx/0xedf7f2b314c3773f3d3d636cf84ffd3e6131d5d0a5ca66a4aa9889c71af32438), Reputation `0x5a26F5349f1290A6936d6b0738a8d2a0Bf9b74cc` [0x5f4d5134…](https://explorer-test.qday.info/tx/0x5f4d51344849939a812f25ff42e0337ff814d384fed38d5691b2a7de1a87a586), Validation `0x34E13f83953bA96Ea8817Ee70b5950851EDf6fF9` [0x2cd88ef5…](https://explorer-test.qday.info/tx/0x2cd88ef5213caee70230deacf0a63e61681efbe39dc1a07dd685f6ae3e09fbb8)
+  - VerifiedPayeeRegistry `0x5F17c77491AfE84E7545b067CA211D1e45775F25` [0x9ee2ad2a…](https://explorer-test.qday.info/tx/0x9ee2ad2a054c226e74183b44c19b001d8930ff460b4b69ba26d1f63841b74db4); EngagementEscrow (fixed) `0x96A44Cc7fe66200B4FD4B4aF9D872D84D0012fb5` [0xb301753c…](https://explorer-test.qday.info/tx/0xb301753c2bf615eb03fa91adf82e94704537da0e411f36ed5e93fbfcac3c33f0)
+  - Agents (ids from 0): Acme 0 (wallet = G1 treasury, Kernel ERC-1271 proof), MarketData 1, WebResearch 2, Translator 3, ShadyData 4; feedback 92/88/90/20. On-chain check: MarketData, WebResearch and Translator verified; ShadyData and Acme not. `deployments/44005.agents.json`.
+  - Phase 1 addresses unchanged (the registries build in their own Foundry profile, so our bytecode and CREATE2 addresses didn't move).
+- **Escrow fix (Phase 1 bug):** a bare ERC-8004 validation request no longer counts as an answer, so a buyer can't be refunded before the validator responds.
+- **Lead review fixes:**
+  - Hard-coded keys removed from source: the receipts dev signer generates a key per process; x402 and facilitator test keys are derived from labels. gitleaks clean.
+  - Facilitator reconciliation read a viem-cached block number and missed the block that settled a third-party-submitted authorization; it now reads the head uncached, and an RPC error during the lookup means "look again" rather than "failed".
+- **Tests:** contracts 62/62 local (I1–I7) + 7 Phase 2 fork; x402-aevum 45 unit + 17 fork; facilitator 6 + 6 fork e2e; indexer 26 + 2 live; receipts 32 + 1 live. Shanghai check clean on both build outputs.
+- **Measured:** 3-link x402 erc7710 redemption 632,875 gas (fork); verify about 1.4 s and settle about 0.6 s on the fork; indexer head lag p95 4.2 s on Aevum; G1 rebuilt from logs in 5.2 s; virtual about 30 min, verified about 80 min.
+- **Decisions:** indexer API stays on node:http; receipts reads the indexer's HTTP API; receipts owns polling of the verified stage; webhook signature `x-qday-signature: t=…,v1=HMAC-SHA256` (confirm with QDay).
+- **Open:** agent cards point at `localhost:4100`, which the indexer API also uses, so vendors will get their own port and the cards an `setAgentURI` update once vendors are hosted. Aevum RPC was degraded around 09:00 UTC (3–15 s per call); `QM_RPC_TIMEOUT_MS` added.
+- **Next:** vendors service on the x402 paywall → facilitator with the `qm-relayer` keystore → G2 on Aevum (3-level delegated x402 payment reaches "verified"; replay rejected).
+
 ## 2026-11-20: G1 passed on Aevum; S5/S7 GO; DeepSeek; Phase 2 in parallel (paused for usage budget)
 - **Gate G1 passed on Aevum testnet** (owner approved the `qm-*` testnet keys; faucet-funded `qm-ops`). Full table: `docs/evidence/G1-44005.md`. Treasury (Kernel v3.1) `0xC19314F353a846E5E3332c69B596CC7731295A68`.
   - PAY1 3-link chain → MarketData: [0x369230af…](https://explorer-test.qday.info/tx/0x369230af27553ece1a138e8f0945fd2ef2701a0d3e83d317736296508b9edf7f) (631,922 gas)
