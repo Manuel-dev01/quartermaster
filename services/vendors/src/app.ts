@@ -6,6 +6,7 @@
  * The agent cards registered on ERC-8004 point at /<vendor>.
  */
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { paywall, type PaywallOptions } from "@quartermaster/x402-aevum";
 import { VENDORS, type VendorKey } from "./catalog";
 import type { VendorsConfig } from "./config";
@@ -18,6 +19,18 @@ export interface AppOptions {
 
 export function createVendorsApp(cfg: VendorsConfig, opts: AppOptions = {}) {
   const app = new Hono();
+  // Browsers pay from the page (judge sandbox): allow the payment header in, and let scripts read the x402 headers.
+  const origins = cfg.corsOrigins && cfg.corsOrigins.length ? cfg.corsOrigins : ["*"];
+  app.use(
+    "*",
+    cors({
+      origin: origins.includes("*") ? "*" : origins,
+      allowMethods: ["GET", "POST", "OPTIONS"],
+      allowHeaders: ["Content-Type", "PAYMENT-SIGNATURE"],
+      exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE"],
+      maxAge: 600,
+    }),
+  );
   const keys = Object.keys(VENDORS) as VendorKey[];
   const card = (k: VendorKey) => {
     const spec = VENDORS[k];

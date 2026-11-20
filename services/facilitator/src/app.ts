@@ -8,14 +8,19 @@ export interface AppDeps {
   facilitator: Facilitator;
   client: PublicClient;
   log?: (e: { level: string; msg: string; [k: string]: unknown }) => void;
+  /** Browser origins allowed to call /verify (read-only simulation), e.g. the console. Default: any ("*"). */
+  corsOrigins?: string[];
 }
 
-export function createApp({ facilitator, client, log }: AppDeps) {
+export function createApp({ facilitator, client, log, corsOrigins }: AppDeps) {
   const app = new Hono();
-  // Read endpoints are safe to call from a browser (status polling); verify/settle are server-to-server.
+  // Read endpoints are safe to call from a browser (status polling). /verify is a read-only simulation the judge
+  // sandbox uses to show refusals; /settle stays server-to-server (merchants), so it gets no CORS.
   app.use("/supported", cors());
   app.use("/settlements/*", cors());
   app.use("/health", cors());
+  const origins = corsOrigins && corsOrigins.length ? corsOrigins : ["*"];
+  app.use("/verify", cors({ origin: origins.includes("*") ? "*" : origins, allowMethods: ["POST", "OPTIONS"], allowHeaders: ["Content-Type"] }));
 
   app.onError((err, c) => {
     log?.({ level: "error", msg: "unhandled", path: c.req.path, err: String(err) });

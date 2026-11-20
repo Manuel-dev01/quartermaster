@@ -36,6 +36,8 @@ export interface VendorsConfig {
   vendors: Record<VendorKey, RegisteredVendor>;
   /** Which transfer methods to offer, in preference order. */
   methods: ("eip3009" | "erc7710")[];
+  /** Browser origins allowed to pay from the page (the judge sandbox). Default: any ("*"). */
+  corsOrigins?: string[];
 }
 
 export function loadAgents(path: string) {
@@ -60,6 +62,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): VendorsConfig 
     facilitatorUrl: env.QM_FACILITATOR_URL ?? "http://127.0.0.1:8402",
     publicUrl: (env.QM_VENDORS_PUBLIC_URL ?? `http://localhost:${port}`).replace(/\/$/, ""),
     methods,
+    corsOrigins: (env.QM_CORS_ORIGINS ?? "*").split(",").map((o) => o.trim()).filter(Boolean),
     ...agents,
   };
 }

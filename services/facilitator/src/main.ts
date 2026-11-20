@@ -11,7 +11,8 @@ const log = (e: { level: string; msg: string; [k: string]: unknown }) => {
 async function main() {
   const cfg = readConfig();
   const { facilitator, client, signer } = await build(cfg, log);
-  const app = createApp({ facilitator, client, log });
+  const corsOrigins = (process.env.QM_CORS_ORIGINS ?? "*").split(",").map((o) => o.trim()).filter(Boolean);
+  const app = createApp({ facilitator, client, log, corsOrigins });
   const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port });
   log({ level: "info", msg: "facilitator up", url: `http://${cfg.host}:${cfg.port}`, network: facilitator.network, relayer: signer.address, signer: signer.source, methods: facilitator.methods });
 
