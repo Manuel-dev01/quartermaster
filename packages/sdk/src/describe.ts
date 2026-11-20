@@ -1,6 +1,6 @@
 /** Caveats in plain English, for consoles, MCP tool output and approval prompts. */
 import { formatUnits } from "viem";
-import type { Delegation } from "@quartermaster/x402-aevum";
+import type { Delegation } from "@quartermaster/x402-aevum/browser";
 import { linkTerms } from "./budget";
 import type { QmContext } from "./context";
 

@@ -3,7 +3,7 @@
  * whether that address is the registered wallet of a verified agent. Nothing here reads free text.
  */
 import { isAddressEqual, type Address } from "viem";
-import type { PaymentRequirements } from "@quartermaster/x402-aevum";
+import type { PaymentRequirements } from "@quartermaster/x402-aevum/browser";
 import { identityRegistryAbi, verifiedPayeeRegistryAbi } from "./abi";
 import type { QmContext } from "./context";
 

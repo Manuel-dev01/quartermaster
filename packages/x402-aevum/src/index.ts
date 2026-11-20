@@ -13,6 +13,7 @@ export * from "./abi";
 export * from "./kernel";
 export * from "./delegation";
 export * from "./eip3009";
+export * from "./random";
 export * from "./retry";
 export * from "./rateLimit";
 export * from "./ledger";

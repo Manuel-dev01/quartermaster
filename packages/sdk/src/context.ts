@@ -3,7 +3,7 @@
  * signed for, and the contract addresses (from deployments/<chain>.json, which a fork of Aevum shares).
  */
 import { createPublicClient, getAddress, http, type Address, type PublicClient } from "viem";
-import { AEVUM_CHAIN_ID, AEVUM_FORK_CHAIN_ID, parseDeployment, type Deployment } from "@quartermaster/x402-aevum";
+import { AEVUM_CHAIN_ID, AEVUM_FORK_CHAIN_ID, parseDeployment, type Deployment } from "@quartermaster/x402-aevum/browser";
 
 export interface QmContext {
   client: PublicClient;

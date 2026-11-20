@@ -6,7 +6,8 @@
   "type": "module",
   "description": "x402 v2 facilitator core (exact/eip3009, exact/erc7710) and Hono merchant middleware for eip155:44005.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

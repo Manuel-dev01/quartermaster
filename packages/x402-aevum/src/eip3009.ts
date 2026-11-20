@@ -1,6 +1,6 @@
 /** EIP-3009 `TransferWithAuthorization` typed data for tUSD8 (FiatToken v2.2). */
 import { bytesToHex, hashTypedData, type Address, type Hex } from "viem";
-import { randomBytes } from "node:crypto";
+import { randomBytes } from "./random";
 import type { AssetDescriptor } from "./constants";
 
 export const transferWithAuthorizationTypes = {

@@ -16,7 +16,7 @@ import {
   type PaymentRequirements,
   type QmSettleExtension,
   type SettleResponse,
-} from "@quartermaster/x402-aevum";
+} from "@quartermaster/x402-aevum/browser";
 import { getBudget } from "./budget";
 import type { QmContext } from "./context";
 import { DEFAULT_PAYEE_POLICY, checkPayee, type PayeePolicy } from "./payee";

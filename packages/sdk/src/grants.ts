@@ -3,7 +3,6 @@
  * redeems the chain. Revocation and freezing are transactions (see `revokeCall` and the breaker calls).
  */
 import { bytesToHex, encodeFunctionData, type Address, type Hex } from "viem";
-import { randomBytes } from "node:crypto";
 import {
   ROOT_AUTHORITY,
   TRANSFER_SELECTOR,
@@ -11,11 +10,12 @@ import {
   caveats,
   delegationHash,
   delegationManagerAbi,
+  randomBytes,
   signDelegationEoa,
   signDelegationKernel,
   type Caveat,
   type Delegation,
-} from "@quartermaster/x402-aevum";
+} from "@quartermaster/x402-aevum/browser";
 import { breakerRegistryAbi } from "./abi";
 import type { QmContext } from "./context";
 import { DEFAULT_PAYEE_POLICY, type PayeePolicy } from "./payee";

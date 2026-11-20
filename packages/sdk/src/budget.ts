@@ -4,7 +4,7 @@
  * nothing is spendable if any link is expired, disabled or frozen.
  */
 import { getAddress, hexToBigInt, isAddressEqual, slice, type Address, type Hex } from "viem";
-import { delegationHash, delegationManagerAbi, type Delegation } from "@quartermaster/x402-aevum";
+import { delegationHash, delegationManagerAbi, type Delegation } from "@quartermaster/x402-aevum/browser";
 import { BREAKER_CODES, breakerRegistryAbi, erc20TransferAmountAbi } from "./abi";
 import type { QmContext } from "./context";
 

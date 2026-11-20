@@ -6,7 +6,6 @@
  * the root of the paid chain.
  */
 import { bytesToHex, getAddress, isAddressEqual, type Address, type Hex } from "viem";
-import { randomBytes } from "node:crypto";
 import {
   QM_EXTENSION,
   ROOT_AUTHORITY,
@@ -17,12 +16,13 @@ import {
   delegationHash,
   fetchWithPayment,
   payeeMerkleTree,
+  randomBytes,
   selectRequirement,
   signDelegationKernel,
   type Delegation,
   type PaymentRequirements,
   type QmSettleExtension,
-} from "@quartermaster/x402-aevum";
+} from "@quartermaster/x402-aevum/browser";
 import { getBudget } from "./budget";
 import type { QmContext } from "./context";
 import { DEFAULT_PAYEE_POLICY, checkPayee, type PayeePolicy } from "./payee";

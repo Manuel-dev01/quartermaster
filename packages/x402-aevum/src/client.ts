@@ -3,7 +3,7 @@
  * `PaymentRequirements` a seller returned, never from free text.
  */
 import { bytesToHex, getAddress, hashTypedData, isAddressEqual, keccak256, toHex, type Address, type Hex, type LocalAccount } from "viem";
-import { randomBytes } from "node:crypto";
+import { randomBytes } from "./random";
 import { chainIdFromCaip2 } from "./caip2";
 import { TUSD8, X402_VERSION, type AssetDescriptor, type AssetTransferMethod } from "./constants";
 import {

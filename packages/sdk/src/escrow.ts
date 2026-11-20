@@ -28,8 +28,7 @@ import {
   type Address,
   type Hex,
 } from "viem";
-import { randomBytes } from "node:crypto";
-import { TUSD8, signAsKernelV31, tusd8Abi } from "@quartermaster/x402-aevum";
+import { TUSD8, randomBytes, signAsKernelV31, tusd8Abi } from "@quartermaster/x402-aevum/browser";
 import type { QmContext } from "./context";
 import { DEFAULT_PAYEE_POLICY, checkPayeeAgent, type PayeePolicy } from "./payee";
 import type { DelegateSigner } from "./signer";
