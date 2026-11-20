@@ -5,7 +5,22 @@
   "license": "MIT",
   "type": "module",
   "description": "Agent runtime: Orchestrator, Research and external Translator agents; quarantined extractor; isolated signer.",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit -p ." },
-  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@aevum-kit/aevum": "workspace:*",
+    "@quartermaster/x402-aevum": "workspace:*",
+    "openai": "^7.60.0",
+    "viem": "2.57.12",
+    "zod": "4.6.7"
+  }
 }

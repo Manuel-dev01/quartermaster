@@ -5,7 +5,19 @@
   "license": "MIT",
   "type": "module",
   "description": "Indexes DelegationManager, enforcer and tUSD8 events on Aevum (getLogs in 1,000-block chunks).",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit -p ." },
-  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@aevum-kit/aevum": "workspace:*",
+    "viem": "2.57.12"
+  }
 }

@@ -1,6 +1,4 @@
 /**
- * Agent runtime: Orchestrator, Research and external Translator agents; quarantined extractor; isolated signer.
- *
- * Lands in Phase 3 (PLAN.md §8). Placeholder so the workspace, CI and typecheck are wired from day 0.
+ * Quartermaster agent runtime (Phase 3). LLM layer: DeepSeek via the openai SDK (ADR-002), see ./llm.
  */
-export const PACKAGE = "@quartermaster/agents" as const;
+export * from "./llm/index.js";

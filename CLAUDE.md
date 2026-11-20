@@ -28,7 +28,7 @@ Source of truth: `PLAN.md`. Chain facts: `docs/AEVUM_REFERENCE.md`. Progress log
 
 ## Engineering rules
 - TypeScript (pnpm workspace, Node 22) and Foundry. Use viem rather than ethers.
-- Claude agent code uses the Anthropic TS SDK Tool Runner with `claude-opus-5-5`, explicit `output_config.effort`, `strict: true` tools, no forced `tool_choice`, structured outputs for extraction, and server-side refusal fallbacks. Load the `claude-api` skill before writing it.
+- Agent LLM provider is **DeepSeek** (my decision, 2026-11-19; see `docs/adr/ADR-002-llm-provider.md`): the official `openai` TS SDK pointed at `https://api.deepseek.com/beta`, models `deepseek-v4-pro` (planner) and `deepseek-flash` (extractor, sub-agents), explicit `reasoning_effort`, `strict: true` tools, zod validation of every tool input and extractor output, `reasoning_content` passed back in tool loops, and typed retries for 429/500/503. Key `DEEPSEEK_API_KEY` in `.env`.
 - Solidity changes need unit tests, fuzz tests where relevant, and they must keep the invariant suite green:
   - (I1) Cumulative redemptions through any delegation never exceed its cap.
   - (I2) A disabled or expired link blocks every chain that contains it.

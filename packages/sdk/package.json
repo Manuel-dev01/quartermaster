@@ -5,7 +5,19 @@
   "license": "MIT",
   "type": "module",
   "description": "Grant, redelegate, revoke and pay from Quartermaster budgets; x402 client, receipts and CDK finality; QDay createSessionKey() shim.",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit -p ." },
-  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@aevum-kit/aevum": "workspace:*",
+    "@quartermaster/x402-aevum": "workspace:*",
+    "viem": "2.57.12"
+  }
 }

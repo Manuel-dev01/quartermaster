@@ -1,0 +1,21 @@
+{
+  "AllowedMethodsEnforcer": "0x3D89C1b10492ac79aE2B4b456E8ec1482731E388",
+  "AllowedTargetsEnforcer": "0x5af210dca5B04922182b1A88F1292E71fA643D93",
+  "BreakerRegistry": "0x6CB3A2d7E9F05584Bf0aF3136fA714a023D23f70",
+  "CircuitBreakerEnforcer": "0x9ff3f4e28b6B641fFe1A2510c7AC7e680b9C4105",
+  "ERC20PeriodTransferEnforcer": "0xb10d77Bb21f0bFC22cB15925CE924699bb4B9EBB",
+  "ERC20TransferAmountEnforcer": "0x8281C487392089f8f750E1fee6cEf09DafBDE4F7",
+  "KernelDelegationManager": "0xD2cB139905fbe06fc8770905D8ba3d77D9e98008",
+  "LimitedCallsEnforcer": "0x96D2B00e4FfEc208C79dbB3e783Ab00D11c40f14",
+  "PurposeTagEnforcer": "0xEDb34040c7fE866c170c759a6CA2A870D0Ff86eD",
+  "RedeemerEnforcer": "0x3cD3ca1b349FC47F1eA0f258481FBC28D60fe7a5",
+  "TimestampEnforcer": "0xB266d0a172d714Af585dE7F2B1767C274869058d",
+  "ValueLteEnforcer": "0x073a7281cCd6d07f7d4D0F8e1418Ac3C52b01FDC",
+  "VerifiedPayeeEnforcer": "0xa80268c95013adb59D8679c854d5fC86e9143c99",
+  "block": 3606241,
+  "chainId": 44005,
+  "commit": "7b3c910",
+  "owner": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+  "salt": "0x7ca8ebd4b96118e0ccf98875d74313e0c4c54c8b33580e43d3e100f4740cd811",
+  "tUSD8": "0x456569838f1d43009A91ebA4263147Afd7233483"
+}

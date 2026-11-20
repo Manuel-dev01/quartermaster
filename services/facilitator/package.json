@@ -5,7 +5,23 @@
   "license": "MIT",
   "type": "module",
   "description": "Public x402 v2 facilitator for Aevum: /supported, /verify, /settle, idempotency ledger, nonce queue.",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit -p ." },
-  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@aevum-kit/aevum": "workspace:*",
+    "@hono/node-server": "^2.1.9",
+    "@quartermaster/x402-aevum": "workspace:*",
+    "hono": "4.13.19",
+    "viem": "2.57.12",
+    "zod": "4.6.7"
+  }
 }
