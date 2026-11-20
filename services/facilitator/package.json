@@ -9,7 +9,9 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "start": "tsx src/main.ts",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
