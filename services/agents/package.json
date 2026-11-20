@@ -10,7 +10,11 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "g2": "tsx src/gates/g2.ts"
+    "g2": "tsx src/gates/g2.ts",
+    "test": "vitest run --exclude 'test/fork/**'",
+    "test:fork": "vitest run test/fork",
+    "showcase": "tsx --env-file-if-exists=../../.env src/showcase/run.ts",
+    "approvals": "tsx src/approvals/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

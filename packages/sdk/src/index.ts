@@ -11,3 +11,5 @@ export * from "./grants";
 export * from "./budget";
 export * from "./pay";
 export * from "./describe";
+export * from "./escrow";
+export * from "./approval";
