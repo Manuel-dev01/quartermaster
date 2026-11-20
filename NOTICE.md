@@ -34,12 +34,15 @@ Aevum Starter Kit builds on the projects below.
 | ↳ erc7579-implementation | `16138d1` | MIT | ModeLib / ExecutionLib |
 | ↳ eth-infinitism account-abstraction | `7af70c8` (v0.7) | GPL-3.0 (interfaces) | `PackedUserOperation` / EntryPoint interfaces only |
 | erc-8004-contracts | `b9e466c` | MIT per SPDX headers (README: CC0; SingletonFactory: CC0-1.0) | Identity / Reputation / Validation registries |
+| OpenZeppelin Contracts + Contracts Upgradeable (npm, `contracts/package.json`) | 5.4.0 | MIT | only the ERC-8004 registries build against it (upstream's pin) |
 
 ### JavaScript (direct dependencies)
 | Package | Version | License | Used in |
 |---|---|---|---|
-| @anthropic-ai/sdk | 1.9.0 | Apache-2.0 | spikes/S7 (agents) |
-| zod | 4.6.7 | MIT | spikes/S7 |
+| openai | 7.60.0 | Apache-2.0 | services/agents, spikes/S7 (DeepSeek's OpenAI-compatible API, ADR-002) |
+| zod | 4.6.7 | MIT | services/agents, packages/x402-aevum, services, spikes/S7 |
+| hono, @hono/node-server | 4.13.19, latest | MIT | packages/x402-aevum, services |
+| vitest | ^5.1.1 | MIT | tests (dev) |
 | @zerodev/sdk | 5.5.12 | MIT | spikes/S1 |
 | @zerodev/ecdsa-validator | 5.4.9 | MIT | spikes/S1 |
 | @pimlico/alto | 0.0.21 | **GPL-3.0-or-later** | spikes/S1 dev tool only: a local bundler we run against the fork. Not linked into or shipped with Quartermaster |
