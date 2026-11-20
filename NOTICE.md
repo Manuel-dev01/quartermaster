@@ -42,6 +42,8 @@ Aevum Starter Kit builds on the projects below.
 | openai | 7.60.0 | Apache-2.0 | services/agents, spikes/S7 (DeepSeek's OpenAI-compatible API, ADR-002) |
 | zod | 4.6.7 | MIT | services/agents, packages/x402-aevum, services, spikes/S7 |
 | hono, @hono/node-server | 4.13.19, latest | MIT | packages/x402-aevum, services |
+| @modelcontextprotocol/sdk | 1.32.2 | MIT (transitive: json-schema-typed 8.0.2 BSD-2-Clause, zod-to-json-schema 3.25.2 ISC, rest MIT) | packages/mcp |
+| tsx | 4.23.15 | MIT | services, packages/mcp (dev) |
 | vitest | ^5.1.1 | MIT | tests (dev) |
 | @zerodev/sdk | 5.5.12 | MIT | spikes/S1 |
 | @zerodev/ecdsa-validator | 5.4.9 | MIT | spikes/S1 |

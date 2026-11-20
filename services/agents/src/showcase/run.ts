@@ -56,7 +56,8 @@ async function runOnce(label: string, mode: "auto" | "manual") {
   const chainId = org.ctx.chainId;
   if (chainId === 44005 && process.env.QM_ALLOW_AEVUM !== "1") throw new Error("This would broadcast on Aevum (44005). Set QM_ALLOW_AEVUM=1 if that's intended (the lead runs testnet broadcasts).");
   const journal = new Journal((l) => console.log(`[showcase ${label}] ${l}`));
-  const pf = await preflight(org, tusd("0.15"));
+  // A run spends 0.068 tUSD8 (0.01 + 0.008 + 0.02 + the 0.03 escrowed fee); the attack payments are all refused.
+  const pf = await preflight(org, tusd("0.075"));
   journal.add({ step: "preflight", actor: "setup", kind: "info", ms: Date.now() - t0, status: pf.ok ? "ok" : "problems", note: [...pf.fixed.map((f) => `fixed: ${f}`), ...pf.problems].join("; ") || undefined });
   if (!pf.ok) throw new Error(`Preflight failed:\n- ${pf.problems.join("\n- ")}`);
   const before = await balance(org);

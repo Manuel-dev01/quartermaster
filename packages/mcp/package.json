@@ -5,7 +5,27 @@
   "license": "MIT",
   "type": "module",
   "description": "MCP server exposing get_budget, pay_x402, delegate_budget, hire_agent and report, scoped to one delegation.",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit -p ." },
-  "devDependencies": { "@types/node": "^22.10.0", "typescript": "5.9.3" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "start": "tsx src/main.ts",
+    "test": "vitest run test/unit",
+    "test:fork": "vitest run test/fork",
+    "fork:subagent": "tsx scripts/fork-subagent.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@quartermaster/sdk": "workspace:*",
+    "@quartermaster/signer": "workspace:*",
+    "@quartermaster/x402-aevum": "workspace:*",
+    "viem": "2.57.12",
+    "zod": "4.6.7"
+  }
 }
