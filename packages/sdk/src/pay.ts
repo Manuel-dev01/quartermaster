@@ -35,6 +35,9 @@ export interface PayOptions {
   /** 32-byte task or invoice id bound into the payment (PurposeTag). */
   purpose?: Hex;
   init?: RequestInit;
+  /** How long to keep retrying the same payment while settlement is pending (default 30 × 3 s). Retrying never pays twice. */
+  pendingRetries?: number;
+  pendingDelayMs?: number;
   onStatus?: (s: { stage: string; detail?: unknown }) => void;
   fetch?: typeof fetch;
 }
@@ -75,8 +78,8 @@ export async function payX402(ctx: QmContext, url: string, o: PayOptions): Promi
   const paid = await fetchWithPayment(url, o.init ?? {}, {
     fetch: o.fetch,
     onStatus: o.onStatus,
-    pendingRetries: 30,
-    pendingDelayMs: 3_000,
+    pendingRetries: o.pendingRetries ?? 30,
+    pendingDelayMs: o.pendingDelayMs ?? 3_000,
     pay: async (pr) => {
       requirement = selectRequirement(pr, { network: `eip155:${ctx.chainId}`, methods: ["erc7710"] });
       if (!requirement) {

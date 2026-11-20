@@ -109,6 +109,11 @@ The ledger key is `eip3009:<payer>:<nonce>` (the EIP-3009 nonce is the key) or `
 
 ### Paywall
 
+> **Header size.** An `erc7710` `PAYMENT-SIGNATURE` carries the whole delegation chain and grows about 2.9 KB per
+> link: 3 links ≈ 14 KB, 4 ≈ 17 KB, 8 (the facilitator's maximum) ≈ 32 KB. Node's default 16 KB header limit drops
+> 4-link payments, so run the merchant with a bigger limit, e.g. `serve({ fetch, serverOptions: { maxHeaderSize: 65536 } })`
+> or `node --max-http-header-size=65536`, and check any proxy in front of it.
+
 - `OPTIONS` passes through without payment.
 - A response with status 400 or above from the handler is never charged.
 - The paywall exposes `PAYMENT-REQUIRED` and `PAYMENT-RESPONSE` for CORS.
