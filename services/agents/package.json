@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@aevum-kit/aevum": "workspace:*",
+    "@quartermaster/sdk": "workspace:*",
     "@quartermaster/x402-aevum": "workspace:*",
     "openai": "^7.60.0",
     "viem": "2.57.12",

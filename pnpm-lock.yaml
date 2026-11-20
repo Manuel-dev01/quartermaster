@@ -133,6 +133,9 @@ importers:
       '@aevum-kit/aevum':
         specifier: workspace:*
         version: link:../../packages/aevum
+      '@quartermaster/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       '@quartermaster/x402-aevum':
         specifier: workspace:*
         version: link:../../packages/x402-aevum
