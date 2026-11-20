@@ -1,0 +1,32 @@
+{
+  "name": "@quartermaster/signer",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Isolated signer for agent delegate keys: envelope-encrypted vault, pre-sign policy that mirrors the on-chain caveats, loopback API and a DelegateSigner client.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "start": "tsx src/main.ts",
+    "vault": "tsx src/cli.ts",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.9",
+    "@quartermaster/facilitator": "workspace:*",
+    "@quartermaster/sdk": "workspace:*",
+    "@quartermaster/x402-aevum": "workspace:*",
+    "hono": "4.13.19",
+    "viem": "2.57.12",
+    "zod": "4.6.7"
+  }
+}

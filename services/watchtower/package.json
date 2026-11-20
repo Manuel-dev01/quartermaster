@@ -1,0 +1,31 @@
+{
+  "name": "@quartermaster/watchtower",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Watches denied payment attempts (signer, agents, facilitator) and trips the BreakerRegistry as the guardian; alerts over HMAC-signed webhooks.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "start": "tsx src/main.ts",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@quartermaster/signer": "workspace:*",
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.9",
+    "@quartermaster/facilitator": "workspace:*",
+    "@quartermaster/sdk": "workspace:*",
+    "@quartermaster/x402-aevum": "workspace:*",
+    "hono": "4.13.19",
+    "viem": "2.57.12",
+    "zod": "4.6.7"
+  }
+}
