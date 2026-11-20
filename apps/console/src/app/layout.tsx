@@ -1,27 +1,44 @@
-import type { Metadata } from "next";
-import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Header } from "@/components/Header";
-import { Providers } from "./providers";
+import Link from "next/link";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const interTight = Inter_Tight({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-inter-tight", display: "swap" });
-const jetbrains = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-jetbrains", display: "swap" });
-
 export const metadata: Metadata = {
-  title: { default: "Aevum Starter Kit", template: "%s · Aevum Starter Kit" },
-  description: "Build and test stablecoin payments on QDay Aevum testnet.",
+  title: { default: "Quartermaster", template: "%s · Quartermaster" },
+  description: "An org chart for agent money on QDay Aevum: delegated, revocable budgets for AI agents, settled over x402.",
 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+
+const nav = [
+  ["/", "Home"],
+  ["/try", "Try it"],
+  ["/console", "Console"],
+  ["/console/tree", "Budget tree"],
+  ["/console/approvals", "Approvals"],
+  ["/console/receipts", "Receipts"],
+  ["/console/alerts", "Alerts"],
+  ["/console/redteam", "Red team"],
+  ["/console/policy", "Policy assistant"],
+  ["/console/vendors", "Vendors"],
+  ["/console/setup", "Your treasury"],
+] as const;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${interTight.variable} ${jetbrains.variable}`}>
+    <html lang="en">
       <body>
-        <Providers>
-          <Header />
-          {children}
-        </Providers>
+        <header>
+          <nav aria-label="Main">
+            <ul>
+              {nav.map(([href, label]) => (
+                <li key={href}>
+                  <Link href={href}>{label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </header>
+        <main>{children}</main>
       </body>
     </html>
   );

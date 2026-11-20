@@ -6,24 +6,29 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "dev:mock": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "gateway:fork": "tsx dev/fork-gateway.ts",
+    "g4": "node dev/g4-timing.mjs"
   },
   "dependencies": {
-    "@aevum-kit/aevum": "workspace:*",
-    "@rainbow-me/rainbowkit": "2.2.11",
-    "@tanstack/react-query": "5.90.2",
+    "@quartermaster/api": "workspace:*",
+    "@quartermaster/sdk": "workspace:*",
+    "@quartermaster/x402-aevum": "workspace:*",
     "next": "16.4.3",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "viem": "2.57.12",
-    "wagmi": "2.19.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "tsx": "4.23.15",
     "typescript": "5.9.3"
   }
 }
