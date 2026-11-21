@@ -65,3 +65,6 @@ spikes/**/results/*-440050*
 # local-fork deployment outputs (Aevum 44005 ones are committed)
 deployments/440050*.json
 deployments/31337*.json
+
+# deployment secrets (keystores, password files, vault, tokens): never committed
+deploy/secrets/

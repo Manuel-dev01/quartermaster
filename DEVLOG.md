@@ -2,6 +2,14 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-11-21: Phase 4 backend, console layer and deployment packaging done (G4 on fork; public deploy pending owner)
+- **Gateway** (`262bfdc`): every console API route; judge sandbox on fork: session 2.9 s, browser-key payment settled 9.7 s (771,897 gas, relayer-paid), kill 50,682 gas then refused; setup wizard on fork: one signature, one tx deploys Kernel v3.1 + executor + guardian (335,899 gas). Signer `/sign-tx` with per-key allowlists (guardian/ops are not raw-hash signers).
+- **Console** (`16b53d0`, `839b598`): headless layer (typed client + mocks, hooks, sandbox state machine) for the Claude Design pass; **G4 sandbox flow 10.7 s on a fork**; Next 16.4.5 (GHSA-mfr8-8qww-v76h).
+- **Deployment packaging** (this commit): one Fly app (supervisor + edge proxy), compose, Railway, Vercel notes, `scripts/demo-up.sh` (whole stack on a fork: all green except receipts, expected: anvil has no `zkevm_*`), `scripts/healthcheck.sh`, images CI workflow, `docs/DEPLOY.md`, owner checklist in `deploy/HANDOFF.md`.
+- **CORS** (`ec8018c`): vendors and facilitator `/verify` for browser payments.
+- **Open:** receipts `/health` should not require finality on dev chains; gateway: X-Forwarded-For client IP, SSE heartbeats; facilitator → watchtower denials; agents/MCP → gateway registry; one live policy-assistant call; 4-link payment through Fly's proxy (header limits) at go-live.
+- **G4 public run needs the owner:** Fly.io and Vercel accounts, a Reown project id, optional Turnstile; then the Aevum vault + sandbox bootstrap (lead) and `fly deploy` / Vercel deploy (owner).
+
 ## 2026-11-21 (early): Phase 4 in progress, paused for usage budget
 - **Committed locally (not pushed):** `bb984c5` api contract, `73b1379` browser entry points for x402-aevum/sdk, `ec8018c` CORS (vendors, facilitator /verify), console checkpoint (headless layer; **G4 sandbox flow 10.7 s on a fork**, all three break-it attempts refused by the real stack).
 - **Paused agents, uncommitted work on disk:** gateway `services/gateway/HANDOFF.md` (+ signer `POST /sign-tx` with per-key allowlists: guardian/ops are NOT raw-hash signers), deploy packaging `deploy/HANDOFF.md`.

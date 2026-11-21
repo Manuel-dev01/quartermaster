@@ -34,7 +34,7 @@ kill_timeout = 30
   QM_DATA_DIR = "/data"
   QM_SECRETS_DIR = "/run/qm-secrets"
   QM_PUBLIC_URL = "https://quartermaster-demo.fly.dev"                 # this app's public origin
-  QM_CORS_ORIGINS = "https://quartermaster-console.vercel.app"         # the console's origin(s), comma-separated
+  QM_CORS_ORIGINS = "https://quartermaster-console.vercel.app"         # the console origin(s): the edge, vendors and the facilitator all read it
   QM_ROOT_REDIRECT = "https://quartermaster-console.vercel.app"        # GET / sends visitors to the console
   QM_DEPLOYMENTS_FILE = "/app/deployments/44005.json"
   QM_DEPLOYMENTS = "/app/deployments/44005.json"                        # indexer
@@ -55,6 +55,10 @@ kill_timeout = 30
   QM_SIGNER_WATCHTOWER_TOKEN_FILE = "/run/qm-secrets/signer-watchtower-token"
   QM_GATEWAY_WATCHTOWER_TOKEN_FILE = "/run/qm-secrets/watchtower-admin-token"
   QM_GATEWAY_ADMIN_TOKEN_FILE = "/run/qm-secrets/gateway-admin-token"
+  # signer: guardian and ops sign only allowlisted legacy txs via POST /sign-tx (not Kernel owners; only cfo is)
+  QM_SIGNER_TX_KEYS = "guardian:guardian,ops:ops"
+  QM_SIGNER_POLICIES_FILE = "/app/deploy/config/signer-policies.json"
+  QM_GATEWAY_CORS_ORIGINS = "https://quartermaster-console.vercel.app"
   # broadcast switches: the owner flips these (fly secrets set or edit + deploy) when going live
   QM_WATCHTOWER_LIVE = "0"
   QM_GATEWAY_LIVE = "0"

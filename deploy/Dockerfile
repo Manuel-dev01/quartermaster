@@ -18,22 +18,20 @@ ARG PNPM_VERSION=11.1.2
 # ---- toolchain --------------------------------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS base
 ARG PNPM_VERSION
-ENV CI=1 NEXT_TELEMETRY_DISABLED=1
+ENV CI=1 NEXT_TELEMETRY_DISABLED=1 \
+    npm_config_fetch_retries=6 npm_config_fetch_retry_mintimeout=10000 npm_config_fetch_retry_maxtimeout=120000
 RUN npm install -g "pnpm@${PNPM_VERSION}" --no-audit --no-fund --loglevel=error
 WORKDIR /app
 
-# ---- dependency download: only the lockfile, so this layer survives source edits -------------------------------
-FROM base AS fetch
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-RUN --mount=type=cache,id=qm-pnpm-store,target=/pnpm/store \
-    pnpm fetch --store-dir /pnpm/store
-
 # ---- backend workspace: packages/* + services/* (no console, spikes or examples) -------------------------------
-FROM fetch AS build-services
+# Filtered install straight from a persistent store cache: each target downloads only its own dependencies (a
+# whole-workspace `pnpm fetch` would also pull Next.js and its ~100 MB swc binary for every service build), and a
+# re-run after a source edit reuses the store, so it's offline in practice.
+FROM base AS build-services
 COPY . .
 RUN --mount=type=cache,id=qm-pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --offline --store-dir /pnpm/store --package-import-method copy \
-      --filter "./packages/**" --filter "./services/**" \
+    pnpm install --frozen-lockfile --prefer-offline --network-concurrency 4 --store-dir /pnpm/store \
+      --package-import-method copy --filter "./packages/**" --filter "./services/**" \
  && chmod +x deploy/bin/*.sh
 
 # ---- runtime: one service per container (compose) --------------------------------------------------------------
@@ -55,10 +53,10 @@ FROM services AS services-cast
 COPY --from=foundry /usr/local/bin/cast /usr/local/bin/cast
 
 # ---- console (Next.js 16). Vercel is the real host; this target is for `docker compose up` ---------------------
-FROM fetch AS build-console
+FROM base AS build-console
 COPY . .
 RUN --mount=type=cache,id=qm-pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --offline --store-dir /pnpm/store --package-import-method copy \
+    pnpm install --frozen-lockfile --prefer-offline --network-concurrency 4 --store-dir /pnpm/store --package-import-method copy \
       --filter "@quartermaster/console..."
 # NEXT_PUBLIC_* values are inlined at build time. Names other than these are passed by the console itself.
 ARG NEXT_PUBLIC_GATEWAY_URL=http://localhost:18080

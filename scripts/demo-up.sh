@@ -40,6 +40,9 @@ ENVF=deploy/env/$MODE.env
 DC=(docker compose -f deploy/docker-compose.yml --env-file "$ENVF" -p "qm-$MODE")
 EDGE_PORT=${QM_PORT_EDGE:-18080}
 ANVIL_PORT=${QM_PORT_ANVIL:-18545}
+HC_ARGS=(--base "http://127.0.0.1:$EDGE_PORT")
+# anvil has no zkevm_* RPCs, so receipts' finality poll (and its /health) fails on a fork: reported as WARN, not a failure
+[ "$MODE" = fork ] && HC_ARGS+=(--allow-down receipts)
 RUN=deploy/.run/fork
 CORE=(facilitator vendors indexer receipts watchtower edge signer)
 HAS_GATEWAY=0; [ -f services/gateway/src/main.ts ] && HAS_GATEWAY=1
@@ -84,8 +87,8 @@ vault_has() { "${DC[@]}" --profile tools run --rm -T vault-init list 2>/dev/null
 
 wait_healthy() {
   local deadline=$((SECONDS + ${1:-420}))
-  until bash scripts/healthcheck.sh --base "http://127.0.0.1:$EDGE_PORT" --quiet; do
-    [ $SECONDS -lt $deadline ] || { echo; bash scripts/healthcheck.sh --base "http://127.0.0.1:$EDGE_PORT" || true; return 1; }
+  until bash scripts/healthcheck.sh "${HC_ARGS[@]}" --quiet; do
+    [ $SECONDS -lt $deadline ] || { echo; bash scripts/healthcheck.sh "${HC_ARGS[@]}" || true; return 1; }
     printf '.'; sleep 5
   done
   echo
@@ -131,10 +134,10 @@ up() {
     [ ${#miss[@]} = 0 ] || { echo "deploy/secrets/ is missing: ${miss[*]} (see docs/DEPLOY.md §3)" >&2; exit 1; }
   fi
 
-  "${DC[@]}" "${profiles[@]}" up -d "${services[@]}"
+  "${DC[@]}" "${profiles[@]}" up -d --no-build "${services[@]}" # images were built above
   echo "waiting for every health check (the indexer backfills from the deployment block first)…"
   if wait_healthy 600; then
-    bash scripts/healthcheck.sh --base "http://127.0.0.1:$EDGE_PORT"
+    bash scripts/healthcheck.sh "${HC_ARGS[@]}"
     echo
     echo "Quartermaster ($MODE) is up: edge http://localhost:$EDGE_PORT$([ $CONSOLE = 1 ] && echo ", console http://localhost:${QM_PORT_CONSOLE:-13000}")"
     echo "stop with: bash scripts/demo-up.sh down $MODE"
@@ -149,7 +152,7 @@ case "$CMD" in
   fork|aevum) up ;;
   status)
     "${DC[@]}" --profile anvil --profile console ps
-    bash scripts/healthcheck.sh --base "http://127.0.0.1:$EDGE_PORT"
+    bash scripts/healthcheck.sh "${HC_ARGS[@]}"
     ;;
   logs) "${DC[@]}" --profile anvil --profile console logs -f --tail 200 ${SVC_ARG:+"$SVC_ARG"} ;;
   down)

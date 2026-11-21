@@ -1,0 +1,3 @@
+{
+  "sandbox": { "maxRedelegationCap": "50000", "ratePerMinute": 120, "burst": 20 }
+}

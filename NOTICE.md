@@ -15,7 +15,7 @@ Aevum Starter Kit builds on the projects below.
 |---|---|---|---|
 | forge-std | v1.9.6 | MIT or Apache-2.0 | https://github.com/foundry-rs/forge-std |
 | OpenZeppelin Contracts | v5.1.0 | MIT | https://github.com/OpenZeppelin/openzeppelin-contracts |
-| next | 16.4.3 | MIT | web |
+| next | 16.4.3 (kit); console now 16.4.5 | MIT | web |
 | react, react-dom | 19.2.0 | MIT | web |
 | @rainbow-me/rainbowkit | 2.2.11 | MIT | web |
 | wagmi | 2.19.5 | MIT | web |
@@ -54,6 +54,13 @@ Aevum Starter Kit builds on the projects below.
 | @types/node | ^22.10.0 | MIT | all (dev) |
 
 ### Tools (not dependencies)
-Foundry (MIT/Apache-2.0), gitleaks (MIT), pnpm (MIT).
+Foundry (MIT/Apache-2.0), gitleaks (MIT), pnpm (MIT), Docker and Docker Compose (Apache-2.0).
+
+### Container base images and CI actions (deploy/, .github/workflows/images.yml)
+| Item | Version | License |
+|---|---|---|
+| node (Docker official image) | 22.23.4-bookworm-slim | MIT (Node.js); Debian packages under their own licenses |
+| ghcr.io/foundry-rs/foundry | v1.7.1 | MIT / Apache-2.0 |
+| docker/setup-buildx-action, docker/build-push-action | pinned in the workflow | Apache-2.0 |
 
 Their own dependencies carry their own licenses. To list them all: `pnpm licenses list`.

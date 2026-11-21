@@ -119,7 +119,12 @@ chmod 600 deploy/secrets/*
 ### 3.3 The signer vault for Aevum
 Build the vault locally and offline. The CLI decrypts each keystore by path inside its own process and prints names and addresses only.
 - **Kernel owners:** only `cfo` is a Kernel owner.
-- **Guardian and ops:** these are **not** Kernel owners. They will sign their legacy txs through the signer's new `POST /sign-tx` route, each under its own allowlist. Configure those allowlists once that route lands; see the signer HANDOFF for the file and variable names.
+- **Guardian and ops:** these are **not** Kernel owners. They sign only allowlisted legacy txs through the signer's `POST /sign-tx` route:
+  - the guardian may call the BreakerRegistry `tripDelegation`, `quarantineAgent` and `tripRealm`, with gas ≤ 300k;
+  - ops may call EntryPoint `handleOps` and the escrow's `fund`, `release` and `refund`, with gas ≤ 2M;
+  - both are capped at 100 gwei and value 0.
+- **Configuration:** already set in compose, the env templates and `deploy/fly.toml`: `QM_SIGNER_TX_KEYS=guardian:guardian,ops:ops`, plus `QM_SIGNER_POLICIES_FILE=/app/deploy/config/signer-policies.json`, which gives the sandbox issuer `maxRedelegationCap 50000`, 120 per minute and a burst of 20.
+- **Overrides:** to tighten a preset, add a `"tx": {...}` entry for that key in the policies file (format: `services/signer/HANDOFF.md`, `/sign-tx` addendum). That file is in the image, so an override means a rebuild. Alternatively, mount a file and point `QM_SIGNER_POLICIES_FILE` at it.
 
 ```bash
 export QM_SIGNER_MASTER_PASSWORD_FILE="$PWD/deploy/secrets/signer-master.pw" QM_SIGNER_VAULT_DIR="$PWD/deploy/secrets/vault"
@@ -169,7 +174,7 @@ The file paths are already set in `deploy/fly.toml` `[env]`.
 ### 4.1 Edit `deploy/fly.toml` (once)
 - Set `app`.
 - Set `QM_PUBLIC_URL` to `https://<app>.fly.dev`.
-- Set `QM_CORS_ORIGINS` and `QM_ROOT_REDIRECT` to your Vercel production URL. If you know it, add the preview URL pattern's exact origin too.
+- Set `QM_CORS_ORIGINS`, `QM_GATEWAY_CORS_ORIGINS` and `QM_ROOT_REDIRECT` to your Vercel production URL. If you know it, add the preview URL pattern's exact origin too.
 - Set `primary_region` (§4.2).
 
 ### 4.2 Create the app, measure the region, create the volume
@@ -237,8 +242,11 @@ fly secrets set -a <app> QM_GATEWAY_LIVE=1 QM_WATCHTOWER_LIVE=1   # overrides [e
 | `NEXT_PUBLIC_WC_PROJECT_ID` | From Reown (§2) |
 | `NEXT_PUBLIC_NETWORKS` | `aevum` |
 | `NEXT_PUBLIC_REPO_URL` | The public repo URL |
+| `NEXT_PUBLIC_VENDOR_TRANSPORT` | `auto` (the default). The browser pays vendors directly, and falls back to the console's `/api/x402-proxy` for an origin on a network or CORS failure. |
+| `QM_PROXY_ALLOW` (server, not `NEXT_PUBLIC`) | `https://<app>.fly.dev`: the origins the proxy may reach. The edge serves vendors (`/vendors`) and the facilitator (`/facilitator`) on that one origin, so one entry covers both. |
 
    **Never set `RELAYER_PRIVATE_KEY`** (the old starter-kit relay route). The console holds no keys.
+   The proxy fallback forwards `PAYMENT-SIGNATURE` through a Vercel function. Direct payments with CORS are the main path; test the proxy with a 4-link payment as well (§13).
 4. Deploy from the dashboard, or with `vercel --prod` from the repo root after `vercel link`.
 5. Put the production domain into Fly's `QM_CORS_ORIGINS` and `QM_ROOT_REDIRECT` (§4.1), then `fly deploy` again.
 
@@ -373,11 +381,20 @@ This is the same `all` image: the Dockerfile's last stage is the default.
 ## 12. Required code changes
 These belong to other agents. None of them block `docker compose up` on a fork; the first two matter for G4.
 
-1. **receipts: `/health` on forks.**
-   - `/health` is `ok` only when the `zkevm_*` finality poll succeeds.
-   - Anvil doesn't implement `zkevm_*`, so on a fork receipts reports 503. Check what `demo-up` reported in `deploy/HANDOFF.md`.
-   - Suggested fix: on 440050 and 31337, treat finality as "n/a" for health. Also accept `QM_RECEIPTS_ADMIN_TOKEN_FILE`; today it takes the token as a value only.
-2. **gateway: needs `src/main.ts`.** Compose and the supervisor start the gateway only once that file exists. Wiring already done, using the names from its `src/config.ts`:
+1. **receipts: `/health` on forks.** This was confirmed with `demo-up fork` on 2026-11-21.
+   - **What happens:**
+     - Once a receipt is pending, `HttpZkevmClient` sends `zkevm_batchNumber`, `zkevm_virtualBatchNumber` and `zkevm_verifiedBatchNumber`.
+     - Anvil answers `-32601 Method not found`.
+     - `health.finality.lastError` reads "Couldn't read finality from http://anvil:8545 (the RPC rejected a call: Method not found)".
+     - `/health` then returns **503**.
+     - Ingest is unaffected (`ingest.lastError: null`).
+     - Before the first pending receipt, the loop doesn't call the RPC, so health starts green and turns red later.
+   - **Fix, in `services/receipts`:**
+     1. `src/api.ts`, `GET /health`: change `const ok = !stale(h.ingest.lastOkAt, 60_000) && !stale(h.finality.lastOkAt, 120_000)` to require finality only off dev chains: `&& (opts.devMode || !stale(h.finality.lastOkAt, 120_000))`. Add `finalityRequired: !opts.devMode` to the body, so the reason stays visible. `opts.devMode` is already `DEV_CHAIN_IDS.has(chainId)` for 440050 and 31337.
+     2. Optional, `src/service.ts` `finalityOnce()`: on a dev chain, when the error is JSON-RPC `-32601`, log once ("this RPC has no zkevm_* methods; receipts stay at sequenced"), set `health.finality.lastError` to that plain sentence, and stop the finality loop, instead of retrying every 15 s.
+     3. Accept `QM_RECEIPTS_ADMIN_TOKEN_FILE` (path, first line), like every other service. Today the token is env-value only.
+   - Until this lands, `demo-up fork` passes `--allow-down receipts` to `scripts/healthcheck.sh`, which prints `WARN` with the reason. It never does this on Aevum.
+2. **gateway:** it runs and is healthy in compose. Wiring done, using the names from its `src/config.ts`:
    - `QM_GATEWAY_HOST`/`QM_GATEWAY_PORT` (4500);
    - `QM_{FACILITATOR,VENDORS,INDEXER,RECEIPTS,WATCHTOWER,SIGNER}_URL`;
    - `QM_FACILITATOR_PUBLIC_URL`/`QM_VENDORS_PUBLIC_URL` = `<public>/facilitator` and `<public>/vendors`;
@@ -391,11 +408,11 @@ These belong to other agents. None of them block `docker compose up` on a fork; 
    Please keep `/api/health` returning 200 when the gateway can serve. Set `QM_TREASURY` explicitly: its default reads `docs/evidence/`, which isn't in the image.
 3. **gateway: client IP.** Behind the edge, the visitor's IP is the first `X-Forwarded-For` hop. On Fly that is the client IP, because Fly's proxy sets it, and the edge appends.
 4. **console:** use `NEXT_PUBLIC_GATEWAY_URL`, and keep secrets out of `NEXT_PUBLIC_*`. Remove the starter kit's `RELAYER_PRIVATE_KEY` relay route, or keep it disabled in production. Optional: `output: "standalone"` in `next.config.ts` for a smaller console image.
-5. **signer: `POST /sign-tx`.** It's arriving with per-key allowlists. After it lands, the guardian and ops vault entries stay non-Kernel-owners (§3.3), and `demo-up` keeps `QM_DEMO_KERNEL_OWNERS=cfo`. Until the gateway uses it, raw-hash signing for guardian and ops needs `QM_DEMO_KERNEL_OWNERS=cfo,guardian,ops` on forks.
-6. **vendors / facilitator:** no change needed for browsers.
-   - The edge answers CORS preflights for the console origin, including the `PAYMENT-SIGNATURE` request header.
+5. **signer `POST /sign-tx`: done (no change needed).** Guardian and ops are non-Kernel-owner keys with allowlists (§3.3). `demo-up` generates only `cfo` as a Kernel owner (`QM_DEMO_KERNEL_OWNERS=cfo`).
+6. **vendors / facilitator CORS: done by the lead (no change needed).** Both read `QM_CORS_ORIGINS`, the same variable as the edge. The deploy sets it to the console origin everywhere.
+   - The edge stays authoritative: it overwrites `Access-Control-Allow-Origin` with the allowed origin and drops it for any other origin, so the two layers can't disagree.
+   - The edge answers preflights, including the `PAYMENT-SIGNATURE` request header.
    - It exposes `PAYMENT-REQUIRED` and `PAYMENT-RESPONSE`, and accepts headers up to 64 KB.
-   - Vendors' own `/health` is fine.
    - The facilitator's watchtower reporting is tracked in the signer HANDOFF.
 
 ## 13. Known limits

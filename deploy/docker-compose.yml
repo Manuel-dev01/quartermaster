@@ -65,6 +65,7 @@ services:
       <<: *chain
       QM_HOST: 0.0.0.0
       PORT: "8402"
+      QM_CORS_ORIGINS: ${QM_CORS_ORIGINS:-http://localhost:13000} # /supported, /verify, /settlements from the console
       QM_FACILITATOR_DB: /data/facilitator-${QM_CHAIN_ID:-44005}.sqlite
       QM_RELAYER_KEYSTORE: ${QM_RELAYER_KEYSTORE:-}
       QM_RELAYER_PASSWORD_FILE: ${QM_RELAYER_PASSWORD_FILE:-}
@@ -85,6 +86,7 @@ services:
     environment:
       QM_VENDORS_HOST: 0.0.0.0
       QM_VENDORS_PORT: "4100"
+      QM_CORS_ORIGINS: ${QM_CORS_ORIGINS:-http://localhost:13000} # the console origin (the edge enforces the same list)
       QM_FACILITATOR_URL: http://facilitator:8402
       QM_VENDORS_PUBLIC_URL: ${QM_PUBLIC_URL:-http://localhost:18080}/vendors
       QM_AGENTS_FILE: ${QM_AGENTS_FILE:-/app/deployments/44005.agents.json}
@@ -219,7 +221,8 @@ services:
       QM_SIGNER_MASTER_PASSWORD_FILE: /run/qm/signer-master.pw
       QM_SIGNER_TOKEN_FILE: ${QM_SIGNER_TOKEN_FILE:-/run/qm/signer-token}
       QM_SIGNER_TOKENS_FILE: ${QM_SIGNER_TOKENS_FILE:-}
-      QM_SIGNER_POLICIES_FILE: ${QM_SIGNER_POLICIES_FILE:-}
+      QM_SIGNER_POLICIES_FILE: ${QM_SIGNER_POLICIES_FILE:-/app/deploy/config/signer-policies.json}
+      QM_SIGNER_TX_KEYS: ${QM_SIGNER_TX_KEYS:-guardian:guardian,ops:ops} # /sign-tx presets; guardian and ops are not Kernel owners
       QM_FACILITATOR_URL: http://facilitator:8402
       QM_WATCHTOWER_URL: http://watchtower:7420
       QM_WATCHTOWER_TOKEN_FILE: ${QM_SIGNER_WATCHTOWER_TOKEN_FILE:-}
@@ -294,6 +297,7 @@ services:
       edge: { condition: service_healthy }
     environment:
       QM_GATEWAY_URL: http://edge:8080 # server-side calls from Next route handlers, if any
+      QM_PROXY_ALLOW: ${QM_PUBLIC_URL:-http://localhost:18080} # origins /api/x402-proxy may reach (vendors + facilitator share the edge origin)
     ports: ["127.0.0.1:${QM_PORT_CONSOLE:-13000}:3000"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
