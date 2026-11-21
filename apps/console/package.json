@@ -18,7 +18,7 @@
     "@quartermaster/api": "workspace:*",
     "@quartermaster/sdk": "workspace:*",
     "@quartermaster/x402-aevum": "workspace:*",
-    "next": "16.4.3",
+    "next": "16.4.5",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "viem": "2.57.12",

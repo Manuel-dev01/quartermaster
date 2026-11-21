@@ -260,7 +260,7 @@ const randHex32 = (): Hex => {
 };
 
 /** Mock-mode rail: same states and refusal texts as the live rail (taken from the real Aevum runs), no network. */
-export function createSimulatedRail(o: { explorer: string; speed?: number }): SandboxRail {
+export function createSimulatedRail(o: { explorer: string | null; speed?: number }): SandboxRail {
   const k = o.speed ?? 1;
   let paidOnce = false;
   return {
