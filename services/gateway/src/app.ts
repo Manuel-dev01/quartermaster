@@ -46,6 +46,12 @@ export interface AppDeps {
   log?: (e: { level: string; msg: string; [k: string]: unknown }) => void;
 }
 
+/** Stable machine-readable error tags by HTTP status. */
+export function codeFor(status: number): string {
+  const m: Record<number, string> = { 400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 409: "conflict", 422: "unprocessable", 429: "rate_limited", 500: "internal", 501: "not_implemented", 502: "upstream", 503: "unavailable" };
+  return m[status] ?? (status >= 500 ? "internal" : "error");
+}
+
 const digest = (s: string) => createHash("sha256").update(s, "utf8").digest();
 const plainIssues = (e: z.ZodError) => e.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");
 
@@ -61,23 +67,26 @@ export function createGatewayApp(d: AppDeps) {
     if (!c.res.headers.has("cache-control")) c.header("cache-control", "no-store");
   });
 
+  /** Every non-2xx body is an ApiError: {error (plain language), code (stable tag), ...details}. */
+  const fail = (c: Context, status: number, error: string, extra: Record<string, unknown> = {}) =>
+    c.json(api.ApiError.parse({ code: codeFor(status), ...extra, error }), status as 400);
   app.onError((err, c) => {
     if (err instanceof HttpError) {
       if (err.status === 429 && typeof err.extra.retryAfter === "number") c.header("retry-after", String(err.extra.retryAfter));
-      return c.json({ error: err.message, ...err.extra }, err.status as 400);
+      return fail(c, err.status, err.message, err.extra);
     }
-    if (err instanceof UpstreamError) return c.json({ error: err.message }, err.status === 503 ? 503 : 502);
+    if (err instanceof UpstreamError) return fail(c, err.status === 503 ? 503 : 502, err.message);
     log({ level: "error", msg: "unhandled", path: c.req.path, err: err instanceof Error ? err.message : String(err) });
-    return c.json({ error: "The gateway hit an internal error." }, 500);
+    return fail(c, 500, "The gateway hit an internal error.");
   });
-  app.notFound((c) => c.json({ error: "Not found." }, 404));
+  app.notFound((c) => fail(c, 404, "Not found."));
 
   /** Validate the response with the contract before sending it. */
   const send = <S extends ZodType>(c: Context, schema: S, value: z.input<S>, status = 200) => {
     const p = schema.safeParse(value);
     if (!p.success) {
       log({ level: "error", msg: "response doesn't match the api contract", path: c.req.path, issues: plainIssues(p.error) });
-      return c.json({ error: "The gateway built a response that doesn't match its contract; this is a bug." }, 500);
+      return fail(c, 500, "The gateway built a response that doesn't match its contract; this is a bug.", { code: "contract_mismatch" });
     }
     return c.json(p.data as object, status as 200);
   };
@@ -204,12 +213,14 @@ export function createGatewayApp(d: AppDeps) {
         unsubscribe();
         wake?.();
       });
-      const ping = setInterval(() => void stream.writeSSE({ event: "ping", data: "{}" }).catch(() => undefined), 15_000);
+      // keep-alive as an SSE comment: no event reaches listeners
+      const ping = setInterval(() => void stream.write(": ping\n\n").catch(() => undefined), 15_000);
       try {
         for (;;) {
           while (queue.length) {
             const e = queue.shift()!;
-            await stream.writeSSE({ id: String(e.seq), event: "run", data: JSON.stringify(e) });
+            // unnamed (default "message") events, so EventSource.onmessage and fetch-based readers both see them
+            await stream.writeSSE({ id: String(e.seq), data: JSON.stringify(e) });
           }
           if (finished) break;
           await new Promise<void>((r) => (wake = r));

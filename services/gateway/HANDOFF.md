@@ -1,17 +1,17 @@
 # Handoff: services/gateway (Phase 4 gateway), 2026-11-21
 
-**Status (paused 2026-11-21 for the usage limit):**
-- **Code:** complete.
-- **Unit tests:** 27/27 green. Typecheck is clean for the gateway, signer and api.
-- **Signer:** 51/51.
-- **Fork, sandbox:** 6/6 PASS. The bootstrap script (cast qm-cfo), the session, a browser-SDK payment to MarketData, the gateway reporting the spend, a kill via qm-guardian `/sign-tx`, and refusal after the kill all passed.
-- **Fork, setup wizard:** written but **NOT RUN YET**. Its last attempt skipped because the fork had died with the lead's session.
+**Status (2026-11-21): done.**
+- Nothing is committed beyond the lead's checkpoint 3cb1198, nothing was pushed, and nothing was broadcast to Aevum.
+- Fork stack 22 is down, and nothing of mine listens on 4520–4539. The only listener there is :4533, which belongs to Docker/WSL.
+- **No new npm dependencies.**
 
-See "Resume here" at the end.
-- Nothing is committed, pushed or broadcast to Aevum.
-- Fork stack 22 is stopped.
-- The only listener in 4520–4539 is :4533, which belongs to Docker/WSL and isn't mine.
-- **No new npm dependencies.** Everything was already in the lockfile, and `pnpm install --offline` ran from the root.
+**Tests and checks:**
+- **Gateway unit tests:** 28/28.
+- **Signer:** 51/51.
+- **Fork, judge sandbox:** 6/6.
+- **Fork, setup wizard:** 5/5.
+- **Typecheck:** clean workspace-wide (excluding packages/aevum, which has no tsconfig).
+
 
 ## What's here
 `@quartermaster/gateway` is Hono on @hono/node-server, port 4500. It's the one HTTP API the console uses. Every response is parsed with its `@quartermaster/api` schema before it's sent; a mismatch becomes a 500 plus a log line. Errors are `{error}` in plain language, and a 429 carries `retry-after`.
@@ -46,6 +46,10 @@ See "Resume here" at the end.
   4. The gateway rebuilds the grant from the stored salt and time, then checks **ERC-1271 `isValidSignature` on the treasury** before recording it.
   An approval made this way needs no admin token.
 - `RegisterDelegations` and `RegisterDelegationsResult` for `POST /api/registry/delegations`.
+- `ApiError = {error, code?}` (loose). Every non-2xx body is one. The codes are bad_request, unauthorized, forbidden, not_found, conflict, unprocessable, rate_limited, internal, contract_mismatch, upstream and unavailable; a 429 also carries `retryAfter` and a `retry-after` header.
+- **Explorer links are null, never "", on chains without an explorer (the fork 440050).** This widens two fields to nullable: `Org.explorer` (with a new optional `Org.explorerNote` saying why) and `TxResult.explorerUrl`. The other explorer fields were already nullable. The console's `TxLink` and `explorerTx()` already accept null.
+- **SSE:** run events are now *unnamed* (default `message`) events, `id: <seq>` plus `data: <RunEvent JSON>`; they used to be named `run`. The keep-alive is an SSE comment (`: ping`), and resuming from `Last-Event-ID` / `?after=` works. The console's fetch-based reader handles this format, and so does `EventSource.onmessage`.
+- From the console's list, `Authorization: Bearer` for admin (and CORS for `authorization` and `last-event-id`), `personal_sign` for the setup signature (passed through un-wrapped), Settlement.finality null, and the enforcer addresses in `Org.contracts` (unit-asserted) were already in place.
 - Nothing existing was changed; the console agent may want the draft flow.
 
 ### Signer change (`services/signer`, as instructed): `POST /sign-tx`
@@ -93,7 +97,7 @@ A 10 s sweep also covers approvals made in the CLI, for example for MCP hires. `
   5. **A daily off-chain budget of 1 tUSD8** of caps issued (20 sessions per day).
   6. The issuer's on-chain budget is checked before signing.
 - **Worst case on chain:** 0.5 tUSD8 per day and 1 tUSD8 in total, whatever happens off-chain. Every payee must be ERC-8004-verified, and the guardian can trip the issuer's root (one tx) to stop every session.
-- **Money:** each judge spends ≤ 0.05 tUSD8; a MarketData report costs 0.01. Gas for the payment (about 0.63M gas for a 2-link chain) is paid by the facilitator relayer.
+- **Money:** each judge spends ≤ 0.05 tUSD8; a MarketData report costs 0.01. Gas for the payment (about 0.77M gas for session → root plus the payment leaf, measured on the fork) is paid by the facilitator relayer.
 
 ### Setup wizard (`src/setup.ts`)
 - **Plan:** one v0.7 UserOp for the owner's counterfactual Kernel v3.1. The factory's `getAddress(init, salt 0)` gives one treasury per owner, created directly from the Kernel factory (no meta-factory) with the ECDSA root validator. callData is a Kernel batch `execute` that installs the KernelDelegationManager as executor (G1's init encoding) and calls `BreakerRegistry.setGuardian(owner, true)` from the new realm.
@@ -164,30 +168,60 @@ QM_SIGNER_URL=http://127.0.0.1:7410 QM_SIGNER_TOKEN_FILE=<tok> QM_GATEWAY_ADMIN_
 - **Health:** `/api/health` answers 200 whatever the result.
 
 ## Tests
-- **Unit:** `pnpm --filter @quartermaster/gateway test` gives **27/27**. `test/app.test.ts` has 26 and `test/observer.test.ts` has 1.
+- **Unit:** `pnpm --filter @quartermaster/gateway test` gives **28/28**. `test/app.test.ts` has 27 (including ApiError codes, null explorer links on the fork and the enforcer addresses in Org) and `test/observer.test.ts` has 1.
   - Every route is covered against a fake chain, fake upstreams and a **real signer** on a temp vault, and each response is parsed with its api schema.
   - Covered paths: escrow funding through `/sign-tx`, a waiting runtime winning the race, the own-org draft with an ERC-1271 check, tree freeze/revoke propagation, the receipts fallback, SSE resume, cooldown and one-at-a-time, every sandbox limit, the setup plan/submit and refusing forged plans, and the broadcast guard.
 - **Fork:** `bash scripts/fork-stack.sh up 22`, then `pnpm --filter @quartermaster/gateway test:fork`.
   - It needs the qm-cfo and qm-guardian keystores, which the temp vault imports by path.
   - The signer goes on :4521 and the gateway on :4520, falling back to free ports if those are busy (something on this machine briefly held 4521 once).
-  - **Fork results:**
-    - `test/fork/sandbox.fork.test.ts`: **6/6 pass** (about 120 s).
-    - `test/fork/setup.fork.test.ts`: not run yet.
-    - Gas and timing numbers weren't captured (vitest hides console output for passing tests); rerun with `--silent=false` to get them.
-- **Typecheck:** clean for the gateway, signer, watchtower and api.
+  - **Fork results (anvil fork of Aevum, chain 440050, `--hardfork shanghai`):**
 
-## What the lead must run on Aevum
-1. **Signer vault:**
-   - `vault import cfo --qm qm-cfo --kernel-owner`
-   - `vault import guardian --qm qm-guardian` (**no** `--kernel-owner`)
-   - `vault generate ops`
-   - `vault generate sandbox`
-   - Then start the signer with `QM_SIGNER_TX_KEYS=guardian:guardian,ops:ops` and a policies file that gives sandbox `maxRedelegationCap 50000`.
-2. **Gas:** fund **ops** with about 0.01 tQDAY. That covers setup handleOps (about 0.5M gas each) and escrow `fund` (about 0.36M). The guardian already holds about 0.005.
-3. **tUSD8:** the treasury needs at least 0.5 tUSD8 for the sandbox's first day, more for more days. It held 1.021.
-4. **Bootstrap:** `pnpm --filter @quartermaster/gateway sandbox:bootstrap` (with QM_RPC_URL=https://rpc-test.qday.info, QM_SIGNER_URL and QM_SIGNER_TOKEN_FILE). It's an off-chain signature with nothing broadcast, and it writes `data/sandbox-root.json`.
-5. **Start the gateway** with `QM_GATEWAY_LIVE=1` and `QM_GATEWAY_TRUST_PROXY=1` behind the proxy. Set `QM_FACILITATOR_PUBLIC_URL` and `QM_VENDORS_PUBLIC_URL` to the hosted URLs, and add `QM_FACILITATOR_DB` if it runs next to the facilitator.
-6. **Measure on Aevum:** gas for the first setup handleOps and the first kill.
+| Test | Result | Measured |
+|---|---|---|
+| `sandbox.fork.test.ts` | **6/6** | Bootstrap script (cast qm-cfo): root `0xbf09bf59…339c`, "At most 1 tUSD8 in total / 0.5 tUSD8 every 1 day", registered with the signer. Session issued in **2.9 s**. Browser-SDK payment to MarketData settled in **9.7 s**, **771,897 gas** (session → root plus the payment leaf, 3 links), sent by the facilitator relayer. The gateway reports 40000 remaining and the tree shows spent 10000. Console kill `tripDelegation` by qm-guardian via `/sign-tx`: **50,682 gas**, legacy tx. The next payment is refused with "a guardian has frozen this branch". The signer refuses a non-allowlisted target for the guardian. |
+| `setup.fork.test.ts` | **5/5** | The plan's userOpHash equals `EntryPoint.getUserOpHash`. The owner signs with personal_sign, and the ops key relays `handleOps`: **335,899 gas** for deploy + install executor + setGuardian in one batch, legacy tx, 10 s on the fork. On chain afterwards: code is present, `isModuleInstalled(2, DM)` is true, and the owner `isGuardian` of the new realm. Submitting the same plan again returns the same tx. Planning again for the same owner gives 409 with the kernel address. The new treasury, funded, pays MarketData through an owner-signed root. A forged op gives 404 and a stranger's signature gives 403. |
+
+  - Tx hashes are fork-only, so there are no explorer links.
+- **Typecheck:** `pnpm -r --if-present --filter "!./packages/aevum" --workspace-concurrency=1 typecheck` is clean across the workspace, run on its own with the console against the widened contract. (The earlier out-of-memory in services/redteam came from running it alongside a fork test.)
+
+## What the lead must run on Aevum (exact)
+Run everything from the repo root. These steps sign off-chain, with two exceptions: the gas top-up, and the gateway's own txs once it's live.
+
+1. **Signer vault and tokens.** These keep the existing agent keys and add the gateway's keys.
+```bash
+export QM_SIGNER_MASTER_PASSWORD_FILE=<path to the vault master password file>
+pnpm --filter @quartermaster/signer vault import cfo --qm qm-cfo --kernel-owner   # raw-hash: Kernel ERC-1271 approvals
+pnpm --filter @quartermaster/signer vault import guardian --qm qm-guardian        # NO --kernel-owner: /sign-tx only
+pnpm --filter @quartermaster/signer vault generate ops                            # NO --kernel-owner: /sign-tx only
+pnpm --filter @quartermaster/signer vault generate sandbox                        # sandbox issuer (typed delegations only)
+pnpm --filter @quartermaster/signer vault list                                    # note the ops and sandbox addresses
+pnpm --filter @quartermaster/signer vault token .secrets/gateway-signer.token     # gateway → signer bearer token
+# admin token for the console's admin actions (≥ 24 chars), e.g.:
+node -e "require('fs').writeFileSync('.secrets/gateway-admin.token', 'qmgw_'+require('crypto').randomBytes(24).toString('hex')+'
+', {mode:0o600})"
+echo '{"sandbox":{"maxRedelegationCap":"50000","ratePerMinute":120,"burst":20}}' > .secrets/signer-policies.json
+```
+2. **Start the signer** (loopback):
+```bash
+QM_RPC_URL=https://rpc-test.qday.info QM_SIGNER_TOKEN_FILE=.secrets/gateway-signer.token QM_SIGNER_TX_KEYS=guardian:guardian,ops:ops QM_SIGNER_POLICIES_FILE=.secrets/signer-policies.json QM_FACILITATOR_URL=http://127.0.0.1:8402 QM_WATCHTOWER_URL=http://127.0.0.1:7420 QM_WATCHTOWER_TOKEN_FILE=<watchtower token>   pnpm --filter @quartermaster/signer start
+```
+3. **Gas (one broadcast, yours):** about 0.01 tQDAY from qm-ops to the **ops** address. That covers a setup `handleOps` (about 336k gas on the fork) and escrow `fund` (about 361k). The guardian holds about 0.005 already; a kill costs about 51k.
+4. **tUSD8:** the treasury should hold at least 0.5 tUSD8 for the sandbox's first day, since the root allows 0.5 per day and 1 in total. It held 1.021 after G3.
+5. **Sandbox bootstrap.** This is an off-chain signature by qm-cfo through `cast`; nothing is broadcast. It writes `services/gateway/data/sandbox-root.json` and registers the root with the signer.
+```bash
+QM_RPC_URL=https://rpc-test.qday.info QM_SIGNER_URL=http://127.0.0.1:7410 QM_SIGNER_TOKEN_FILE=.secrets/gateway-signer.token   pnpm --filter @quartermaster/gateway sandbox:bootstrap
+# optional: -- --cap 1 --per-day 0.5 --expires 2026-12-31T23:59:59Z
+```
+6. **Start the gateway:**
+```bash
+QM_GATEWAY_LIVE=1 QM_GATEWAY_HOST=0.0.0.0 QM_GATEWAY_PORT=4500 QM_GATEWAY_TRUST_PROXY=1 QM_RPC_URL=https://rpc-test.qday.info QM_FACILITATOR_URL=http://127.0.0.1:8402 QM_VENDORS_URL=http://127.0.0.1:4100 QM_FACILITATOR_PUBLIC_URL=<public facilitator URL> QM_VENDORS_PUBLIC_URL=<public vendors URL> QM_INDEXER_URL=http://127.0.0.1:4400 QM_RECEIPTS_URL=http://127.0.0.1:4200 QM_WATCHTOWER_URL=http://127.0.0.1:7420 QM_WATCHTOWER_TOKEN_FILE=<watchtower admin token> QM_SIGNER_URL=http://127.0.0.1:7410 QM_SIGNER_TOKEN_FILE=.secrets/gateway-signer.token QM_GATEWAY_ADMIN_TOKEN_FILE=.secrets/gateway-admin.token QM_GATEWAY_CORS_ORIGINS=<console origin> QM_FACILITATOR_DB=services/facilitator/data/facilitator.sqlite   pnpm --filter @quartermaster/gateway exec tsx --env-file-if-exists=../../.env src/main.ts
+```
+   - Drop `QM_FACILITATOR_DB` if the gateway doesn't run next to the facilitator.
+   - The `.env` provides `DEEPSEEK_API_KEY` for the policy assistant and the showcase runs.
+7. **Smoke test:**
+   - `curl :4500/api/health` and `curl :4500/api/tree`. The tree should include the "Judge sandbox issuer" root.
+   - From the console, request one sandbox session and make one payment.
+   - Measure on Aevum and record: the first setup `handleOps` gas (expect about 336k), the first kill's gas, and the sandbox payment's gas (about 772k on the fork).
 
 ## Open items
 - **Agents runtime and MCP:** after signing a grant, POST it to `/api/registry/delegations` so unredeemed grants appear in the tree. Use `delegationToJson` shapes plus an optional kind/label.
@@ -196,21 +230,5 @@ QM_SIGNER_URL=http://127.0.0.1:7410 QM_SIGNER_TOKEN_FILE=<tok> QM_GATEWAY_ADMIN_
 - **Policy assistant:** it was tested with a fake model only; one live DeepSeek call is worth doing when the key is in the env.
 - **Optional:** verify the receipts signature in the gateway (`/receipts/:id/verify`) for a "verified receipt" chip.
 
-## Resume here (exact next steps)
-1. **Setup-wizard fork test:**
-   - `bash scripts/fork-stack.sh up 22` (about 3 min), then `cd services/gateway && npx vitest run test/fork/setup.fork.test.ts --silent=false` (5 tests).
-   - If the batch `execute` (installModule as a self-call, plus setGuardian) reverts, fall back to installModule as the only callData in `src/setup.ts` `plan()`.
-   - Record the handleOps gas. Rerun the sandbox test with `--silent=false` for its numbers.
-   - `fork-stack.sh down 22` afterwards.
-2. **Console proposals still to adopt (apps/console/HANDOFF.md §"Contract notes"), all additive:**
-   - (a) `ApiError = z.object({error, code?})` in packages/api. The gateway's `onError` should add a `code`: bad_request, unauthorized, forbidden, not_found, conflict, rate_limited, upstream or unavailable, by status.
-   - (b) Bearer admin auth and CORS for `authorization` and `last-event-id`: **already done**.
-   - (c) SSE: the console listens to *default* events. In `src/app.ts`, drop `event: "run"` from `writeSSE` (keep `id: seq` and `data: <RunEvent>`), and send the keep-alive as an SSE comment (`stream.write(": ping
-
-")`) rather than a `data: {}` event. Resuming from Last-Event-ID is **already done**. Update the SSE test in `test/app.test.ts`, which filters `data: {}`.
-   - (d) On the fork (chainId ≠ 44005), Org.explorer should be `""`. In `build.ts`, compute `explorer = ctx.chainId === 44005 ? cfg.explorerTx : ""`, pass that wherever `explorerTx` is used, and make the nullable `explorerUrl`s null and `TxResult.explorerUrl` `""` when it's empty. The places: kill.ts:38/40, setup.ts:218/234/244/248, runs.ts:159, receipts.ts:102, info.ts:123/176/192.
-   - (e) personal_sign for the setup signature: **already done** (verified as raw or EIP-191, and passed through un-wrapped). The fork test signs with `signMessage({message:{raw}})`.
-   - (f) Settlement.finality null: done. (g) The sandbox root keeps an ERC-8004 VerifiedPayee caveat: done.
-   - (h) `Org.contracts` comes from every address in deployments/44005.json, which includes ERC20TransferAmount, Redeemer, LimitedCalls, PurposeTag, CircuitBreaker and VerifiedPayee enforcers. Add a unit assertion for these names.
-3. Re-run `pnpm --filter @quartermaster/gateway test` and `typecheck`, and fill in the fork numbers above.
-4. **Workspace-wide typecheck:** `pnpm -r typecheck` ran out of memory in services/redteam while a fork test was running at the same time, which isn't caused by my changes. Rerun it on its own.
+## Resume history
+The handoff's earlier "Resume here" list is complete: the setup fork test ran, the ApiError codes are in, SSE events are unnamed, explorer links are null on the fork, and the workspace typecheck ran on its own.

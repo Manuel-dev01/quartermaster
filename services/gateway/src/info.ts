@@ -6,7 +6,7 @@ import { TUSD8 } from "@quartermaster/x402-aevum";
 import type { Alert, Health, Org, Settlement, Vendor } from "@quartermaster/api";
 import type { Labels } from "./labels";
 import type { SignerHub } from "./signers";
-import { HttpError, UpstreamError, fetchJson } from "./util";
+import { HttpError, UpstreamError, fetchJson, txUrl } from "./util";
 
 export interface InfoDeps {
   ctx: QmContext;
@@ -23,7 +23,8 @@ export interface InfoDeps {
   receiptsUrl?: string;
   watchtowerUrl?: string;
   watchtowerToken?: string;
-  explorerTx: string;
+  /** tx URL prefix; null on chains without an explorer (the local fork). */
+  explorerTx: string | null;
   cfoAddress?: Address;
   guardianAddress?: Address;
 }
@@ -121,6 +122,7 @@ export class InfoService {
         chainId: d.ctx.chainId,
         network: `eip155:${d.ctx.chainId}`,
         explorer: d.explorerTx,
+        ...(d.explorerTx ? {} : { explorerNote: "This chain has no block explorer (a local fork of Aevum), so transaction links are null." }),
         treasury: d.treasury,
         treasuryBalance: balance.toString(),
         cfo,
@@ -173,7 +175,7 @@ export class InfoService {
         reason: a.message,
         action: a.action === "quarantineAgent" ? "quarantine" : a.action === "tripDelegation" ? "trip" : "none",
         tx,
-        explorerUrl: tx ? `${d.explorerTx}${tx}` : null,
+        explorerUrl: txUrl(d.explorerTx, tx),
         at: a.createdAt,
       };
     });
@@ -189,6 +191,6 @@ export class InfoService {
       throw e;
     });
     const fin = s.finality && ["sequenced", "virtual", "verified"].includes(s.finality) ? (s.finality as Settlement["finality"]) : null;
-    return { id: s.id, status: s.status, finality: fin, transaction: s.transaction ?? null, explorerUrl: s.explorerUrl ?? (s.transaction ? `${this.d.explorerTx}${s.transaction}` : null), errorMessage: s.errorMessage ?? null };
+    return { id: s.id, status: s.status, finality: fin, transaction: s.transaction ?? null, explorerUrl: this.d.explorerTx ? (s.explorerUrl ?? txUrl(this.d.explorerTx, s.transaction)) : null, errorMessage: s.errorMessage ?? null };
   }
 }

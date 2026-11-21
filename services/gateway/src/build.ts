@@ -34,6 +34,8 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
   const log: Log = o.log ?? (() => {});
   const ctx = await makeContext(cfg.rpcUrl, cfg.deploymentsFile, cfg.rpcTimeoutMs, o.client);
   if (ctx.chainId !== 44005 && ctx.chainId !== 440050) throw new Error(`${cfg.rpcUrl} is chain ${ctx.chainId}, not Aevum (44005) or its fork (440050).`);
+  // Only Aevum (44005) has a block explorer; on the local fork every explorer link is null (Org.explorerNote says why).
+  const explorer: string | null = ctx.chainId === 44005 ? cfg.explorerTx : null;
   const registry = new Registry(cfg.dbPath);
   const labels = new Labels();
   labels.set(cfg.treasury, "Treasury");
@@ -68,7 +70,7 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
         live: cfg.live,
         escrowGraceMs: cfg.escrowGraceMs,
         approveWaitMs: cfg.approveWaitMs,
-        explorerTx: cfg.explorerTx,
+        explorerTx: explorer,
         onChange: () => tree?.invalidate(),
         log: (msg, extra) => log({ level: "info", msg, ...extra }),
       })
@@ -84,7 +86,7 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     hideAfterSeconds: cfg.treeHideAfterSeconds,
     log: (msg, extra) => log({ level: "warn", msg, ...extra }),
   });
-  const receipts = new ReceiptsService({ receiptsUrl: cfg.receiptsUrl, indexerUrl: cfg.indexerUrl, labels, explorerTx: cfg.explorerTx });
+  const receipts = new ReceiptsService({ receiptsUrl: cfg.receiptsUrl, indexerUrl: cfg.indexerUrl, labels, explorerTx: explorer });
   const info = new InfoService({
     ctx,
     treasury: cfg.treasury,
@@ -100,7 +102,7 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     receiptsUrl: cfg.receiptsUrl,
     watchtowerUrl: cfg.watchtowerUrl,
     watchtowerToken: cfg.watchtowerToken,
-    explorerTx: cfg.explorerTx,
+    explorerTx: explorer,
     cfoAddress: cfg.cfoAddress,
     guardianAddress: cfg.guardianAddress,
   });
@@ -111,12 +113,12 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
   } catch {
     log({ level: "warn", msg: "the judge sandbox has no root grant yet (scripts/sandbox-bootstrap.ts)" });
   }
-  const setup = new SetupService({ ctx, registry, signers, live: cfg.live, explorerTx: cfg.explorerTx, perIpPerHour: cfg.setupPerIpPerHour, globalPerHour: cfg.setupGlobalPerHour });
+  const setup = new SetupService({ ctx, registry, signers, live: cfg.live, explorerTx: explorer, perIpPerHour: cfg.setupPerIpPerHour, globalPerHour: cfg.setupGlobalPerHour });
   const runs = new RunManager({
     command: o.runCommand ?? defaultCommands({ repo: REPO, env: process.env, live: cfg.live, chainId: ctx.chainId, showcaseArgs: cfg.showcaseArgs, redteamArgs: cfg.redteamArgs }),
     cooldownSeconds: cfg.runCooldownSeconds,
     timeoutSeconds: cfg.runTimeoutSeconds,
-    explorerTx: cfg.explorerTx,
+    explorerTx: explorer,
   });
   const llm = o.llm ?? (cfg.deepseekApiKey ? (createDeepSeekClient(cfg.deepseekApiKey) as unknown as ChatClient) : undefined);
   const app = createGatewayApp({
@@ -129,7 +131,7 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     tree,
     receipts,
     approvals,
-    killDeps: { ctx, treasury: cfg.treasury, signers, live: cfg.live, explorerTx: cfg.explorerTx, onDone: () => tree.invalidate() },
+    killDeps: { ctx, treasury: cfg.treasury, signers, live: cfg.live, explorerTx: explorer, onDone: () => tree.invalidate() },
     policy: { llm, ctx, registry },
     policyPerIpPerHour: cfg.policyPerIpPerHour,
     sandbox,

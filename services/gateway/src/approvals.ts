@@ -52,7 +52,8 @@ export interface ApprovalsDeps {
   live: boolean;
   escrowGraceMs: number;
   approveWaitMs: number;
-  explorerTx: string;
+  /** tx URL prefix; null on chains without an explorer (the local fork). */
+  explorerTx: string | null;
   ttlSeconds?: number;
   onChange?: () => void;
   log?: (msg: string, extra?: Record<string, unknown>) => void;

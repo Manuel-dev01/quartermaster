@@ -9,7 +9,7 @@ import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { resolve } from "node:path";
 import type { RunEvent } from "@quartermaster/api";
-import { HttpError } from "./util";
+import { HttpError, txUrl } from "./util";
 
 export type RunKind = "showcase" | "redteam";
 
@@ -25,7 +25,8 @@ export interface RunsDeps {
   command: (kind: RunKind, o: { cases?: string[] }) => RunCommand;
   cooldownSeconds: number;
   timeoutSeconds: number;
-  explorerTx: string;
+  /** tx URL prefix; null on chains without an explorer (the local fork). */
+  explorerTx: string | null;
   maxEvents?: number;
   now?: () => number;
 }
@@ -156,7 +157,7 @@ export class RunManager {
       status: p.status.slice(0, 64),
       note: p.note ? p.note.slice(0, 500) : null,
       tx: p.tx,
-      explorerUrl: p.tx ? `${this.d.explorerTx}${p.tx}` : null,
+      explorerUrl: txUrl(this.d.explorerTx, p.tx),
       done,
       pass,
     };

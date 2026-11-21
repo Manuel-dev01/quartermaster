@@ -26,6 +26,9 @@
  *   GET  /api/vendors                        → Vendor[]       (catalog + ERC-8004 verification)
  *   POST /api/registry/delegations           ← RegisterDelegations → RegisterDelegationsResult (admin; runtimes
  *                                              that sign grants off-chain feed the live tree)
+ * Errors: any non-2xx answer has an ApiError body ({error, code?}); admin routes take `Authorization: Bearer <token>`.
+ * Explorer links are null (never "") on chains without an explorer, such as the local fork 440050.
+ * Run events (SSE) are unnamed `data: <RunEvent JSON>` events with `id: <seq>`; resume with `Last-Event-ID`.
  * Setup wizard (a visitor's own treasury; the visitor's wallet signs, our relayer submits handleOps):
  *   POST /api/setup/kernel                   ← SetupKernelRequest → SetupKernelPlan
  *   POST /api/setup/kernel/submit            ← SetupKernelSubmit → TxResult
@@ -38,6 +41,10 @@ export const hex = z.string().regex(/^0x[0-9a-fA-F]*$/);
 export const atomic = z.string().regex(/^\d+$/);
 export const iso = z.string();
 
+/** Body of every non-2xx answer. `code` is a stable machine-readable tag (e.g. rate_limited); `error` is plain language. */
+export const ApiError = z.object({ error: z.string(), code: z.string().optional() }).loose();
+export type ApiError = z.infer<typeof ApiError>;
+
 export const FinalityStage = z.enum(["signed", "submitted", "sequenced", "virtual", "verified", "failed", "orphaned"]);
 export type FinalityStage = z.infer<typeof FinalityStage>;
 
@@ -47,7 +54,9 @@ export type Health = z.infer<typeof Health>;
 export const Org = z.object({
   chainId: z.number().int(),
   network: z.string(), // "eip155:44005"
-  explorer: z.string(), // tx URL prefix, e.g. https://explorer-test.qday.info/tx/
+  /** tx URL prefix, e.g. https://explorer-test.qday.info/tx/; null where no explorer exists (a local fork), see explorerNote. */
+  explorer: z.string().nullable(),
+  explorerNote: z.string().optional(),
   treasury: address,
   treasuryBalance: atomic,
   cfo: address,
@@ -156,7 +165,7 @@ export const KillRequest = z.discriminatedUnion("action", [
   z.object({ action: z.literal("tripRealm"), reason: z.string().max(200) }),
 ]);
 export type KillRequest = z.infer<typeof KillRequest>;
-export const TxResult = z.object({ tx: hex32, explorerUrl: z.string(), status: z.enum(["submitted", "sequenced", "failed"]), gasUsed: atomic.nullable() });
+export const TxResult = z.object({ tx: hex32, explorerUrl: z.string().nullable(), status: z.enum(["submitted", "sequenced", "failed"]), gasUsed: atomic.nullable() });
 export type TxResult = z.infer<typeof TxResult>;
 export const KillResult = TxResult;
 

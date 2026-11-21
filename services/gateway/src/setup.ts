@@ -34,7 +34,7 @@ import { assertCanBroadcast } from "./chain";
 import type { Registry } from "./registry";
 import type { SignerHub } from "./signers";
 import { TxError, sendTx, simulate } from "./tx";
-import { HttpError, WindowLimiter, tusd } from "./util";
+import { HttpError, WindowLimiter, tusd, txUrl } from "./util";
 
 export const ENTRY_POINT: Address = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
 export const HANDLE_OPS_GAS = 1_500_000n;
@@ -122,7 +122,8 @@ export interface SetupDeps {
   registry: Registry;
   signers: SignerHub;
   live: boolean;
-  explorerTx: string;
+  /** tx URL prefix; null on chains without an explorer (the local fork). */
+  explorerTx: string | null;
   perIpPerHour: number;
   globalPerHour: number;
   now?: () => number;
@@ -215,7 +216,7 @@ export class SetupService {
     }
     const plan = this.d.registry.getPlan(hash);
     if (!plan) throw new HttpError(404, "This gateway didn't build that UserOp; ask for a new plan.");
-    if (plan.tx) return { tx: plan.tx, explorerUrl: `${this.d.explorerTx}${plan.tx}`, status: (plan.status as TxResult["status"]) ?? "submitted", gasUsed: plan.gasUsed };
+    if (plan.tx) return { tx: plan.tx, explorerUrl: txUrl(this.d.explorerTx, plan.tx), status: (plan.status as TxResult["status"]) ?? "submitted", gasUsed: plan.gasUsed };
     if (this.now() - plan.createdAt > PLAN_TTL_MS) throw new HttpError(409, "That plan is more than 30 minutes old; ask for a new one.");
     const signer = await recoverAddress({ hash, signature }).catch(() => undefined);
     const signerEth = await recoverMessageAddress({ message: { raw: hash }, signature }).catch(() => undefined);
@@ -231,7 +232,7 @@ export class SetupService {
     if (why) throw new HttpError(422, `The setup would fail: ${plainAA(why)}`);
     if (!this.d.registry.claimPlan(hash)) {
       const p = this.d.registry.getPlan(hash);
-      if (p?.tx) return { tx: p.tx, explorerUrl: `${this.d.explorerTx}${p.tx}`, status: (p.status as TxResult["status"]) ?? "submitted", gasUsed: p.gasUsed };
+      if (p?.tx) return { tx: p.tx, explorerUrl: txUrl(this.d.explorerTx, p.tx), status: (p.status as TxResult["status"]) ?? "submitted", gasUsed: p.gasUsed };
       throw new HttpError(409, "That plan is already being submitted.");
     }
     try {
@@ -241,11 +242,11 @@ export class SetupService {
       const ok = sent.ok && Boolean(ev?.args.success);
       const status = ok ? "sequenced" : "failed";
       this.d.registry.finishPlan(hash, sent.hash, status, sent.gasUsed.toString());
-      return { tx: sent.hash, explorerUrl: `${this.d.explorerTx}${sent.hash}`, status, gasUsed: sent.gasUsed.toString() };
+      return { tx: sent.hash, explorerUrl: txUrl(this.d.explorerTx, sent.hash), status, gasUsed: sent.gasUsed.toString() };
     } catch (e) {
       if (e instanceof TxError && e.hash) {
         this.d.registry.finishPlan(hash, e.hash, "submitted", null);
-        return { tx: e.hash, explorerUrl: `${this.d.explorerTx}${e.hash}`, status: "submitted", gasUsed: null };
+        return { tx: e.hash, explorerUrl: txUrl(this.d.explorerTx, e.hash), status: "submitted", gasUsed: null };
       }
       this.d.registry.finishPlan(hash, null, null, null); // nothing went out: the plan may be submitted again
       throw new HttpError(502, `The setup couldn't be sent: ${e instanceof Error ? e.message : String(e)}`);

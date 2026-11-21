@@ -201,6 +201,20 @@ describe("reads", () => {
     expect(a[1]).toMatchObject({ action: "trip", agent: TREASURY, tx: null, explorerUrl: null });
   });
 
+  it("errors are ApiError bodies with a stable code; explorer links are null on the fork", async () => {
+    const nf = await req("GET", `${base}/nope`);
+    expect(api.ApiError.parse(nf.json)).toMatchObject({ code: "not_found" });
+    const un = await req("POST", `${base}/kill`, { action: "tripRealm", reason: "x" });
+    expect(api.ApiError.parse(un.json)).toMatchObject({ code: "unauthorized", error: expect.stringMatching(/admin token/) });
+    const bad = await req("POST", `${base}/sandbox/session`, { address: "0x1" });
+    expect(api.ApiError.parse(bad.json).code).toBe("bad_request");
+    const o = await ok(api.Org, "GET", `${base}/org`);
+    expect(o.explorer).toBeNull();
+    expect(o.explorerNote).toMatch(/no block explorer/);
+    const c = o.contracts;
+    for (const k of ["ERC20TransferAmountEnforcer", "RedeemerEnforcer", "LimitedCallsEnforcer", "PurposeTagEnforcer", "CircuitBreakerEnforcer", "VerifiedPayeeEnforcer"]) expect(c[k], k).toMatch(/^0x/);
+  });
+
   it("GET /api/settlements/:id (facilitator)", async () => {
     expect(await ok(api.Settlement, "GET", `${base}/settlements/${encodeURIComponent("erc7710:0xabc")}`)).toMatchObject({ status: "settled", finality: "virtual" });
     expect((await req("GET", `${base}/settlements/nope`)).status).toBe(404);
@@ -392,17 +406,19 @@ describe("background runs", () => {
     const res = await g.app.request(s.eventsUrl);
     expect(res.headers.get("content-type")).toMatch(/text\/event-stream/);
     const text = await res.text();
+    expect(text).not.toMatch(/^event:/m); // unnamed (default) events
+    expect(text).toMatch(/^id: 1$/m);
     const events = text
       .split("\n")
-      .filter((l) => l.startsWith("data: ") && l !== "data: {}")
+      .filter((l) => l.startsWith("data: "))
       .map((l) => api.RunEvent.parse(JSON.parse(l.slice(6))));
     expect(events.at(-1)).toMatchObject({ done: true, pass: true });
     expect(events.find((e) => e.actor === "cfo")).toMatchObject({ step: "CFO grants Growth 0.50 tUSD8/week", status: "signed (off-chain, free)" });
-    expect(events.find((e) => e.actor === "guardian")).toMatchObject({ tx: `0x${"cd".repeat(32)}`, explorerUrl: expect.stringContaining("cdcd") });
+    expect(events.find((e) => e.actor === "guardian")).toMatchObject({ tx: `0x${"cd".repeat(32)}`, explorerUrl: null });
     expect(events.find((e) => e.actor === "check")).toMatchObject({ step: "Growth reported", status: "ok" });
     expect(events.some((e) => e.step.includes("table"))).toBe(false);
     const resumed = await (await g.app.request(s.eventsUrl, { headers: { "last-event-id": String(events.at(-2)!.seq) } })).text();
-    expect(resumed.split("\n").filter((l) => l.startsWith("data: ") && l !== "data: {}")).toHaveLength(1);
+    expect(resumed.split("\n").filter((l) => l.startsWith("data: "))).toHaveLength(1);
     expect((await req("POST", `${base}/redteam/run`, {}, { admin: true })).status).toBe(429);
     await new Promise((r) => setTimeout(r, 2_100));
     const rt = await ok(api.RunStarted, "POST", `${base}/redteam/run`, { cases: ["injection", "replay"] }, { admin: true });

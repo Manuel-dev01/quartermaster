@@ -59,6 +59,9 @@ export async function fetchJson<T = unknown>(service: string, url: string, o: Fe
   return body as T;
 }
 
+/** An explorer link for `hash`, or null when this chain has no explorer (prefix null) or there's no hash. Never "". */
+export const txUrl = (prefix: string | null | undefined, hash: string | null | undefined): string | null => (prefix && hash ? `${prefix}${hash}` : null);
+
 export const tusd = (v: bigint | string) => `${formatUnits(BigInt(v), 6)} tUSD8`;
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const nowS = () => Math.floor(Date.now() / 1000);

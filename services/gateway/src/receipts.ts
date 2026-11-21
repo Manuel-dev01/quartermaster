@@ -6,7 +6,7 @@
 import { getAddress } from "viem";
 import type { Receipt, ReceiptsPage } from "@quartermaster/api";
 import type { Labels } from "./labels";
-import { UpstreamError, fetchJson } from "./util";
+import { UpstreamError, fetchJson, txUrl } from "./util";
 
 interface ReceiptView {
   id: string;
@@ -48,7 +48,8 @@ export interface ReceiptsDeps {
   receiptsUrl?: string;
   indexerUrl?: string;
   labels: Labels;
-  explorerTx: string;
+  /** tx URL prefix; null on chains without an explorer (the local fork). */
+  explorerTx: string | null;
   cacheMs?: number;
   now?: () => number;
 }
@@ -76,7 +77,7 @@ export class ReceiptsService {
       receipt: {
         id: r.id,
         tx: HEX32.test(r.txHash) ? r.txHash : null,
-        explorerUrl: r.explorerUrl ?? null,
+        explorerUrl: this.d.explorerTx ? (r.explorerUrl ?? null) : null,
         block: String(r.blockNumber),
         stage: (STAGES.has(r.status) ? r.status : "sequenced") as Receipt["stage"],
         stageText: r.statusText,
@@ -99,7 +100,7 @@ export class ReceiptsService {
       receipt: {
         id: `indexer:${p.id}`,
         tx: HEX32.test(p.txHash) ? p.txHash : null,
-        explorerUrl: p.explorerUrl ?? `${this.d.explorerTx}${p.txHash}`,
+        explorerUrl: this.d.explorerTx ? (p.explorerUrl ?? txUrl(this.d.explorerTx, p.txHash)) : null,
         block: String(p.blockNumber),
         stage: "sequenced",
         stageText: SEQUENCED_TEXT,
