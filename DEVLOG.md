@@ -2,6 +2,14 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-11-21 (morning): GATE G4 PASSED on the public deployment (Railway + Vercel)
+- **Live:** console https://quartermaster-console.vercel.app (Vercel); backend https://backend-production-0fb17e65.up.railway.app (Railway: one service, supervisor + edge, 7 services healthy, `/healthz`).
+- **G4:** first-time visitor, phone viewport, nothing installed: landing → settled payment on Aevum in **25.7 s** ([0xcac996e8…](https://explorer-test.qday.info/tx/0xcac996e82bba56d7eae4ba371657b5424bf558f010aff1ed974d3b7d0885f387)); ShadyData, over-cap and replay all refused by the real stack. Evidence `docs/evidence/G4-44005.md` + screenshots.
+- **Aevum setup:** new ops key `0xdaDB…72D0` funded 0.01 tQDAY from qm-ops [0x725c7c3b…](https://explorer-test.qday.info/tx/0x725c7c3b52f07271c3887838c3847cb22a471bae60f4cdf3d804ae326216caee); sandbox issuer `0x0DB8…5d24` root signed by qm-cfo (off-chain, hash `0xfb2f194e…ad23`: 1 tUSD8 total, 0.5/day, to 2026-12-31). Deployment vault: cfo (Kernel owner), guardian, ops, sandbox. qm-ops and the agent keys stay local.
+- **Deploy fixes:** Railway ignored `railway.json` (Railpack) → `RAILWAY_DOCKERFILE_PATH=deploy/Dockerfile`; Railway requires `s/<service-id>-` cache-mount ids; supervisor seeds the vault and sandbox root from file secrets on first boot; `.railwayignore` / `.vercelignore` keep keys and state local; Git Bash needs `MSYS_NO_PATHCONV=1` for Railway paths.
+- **Live switches on:** `QM_GATEWAY_LIVE=1` (setup wizard sponsorship, kill switches, escrow funding), `QM_WATCHTOWER_LIVE=1` (quarantines the payment leaf's delegator, i.e. the visitor's own key, never the shared issuer).
+- **To do before 1 Dec:** Railway config-as-code is deprecated from 2026-12-01; settings now live in service variables, but migrate (`railway config migrate`) or confirm. Top up relayer gas before judging (0.022 tQDAY now, ~0.00063 per settlement).
+
 ## 2026-11-21: Phase 4 backend, console layer and deployment packaging done (G4 on fork; public deploy pending owner)
 - **Gateway** (`262bfdc`): every console API route; judge sandbox on fork: session 2.9 s, browser-key payment settled 9.7 s (771,897 gas, relayer-paid), kill 50,682 gas then refused; setup wizard on fork: one signature, one tx deploys Kernel v3.1 + executor + guardian (335,899 gas). Signer `/sign-tx` with per-key allowlists (guardian/ops are not raw-hash signers).
 - **Console** (`16b53d0`, `839b598`): headless layer (typed client + mocks, hooks, sandbox state machine) for the Claude Design pass; **G4 sandbox flow 10.7 s on a fork**; Next 16.4.5 (GHSA-mfr8-8qww-v76h).

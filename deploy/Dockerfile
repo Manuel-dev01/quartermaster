@@ -27,9 +27,10 @@ WORKDIR /app
 # Filtered install straight from a persistent store cache: each target downloads only its own dependencies (a
 # whole-workspace `pnpm fetch` would also pull Next.js and its ~100 MB swc binary for every service build), and a
 # re-run after a source edit reuses the store, so it's offline in practice.
+# Cache ids carry the Railway service prefix (s/<service-id>-…), which Railway requires; any BuildKit accepts it.
 FROM base AS build-services
 COPY . .
-RUN --mount=type=cache,id=qm-pnpm-store,target=/pnpm/store \
+RUN --mount=type=cache,id=s/5ec7f314-63cd-4cfb-9357-8e5be2811f77-pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --prefer-offline --network-concurrency 4 --store-dir /pnpm/store \
       --package-import-method copy --filter "./packages/**" --filter "./services/**" \
  && chmod +x deploy/bin/*.sh
@@ -55,7 +56,7 @@ COPY --from=foundry /usr/local/bin/cast /usr/local/bin/cast
 # ---- console (Next.js 16). Vercel is the real host; this target is for `docker compose up` ---------------------
 FROM base AS build-console
 COPY . .
-RUN --mount=type=cache,id=qm-pnpm-store,target=/pnpm/store \
+RUN --mount=type=cache,id=s/5ec7f314-63cd-4cfb-9357-8e5be2811f77-pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --prefer-offline --network-concurrency 4 --store-dir /pnpm/store --package-import-method copy \
       --filter "@quartermaster/console..."
 # NEXT_PUBLIC_* values are inlined at build time. Names other than these are passed by the console itself.
