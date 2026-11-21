@@ -68,3 +68,6 @@ deployments/31337*.json
 
 # deployment secrets (keystores, password files, vault, tokens): never committed
 deploy/secrets/
+
+.vercel
+.env*

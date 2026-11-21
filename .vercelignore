@@ -1,0 +1,34 @@
+# Vercel upload filter (console only). Secrets and state never leave this machine.
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+.secrets
+**/.secrets
+**/keystores
+**/*.keystore
+**/*.pw
+**/vault
+**/*.vault.json
+**/*.pem
+**/*.key
+deploy/.run
+deploy/secrets
+**/*.sqlite
+**/*.sqlite-*
+**/*.db
+services/*/data
+packages/*/data
+# not needed to build the console
+contracts
+spikes
+docs
+examples
+tools
+.github
+**/node_modules
+**/.next
+**/coverage
+**/*.log
+**/dev/screenshots

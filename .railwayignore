@@ -1,0 +1,71 @@
+# Railway upload filter: same exclusions as .dockerignore (keys, .env, vaults, caches, contracts), but keeps deploy/Dockerfile, which Railway builds from.
+# Build context for deploy/Dockerfile (context = repo root). Anything secret or stateful stays out of every image:
+# keys, password files, vaults, .env files, SQLite state, caches and build output. See docs/DEPLOY.md.
+
+# ---- secrets (never in an image) ----
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+.secrets
+**/.secrets
+**/keystores
+**/*.keystore
+**/*.pw
+**/vault
+**/*.vault.json
+**/*.pem
+**/*.key
+deploy/.run
+deploy/secrets
+
+# ---- local state ----
+**/*.sqlite
+**/*.sqlite-*
+**/*.sqlite-journal
+**/*.db
+services/*/data
+packages/*/data
+# fork-local deployments (gitignored; images carry only the committed Aevum 44005 files)
+deployments/440050*.json
+deployments/31337*.json
+
+# ---- caches, build output, VCS ----
+.git
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+**/next-env.d.ts
+**/coverage
+**/*.log
+**/.ponder
+**/generated
+.vscode
+.idea
+**/.DS_Store
+**/Thumbs.db
+
+# ---- not needed at runtime ----
+# Solidity sources, submodules and build output (534 MB); services read deployments/*.json, not contracts/.
+contracts
+tools
+docs
+.github
+.githooks
+# Docs and deploy-only files (editing them shouldn't rebuild images). LICENSE and NOTICE.md stay in the image.
+/*.md
+!/NOTICE.md
+**/HANDOFF.md
+deploy/env
+deploy/vercel
+deploy/*.toml
+deploy/*.json
+deploy/*.yml
+scripts/demo-up.sh
+scripts/healthcheck.sh
+# Spikes and examples are pnpm workspace members: keep only their manifests so the lockfile still matches.
+spikes/**
+!spikes/*/package.json
+examples/**
+!examples/package.json

@@ -24,9 +24,9 @@
  * user and drops to it before starting anything.
  */
 import { spawn } from "node:child_process";
-import { chmodSync, chownSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, chownSync, copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const APP = process.env.QM_APP_DIR ?? "/app";
 const DATA = process.env.QM_DATA_DIR ?? "/data";
@@ -169,6 +169,25 @@ function materializeSecrets() {
   }
   if (names.length) log("info", "wrote file secrets", { files: names }); // paths only
   return childEnv;
+}
+
+/**
+ * First-boot seeding for hosts without file upload (Railway): the encrypted vault and the sandbox root can arrive as
+ * file secrets (QM_FILE_AGENTS_VAULT_JSON_B64, QM_FILE_SANDBOX_ROOT_JSON_B64) and are copied onto the data volume
+ * only if the volume doesn't have them yet. Never overwrites: rotate by deleting the file on the volume.
+ */
+function seedDataFiles() {
+  const seeds = [
+    [join(SECRETS, "agents-vault-json"), join(DATA, "vault", "agents.vault.json")],
+    [join(SECRETS, "sandbox-root-json"), join(DATA, `sandbox-root-${CHAIN}.json`)],
+  ];
+  for (const [from, to] of seeds) {
+    if (!existsSync(from) || existsSync(to)) continue;
+    mkdirSync(dirname(to), { recursive: true });
+    copyFileSync(from, to);
+    chmodSync(to, 0o600);
+    log("info", "seeded data file", { to }); // path only
+  }
 }
 
 function chownTree(dir, depth = 0) {
@@ -399,6 +418,7 @@ function edge() {
 
 // ---------------------------------------------------------------------------------------------------------------
 const env = materializeSecrets();
+seedDataFiles();
 dropPrivileges();
 const server = edge();
 superviseAll(env).catch((e) => {
