@@ -11,6 +11,7 @@ import { InfoService } from "./info";
 import { Labels } from "./labels";
 import { FacilitatorObserver } from "./observer";
 import type { ChatClient } from "./policy";
+import { PurposeBook } from "./purposes";
 import { ReceiptsService } from "./receipts";
 import { Registry } from "./registry";
 import { RunManager, defaultCommands, type RunsDeps } from "./runs";
@@ -86,7 +87,9 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     hideAfterSeconds: cfg.treeHideAfterSeconds,
     log: (msg, extra) => log({ level: "warn", msg, ...extra }),
   });
-  const receipts = new ReceiptsService({ receiptsUrl: cfg.receiptsUrl, indexerUrl: cfg.indexerUrl, labels, explorerTx: explorer });
+  const runRef: { m?: RunManager } = {};
+  const purposes = new PurposeBook({ registry, approvalPurposes: approvals ? () => approvals.purposesByGrant() : undefined, runNote: (tx) => runRef.m?.noteForTx(tx) });
+  const receipts = new ReceiptsService({ receiptsUrl: cfg.receiptsUrl, indexerUrl: cfg.indexerUrl, labels, explorerTx: explorer, purposes: (rs) => purposes.describe(rs) });
   const info = new InfoService({
     ctx,
     treasury: cfg.treasury,
@@ -120,6 +123,7 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     timeoutSeconds: cfg.runTimeoutSeconds,
     explorerTx: explorer,
   });
+  runRef.m = runs;
   const llm = o.llm ?? (cfg.deepseekApiKey ? (createDeepSeekClient(cfg.deepseekApiKey) as unknown as ChatClient) : undefined);
   const app = createGatewayApp({
     chainId: ctx.chainId,
@@ -132,6 +136,9 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     receipts,
     approvals,
     killDeps: { ctx, treasury: cfg.treasury, signers, live: cfg.live, explorerTx: explorer, onDone: () => tree.invalidate() },
+    resetDeps: { ctx, treasury: cfg.treasury, signers, live: cfg.live, explorerTx: explorer, onDone: () => tree.invalidate() },
+    purposes,
+    labels,
     policy: { llm, ctx, registry },
     policyPerIpPerHour: cfg.policyPerIpPerHour,
     sandbox,

@@ -17,12 +17,16 @@ import type { ApprovalsService } from "./approvals";
 import { assertCanBroadcast } from "./chain";
 import type { InfoService } from "./info";
 import { kill, type KillDeps } from "./kill";
+import type { Labels } from "./labels";
 import { previewPolicy, type PolicyDeps } from "./policy";
+import type { PurposeBook } from "./purposes";
 import type { ReceiptsService } from "./receipts";
 import { delegationFromJson, type Registry } from "./registry";
+import { resetBreaker, type ResetDeps } from "./reset";
 import type { RunManager } from "./runs";
 import type { SandboxService } from "./sandbox";
 import type { SetupService } from "./setup";
+import { computeStats, parseTzOffset } from "./stats";
 import type { TreeService } from "./tree";
 import { HttpError, UpstreamError, WindowLimiter } from "./util";
 
@@ -43,6 +47,12 @@ export interface AppDeps {
   setup: SetupService;
   runs: RunManager;
   registry: Registry;
+  /** Additive: receipt purposes + lineage (`GET /api/receipts/:id/lineage`). */
+  purposes?: PurposeBook;
+  labels?: Labels;
+  /** Additive: kill-switch undo (`POST /api/kill/reset`); same deps as the kill switch. */
+  resetDeps?: ResetDeps;
+  now?: () => number;
   log?: (e: { level: string; msg: string; [k: string]: unknown }) => void;
 }
 
@@ -127,6 +137,17 @@ export function createGatewayApp(d: AppDeps) {
     const limit = Number(c.req.query("limit") ?? 50);
     return send(c, api.ReceiptsPage, await d.receipts.page(Number.isFinite(limit) ? limit : 50, c.req.query("cursor") ?? undefined));
   });
+  app.get("/api/receipts/:id/lineage", async (c) => {
+    const id = c.req.param("id");
+    const r = await d.receipts.get(id);
+    if (!r) throw new HttpError(404, `There's no receipt ${id}.`);
+    if (!d.purposes || !d.labels) throw new HttpError(503, "Lineage isn't available on this gateway.");
+    return send(c, api.Lineage, d.purposes.lineage(d.killDeps.ctx, d.labels, r.id, r.authorityChain));
+  });
+  app.get("/api/stats", async (c) => {
+    const receipts = await d.receipts.all();
+    return send(c, api.Stats, computeStats(receipts, d.approvals?.list() ?? [], { now: (d.now ?? Date.now)(), tzOffset: parseTzOffset(c.req.query("tzOffset")) }));
+  });
   app.get("/api/receipts/export.csv", async (c) => c.body(await d.receipts.csv(), 200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="quartermaster-receipts.csv"' }));
   app.get("/api/approvals", (c) => send(c, z.array(api.Approval), approvals().list()));
   app.get("/api/alerts", async (c) => send(c, z.array(api.Alert), await d.info.alerts()));
@@ -148,6 +169,11 @@ export function createGatewayApp(d: AppDeps) {
 
   // ---------------------------------------------------------------- kill switches
   app.post("/api/kill", admin, async (c) => send(c, api.KillResult, await kill(d.killDeps, await body(c, api.KillRequest))));
+  app.post("/api/kill/reset", admin, async (c) => {
+    const b = await body(c, api.ResetRequest);
+    if (!d.resetDeps) throw new HttpError(503, "Undoing a kill switch isn't available on this gateway.");
+    return send(c, api.ResetResult, await resetBreaker(d.resetDeps, b));
+  });
 
   // ---------------------------------------------------------------- policy assistant (never signs)
   app.post("/api/policy/preview", async (c) => {

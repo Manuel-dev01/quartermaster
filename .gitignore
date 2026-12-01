@@ -71,3 +71,6 @@ deploy/secrets/
 
 .vercel
 .env*
+
+# design-review screenshots from the screen agents (local only; evidence screenshots live in docs/evidence)
+apps/console/dev/screenshots/screens/

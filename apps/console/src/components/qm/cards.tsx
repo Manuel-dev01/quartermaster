@@ -254,6 +254,7 @@ export function ApprovalCard({
   onApprove,
   onReject,
   confirm = true,
+  askReason = false,
   className,
 }: {
   approval: Approval;
@@ -265,8 +266,11 @@ export function ApprovalCard({
   /** Org.explorer, to link result.tx. */
   explorer?: string | null;
   onApprove?: (id: string) => void | Promise<unknown>;
-  onReject?: (id: string) => void | Promise<unknown>;
+  /** Called with the reason when `askReason` is set (saved with the rejection). */
+  onReject?: (id: string, reason?: string) => void | Promise<unknown>;
   confirm?: boolean;
+  /** Ask for a reason in the reject dialog (the design's "Reason (saved with the transaction)"). */
+  askReason?: boolean;
   className?: string;
 }) {
   const [ask, setAsk] = useState<null | "approve" | "reject">(null);
@@ -349,13 +353,14 @@ export function ApprovalCard({
       <ConfirmDialog
         open={ask === "reject"}
         title={`Reject ${cap1(a.requestedBy)}'s request?`}
-        body={`${cap1(a.requestedBy)} will be told it was rejected. Nothing is paid.`}
+        body={askReason ? `${cap1(a.requestedBy)} will be told it was rejected and why. Nothing is paid.` : `${cap1(a.requestedBy)} will be told it was rejected. Nothing is paid.`}
         confirmLabel="Reject request"
         tone="text"
+        reason={askReason ? { label: "Reason (saved with the rejection)", required: true, placeholder: "e.g. Use the cached report from this morning", maxLength: 200 } : undefined}
         onCancel={() => setAsk(null)}
-        onConfirm={() => {
+        onConfirm={(reason) => {
           setAsk(null);
-          void onReject?.(a.id);
+          void onReject?.(a.id, askReason ? reason : undefined);
         }}
       />
     </article>

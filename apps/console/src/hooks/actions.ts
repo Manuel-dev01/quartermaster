@@ -17,7 +17,8 @@ export function useApprovals(): Polled<Approval[]> & {
   /** Plain-language result per approval id (what happened, or why it failed). */
   results: Record<string, { ok: boolean; text: string; delegationHash?: string | null; tx?: string | null }>;
   approve: (id: string, o?: { signature?: `0x${string}` }) => Promise<ApproveResult | null>;
-  reject: (id: string) => Promise<Approval | null>;
+  /** `reason` is optional and saved with the rejection. */
+  reject: (id: string, reason?: string) => Promise<Approval | null>;
 } {
   const p = usePoll(() => gateway().approvals(), INBOX_POLL_MS);
   const [local, setLocal] = useState<Record<string, Approval>>({});
@@ -53,10 +54,10 @@ export function useApprovals(): Polled<Approval[]> & {
     [p],
   );
   const reject = useCallback(
-    async (id: string) => {
+    async (id: string, reason?: string) => {
       mark(id, "rejecting");
       try {
-        const a = await gateway().reject(id);
+        const a = await gateway().reject(id, reason);
         setLocal((s) => ({ ...s, [id]: a }));
         setResults((s) => ({ ...s, [id]: { ok: true, text: "Rejected. The agent can't make this payment." } }));
         void p.refresh();

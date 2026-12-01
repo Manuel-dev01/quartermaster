@@ -145,13 +145,15 @@ export class TreeService {
     const children = new Map<string, number>();
     for (const e of ours) if (e.parent) children.set(e.parent.toLowerCase(), (children.get(e.parent.toLowerCase()) ?? 0) + 1);
 
-    const describeBlock = (l: LinkBudget, own: boolean, e: RegistryEntry): { status: Status; reason: string } | undefined => {
+    type Block = { status: Status; reason: string; breaker?: NonNullable<TreeNode["breaker"]> };
+    const describeBlock = (l: LinkBudget, own: boolean, e: RegistryEntry): Block | undefined => {
       const where = own ? "This delegation" : `Its parent link (${labels.of(e.delegation.delegator)} → ${labels.of(e.delegation.delegate)})`;
       if (l.disabled) return { status: "revoked", reason: `${where} has been revoked.` };
       if (l.expired) return { status: "expired", reason: `${where} expired${l.expiresAt ? ` at ${iso(Number(l.expiresAt) * 1000)}` : ""}.` };
       if (l.breaker !== 0) {
         const text = BREAKER_CODES[l.breaker] ?? `breaker code ${l.breaker}`;
-        return { status: l.breaker <= 2 ? "frozen" : "quarantined", reason: `${where}: ${text}.` };
+        const agent = l.breaker === 3 ? getAddress(e.delegation.delegator) : l.breaker === 4 ? getAddress(e.delegation.delegate) : null;
+        return { status: l.breaker <= 2 ? "frozen" : "quarantined", reason: `${where}: ${text}.`, breaker: { code: l.breaker, link: e.hash, agent } };
       }
       if (l.remaining === 0n) return { status: "spent", reason: `${where} has no budget left.` };
       return undefined;
@@ -163,7 +165,7 @@ export class TreeService {
       // ancestry, leaf-first
       const chain: RegistryEntry[] = [];
       for (let cur: RegistryEntry | undefined = e; cur; cur = cur.parent ? all.get(cur.parent.toLowerCase()) : undefined) chain.push(cur);
-      let block: { status: Status; reason: string } | undefined;
+      let block: Block | undefined;
       let remaining: bigint | undefined;
       for (const [i, c] of chain.entries()) {
         const l = link.get(c.hash.toLowerCase());
@@ -189,6 +191,7 @@ export class TreeService {
         expiresAt: t.expiresAt !== undefined ? Number(t.expiresAt) : null,
         status: block?.status ?? "active",
         statusReason: block?.reason ?? null,
+        breaker: block?.breaker ?? null,
         caveats: describeDelegation(ctx, e.delegation).map((l) => labels.annotate(l)),
         createdAt: iso(e.createdAt),
         _active: !block,

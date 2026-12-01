@@ -11,26 +11,30 @@ import {
   ApproveResult,
   Health,
   KillResult,
+  Lineage,
   Org,
   PolicyPreview,
   ReceiptsPage,
+  ResetResult,
   RunEvent,
   RunStarted,
   SandboxSession,
   SetupKernelPlan,
   Settlement,
+  Stats,
   Tree,
   TxResult,
   Vendor,
   type ApproveResult as ApproveResultT,
   type KillRequest,
+  type ResetRequest,
   type RunEvent as RunEventT,
   type SetupKernelPlan as SetupKernelPlanT,
 } from "@quartermaster/api";
 import { z } from "zod";
 import { GATEWAY_URL, MOCK, STORAGE } from "./config";
 
-export type { Alert, Approval, Health, Org, PolicyPreview, ReceiptsPage, Receipt, RunEvent, SandboxSession, Settlement, Tree, TreeNode, TxResult, Vendor } from "@quartermaster/api";
+export type { Alert, Approval, Health, Lineage, LineageHop, Org, PolicyPreview, ReceiptsPage, Receipt, ResetRequest, RunEvent, SandboxSession, Settlement, Stats, Tree, TreeNode, TxResult, Vendor } from "@quartermaster/api";
 export type RunStartedT = z.infer<typeof RunStarted>;
 export type PolicyPreviewRequestT = { text: string; parent?: `0x${string}` };
 export type SetupKernelRequestT = { owner: `0x${string}`; initialGrant?: z.infer<typeof PolicyPreview>["policy"] };
@@ -61,9 +65,16 @@ export interface GatewayClient {
   receiptsCsv(): Promise<string>;
   approvals(): Promise<Approval[]>;
   approve(id: string, body?: { signature?: `0x${string}` }): Promise<ApproveResultT>;
-  reject(id: string): Promise<Approval>;
+  /** `reason` (optional, ≤ 200 chars) is saved with the rejection and shown to the agent. */
+  reject(id: string, reason?: string): Promise<Approval>;
   alerts(): Promise<Alert[]>;
   kill(req: KillRequest): Promise<TxResult>;
+  /** Undo a kill switch (admin): one treasury UserOp, signed by the CFO, relayed by the gateway. */
+  resetKill(req: ResetRequest): Promise<TxResult>;
+  /** Spending today / last 7 days / by agent. `tzOffset` = Date#getTimezoneOffset() so "today" is the viewer's day. */
+  stats(q?: { tzOffset?: number }): Promise<z.infer<typeof Stats>>;
+  /** Each hop of a receipt's authority chain, leaf first, with labels, caveats and signatures. */
+  lineage(receiptId: string): Promise<z.infer<typeof Lineage>>;
   policyPreview(req: PolicyPreviewRequestT): Promise<PolicyPreview>;
   createSandboxSession(req: { address: `0x${string}`; captcha?: string }): Promise<SandboxSession>;
   getSandboxSession(address: string): Promise<SandboxSession>;
@@ -169,9 +180,12 @@ export function createGatewayClient(o: ClientOptions = {}): GatewayClient {
     receiptsCsv: async () => (await request("GET", "/api/receipts/export.csv")).text(),
     approvals: () => json(z.array(Approval), "GET", "/api/approvals"),
     approve: (id, body = {}) => json(ApproveResult, "POST", `/api/approvals/${enc(id)}/approve`, body),
-    reject: (id) => json(Approval, "POST", `/api/approvals/${enc(id)}/reject`, {}),
+    reject: (id, reason) => json(Approval, "POST", `/api/approvals/${enc(id)}/reject`, reason?.trim() ? { reason: reason.trim().slice(0, 200) } : {}),
     alerts: () => json(z.array(Alert), "GET", "/api/alerts"),
     kill: (req) => json(KillResult, "POST", "/api/kill", req),
+    resetKill: (req) => json(ResetResult, "POST", "/api/kill/reset", req),
+    stats: (q = {}) => json(Stats, "GET", `/api/stats${q.tzOffset !== undefined ? `?tzOffset=${Math.trunc(q.tzOffset)}` : ""}`),
+    lineage: (id) => json(Lineage, "GET", `/api/receipts/${enc(id)}/lineage`),
     policyPreview: (req) => json(PolicyPreview, "POST", "/api/policy/preview", req),
     createSandboxSession: (req) => json(SandboxSession, "POST", "/api/sandbox/session", req),
     getSandboxSession: (address) => json(SandboxSession, "GET", `/api/sandbox/session/${enc(address)}`),

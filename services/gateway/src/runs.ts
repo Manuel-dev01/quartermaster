@@ -91,6 +91,15 @@ export class RunManager {
     return this.runs.get(id);
   }
 
+  /** What a recent showcase / red-team run said about transaction `tx` (for receipt purposes), or undefined. */
+  noteForTx(tx: string): string | undefined {
+    const t = tx.toLowerCase();
+    for (const run of this.runs.values())
+      for (const e of run.events)
+        if (e.tx && e.tx.toLowerCase() === t) return `${run.kind === "showcase" ? "Showcase run" : "Red-team run"}: ${e.actor} ${e.step}`.slice(0, 200);
+    return undefined;
+  }
+
   start(kind: RunKind, o: { cases?: string[] } = {}): { id: string } {
     if (this.current && !this.current.done) throw new HttpError(409, `A ${this.current.kind} run is already going (${this.current.id}); one at a time.`, { runId: this.current.id });
     const wait = this.lastEndedAt + this.d.cooldownSeconds * 1000 - this.now();

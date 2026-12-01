@@ -6,7 +6,7 @@
  * It never touches a chain. Its sandbox sessions are fake (the sandbox engine simulates payments for them).
  */
 import { keccak256, toHex, getAddress } from "viem";
-import type { Alert, Approval, KillRequest, PolicyPreview, Receipt, RunEvent, SandboxSession, Settlement, TreeNode } from "@quartermaster/api";
+import type { Alert, Approval, KillRequest, Lineage, PolicyPreview, Receipt, ResetRequest, RunEvent, SandboxSession, Settlement, Stats, TreeNode } from "@quartermaster/api";
 import * as fx from "./fixtures";
 
 export type Handler = (req: Request) => Promise<Response | undefined>;
@@ -42,10 +42,17 @@ const randHex = (bytes: number) => {
 };
 const iso = () => new Date().toISOString();
 
+/** Plain-words purposes the real gateway derives from sandbox sessions, one-time approvals and showcase runs. */
+const MOCK_PURPOSES: Record<string, string> = {
+  "rcpt-1": "Showcase run: research pay WebResearch",
+  "rcpt-3": "One-time approval: Q4 market report on ETH liquidity",
+  "rcpt-4": "Showcase run: translator pay Translator",
+};
+
 export function createMockState(): MockState {
   return {
-    tree: fx.treeNodes(),
-    receipts: fx.receipts(),
+    tree: fx.treeNodes().map((n) => ({ ...n, breaker: null })),
+    receipts: fx.receipts().map((r) => ({ ...r, purposeText: MOCK_PURPOSES[r.id] ?? null })),
     approvals: fx.approvals(),
     alerts: fx.alerts(),
     sessions: new Map(),
@@ -102,7 +109,83 @@ function tick(s: MockState) {
     agent: "research",
     createdAt: iso(),
     signature: null,
+    purposeText: web ? "Live demo: news scan for the weekly brief" : "Live demo: ETH price check",
   });
+}
+
+/** GET /api/stats, as the gateway computes it (today = the viewer's local day, week = rolling 7 days). */
+export function mockStats(s: MockState, tzOffset = 0, now = Date.now()): Stats {
+  const DAY = 86_400_000;
+  const local = now - tzOffset * 60_000;
+  const todaySince = local - (((local % DAY) + DAY) % DAY) + tzOffset * 60_000;
+  const weekSince = now - 7 * DAY;
+  const today = { spent: 0n, payments: 0 };
+  const week = { spent: 0n, payments: 0 };
+  let failedWeek = 0;
+  const by = new Map<string, { spentToday: bigint; spentWeek: bigint; paymentsWeek: number; lastAt: number }>();
+  for (const r of s.receipts) {
+    const at = Date.parse(r.createdAt);
+    if (at < weekSince) continue;
+    if (r.stage === "failed" || r.stage === "orphaned") {
+      failedWeek++;
+      continue;
+    }
+    const a = by.get(r.agent) ?? { spentToday: 0n, spentWeek: 0n, paymentsWeek: 0, lastAt: 0 };
+    const amt = BigInt(r.amount);
+    week.spent += amt;
+    week.payments++;
+    a.spentWeek += amt;
+    a.paymentsWeek++;
+    a.lastAt = Math.max(a.lastAt, at);
+    if (at >= todaySince) {
+      today.spent += amt;
+      today.payments++;
+      a.spentToday += amt;
+    }
+    by.set(r.agent, a);
+  }
+  const pending = s.approvals.filter((a) => a.status === "pending");
+  const oldest = pending.reduce<number | null>((m, a) => (m === null || Date.parse(a.createdAt) < m ? Date.parse(a.createdAt) : m), null);
+  return {
+    updatedAt: new Date(now).toISOString(),
+    todaySince: new Date(todaySince).toISOString(),
+    weekSince: new Date(weekSince).toISOString(),
+    today: { spent: today.spent.toString(), payments: today.payments },
+    week: { spent: week.spent.toString(), payments: week.payments },
+    byAgent: [...by.entries()]
+      .sort((x, y) => (y[1].spentWeek > x[1].spentWeek ? 1 : y[1].spentWeek < x[1].spentWeek ? -1 : 0))
+      .map(([agent, a]) => ({ agent, spentToday: a.spentToday.toString(), spentWeek: a.spentWeek.toString(), paymentsWeek: a.paymentsWeek, lastAt: new Date(a.lastAt).toISOString() })),
+    failedWeek,
+    pendingApprovals: pending.length,
+    oldestPendingAt: oldest === null ? null : new Date(oldest).toISOString(),
+  };
+}
+
+const mockSig = (hash: string) => `${keccak256(toHex(`sig:${hash}`))}${keccak256(toHex(`sig2:${hash}`)).slice(2, 68)}`;
+const cap = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : t);
+
+/** GET /api/receipts/:id/lineage from the mock tree (the payment leaf itself isn't in the tree). */
+export function mockLineage(s: MockState, r: Receipt): Lineage {
+  return {
+    receiptId: r.id,
+    hops: r.authorityChain.map((hash, i) => {
+      const n = s.tree.find((x) => x.id === hash);
+      if (n) return { hash, kind: n.kind, known: true, delegator: n.delegator, delegatorLabel: n.delegatorLabel, delegate: n.delegate, delegateLabel: n.delegateLabel, signature: mockSig(hash), caveats: n.caveats };
+      if (i === 0)
+        return {
+          hash,
+          kind: "leaf" as const,
+          known: true,
+          delegator: null,
+          delegatorLabel: cap(r.agent),
+          delegate: fx.RELAYER,
+          delegateLabel: "Facilitator relayer",
+          signature: mockSig(hash),
+          caveats: [`Pays ${r.payeeLabel} exactly ${Number(BigInt(r.amount)) / 1e6} tUSD8, once.`, "Only the facilitator's relayer can redeem it."],
+        };
+      return { hash, kind: null, known: false, delegator: null, delegatorLabel: null, delegate: null, delegateLabel: null, signature: null, caveats: [] };
+    }),
+  };
 }
 
 function csv(rows: Receipt[]): string {
@@ -209,20 +292,39 @@ export function createMockHandler(state: MockState = createMockState(), o: MockO
     if (k.action === "tripDelegation") {
       const ids = subtree(state.tree, k.delegationHash);
       if (!state.tree.some((n) => n.id === k.delegationHash)) return err(404, "That delegation isn't in this treasury's tree.");
-      for (const n of state.tree) if (ids.has(n.id) && n.status === "active") (n.status = "frozen"), (n.statusReason = `Frozen by the guardian: ${k.reason}`);
+      for (const n of state.tree) if (ids.has(n.id) && n.status === "active") (n.status = "frozen"), (n.statusReason = `${n.id === k.delegationHash ? "This delegation" : "A budget above it"}: frozen by the guardian. ${k.reason}`), (n.breaker = { code: 2, link: k.delegationHash, agent: null });
       const top = state.tree.find((n) => n.id === k.delegationHash)!;
       state.alerts.unshift({ id: `al-${Date.now()}`, agent: top.delegate as `0x${string}`, agentLabel: top.delegateLabel, reason: `${top.delegateLabel}'s branch and everything under it are frozen. ${k.reason}`, action: "trip", tx, explorerUrl: `${fx.EXPLORER}${tx}`, at: iso() });
     } else if (k.action === "quarantineAgent") {
       const hit = state.tree.filter((n) => n.delegate.toLowerCase() === k.agent.toLowerCase());
       if (!hit.length) return err(404, "That agent has no delegation in this treasury.");
-      for (const n of hit) if (n.status === "active") (n.status = "quarantined"), (n.statusReason = `Agent quarantined: ${k.reason}`);
+      for (const n of hit) if (n.status === "active") (n.status = "quarantined"), (n.statusReason = `Agent quarantined: ${k.reason}`), (n.breaker = { code: 4, link: n.id, agent: getAddress(k.agent) });
       state.alerts.unshift({ id: `al-${Date.now()}`, agent: k.agent, agentLabel: hit[0]!.delegateLabel, reason: `${hit[0]!.delegateLabel} is quarantined; every chain it is in is refused. ${k.reason}`, action: "quarantine", tx, explorerUrl: `${fx.EXPLORER}${tx}`, at: iso() });
     } else {
       state.realmFrozen = true;
-      for (const n of state.tree) if (n.status === "active") (n.status = "frozen"), (n.statusReason = `Treasury frozen: ${k.reason}`);
+      const top = state.tree.find((n) => !n.parentId)?.id ?? fx.H.root;
+      for (const n of state.tree) if (n.status === "active") (n.status = "frozen"), (n.statusReason = `Treasury frozen: ${k.reason}`), (n.breaker = { code: 1, link: top, agent: null });
       state.alerts.unshift({ id: `al-${Date.now()}`, agent: fx.TREASURY, agentLabel: "Acme treasury", reason: `The whole treasury is frozen. ${k.reason}`, action: "trip", tx, explorerUrl: `${fx.EXPLORER}${tx}`, at: iso() });
     }
     return json({ tx, explorerUrl: `${fx.EXPLORER}${tx}`, status: "sequenced", gasUsed: "52212" });
+  };
+
+  /** Undo a kill: nodes blocked by exactly that stop become active again. */
+  const reset = (r: ResetRequest) => {
+    const tx = randHex(32);
+    const hit = state.tree.filter((n) =>
+      r.action === "resetDelegation"
+        ? n.breaker?.code === 2 && n.breaker.link === r.delegationHash
+        : r.action === "releaseAgent"
+          ? (n.breaker?.code === 3 || n.breaker?.code === 4) && n.breaker.agent?.toLowerCase() === r.agent.toLowerCase()
+          : n.breaker?.code === 1,
+    );
+    if (r.action === "resetRealm") state.realmFrozen = false;
+    for (const n of hit) (n.status = "active"), (n.statusReason = null), (n.breaker = null);
+    const label = r.action === "resetRealm" ? "Acme treasury" : r.action === "releaseAgent" ? (hit[0]?.delegateLabel ?? r.agent) : (state.tree.find((n) => n.id === r.delegationHash)?.delegateLabel ?? "A branch");
+    const what = r.action === "resetRealm" ? "The treasury is unfrozen." : r.action === "releaseAgent" ? `${label} is released.` : `${label}'s branch is unfrozen.`;
+    state.alerts.unshift({ id: `al-${Date.now()}`, agent: r.action === "releaseAgent" ? getAddress(r.agent) : fx.TREASURY, agentLabel: label, reason: `${what} Treasury UserOp signed by the CFO.`, action: "none", tx, explorerUrl: `${fx.EXPLORER}${tx}`, at: iso() });
+    return json({ tx, explorerUrl: `${fx.EXPLORER}${tx}`, status: "sequenced", gasUsed: "118430" });
   };
 
   return async (req) => {
@@ -244,6 +346,16 @@ export function createMockHandler(state: MockState = createMockState(), o: MockO
       const start = Number(u.searchParams.get("cursor") ?? "0") || 0;
       const items = state.receipts.slice(start, start + limit);
       return json({ items, cursor: start + limit < state.receipts.length ? String(start + limit) : null });
+    }
+    if (m === "GET" && p === "/api/stats") return json(mockStats(state, Number(u.searchParams.get("tzOffset") ?? "0") || 0));
+    if (m === "GET" && (mm = p.match(/^\/api\/receipts\/([^/]+)\/lineage$/))) {
+      const r = state.receipts.find((x) => x.id === decodeURIComponent(mm![1]!));
+      return r ? json(mockLineage(state, r)) : err(404, "There's no receipt with that id.");
+    }
+    if (m === "POST" && p === "/api/kill/reset") {
+      const r = await body<ResetRequest>();
+      if (!r || !["resetDelegation", "releaseAgent", "resetRealm"].includes((r as { action?: string }).action ?? "")) return err(400, "Say what to undo: a branch, an agent or the whole treasury.");
+      return reset(r);
     }
     if (m === "GET" && p === "/api/receipts/export.csv") return new Response(csv(state.receipts), { headers: { "content-type": "text/csv" } });
     if (m === "GET" && p === "/api/approvals") return json(state.approvals);

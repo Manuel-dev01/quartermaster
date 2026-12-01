@@ -52,6 +52,8 @@ export interface ReceiptsDeps {
   explorerTx: string | null;
   cacheMs?: number;
   now?: () => number;
+  /** Additive: plain-words purposes for a page of receipts (PurposeBook.describe), same order; null = unknown. */
+  purposes?: (rs: Receipt[]) => (string | null)[];
 }
 
 interface Row {
@@ -157,7 +159,29 @@ export class ReceiptsService {
     const below = cursor && /^\d+$/.test(cursor) ? Number(cursor) : Infinity;
     const items = rows.filter((r) => r.seq < below).slice(0, lim);
     const more = rows.some((r) => r.seq < (items.at(-1)?.seq ?? -1));
-    return { items: items.map((r) => r.receipt), cursor: items.length === lim && more ? String(items.at(-1)!.seq) : null };
+    return { items: this.withPurposes(items.map((r) => r.receipt)), cursor: items.length === lim && more ? String(items.at(-1)!.seq) : null };
+  }
+
+  private withPurposes(rs: Receipt[]): Receipt[] {
+    if (!this.d.purposes || !rs.length) return rs;
+    let words: (string | null)[];
+    try {
+      words = this.d.purposes(rs);
+    } catch {
+      return rs;
+    }
+    return rs.map((r, i) => ({ ...r, purposeText: words[i] ?? null }));
+  }
+
+  /** Every receipt, newest first (stats). */
+  async all(): Promise<Receipt[]> {
+    return (await this.load()).rows.map((r) => r.receipt);
+  }
+
+  /** One receipt by id, or undefined. */
+  async get(id: string): Promise<Receipt | undefined> {
+    const row = (await this.load()).rows.find((r) => r.receipt.id === id);
+    return row ? this.withPurposes([row.receipt])[0] : undefined;
   }
 
   /** The receipts service's signed CSV, or our own from the indexer rows. */

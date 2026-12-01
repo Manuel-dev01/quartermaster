@@ -66,7 +66,9 @@ export const CONSOLE_NAV: NavItem[] = [
   { href: "/console/policy", label: "Policy assistant" },
   { href: "/console/setup", label: "Set up a treasury" },
   { href: "/console/vendors", label: "Vendors", gap: true },
-  { href: "/try", label: "Try it", gap: true },
+  { href: "/console/developers", label: "Developers" },
+  { href: "/story", label: "Live story", gap: true },
+  { href: "/try", label: "Try it" },
   { href: "/design", label: "Components" },
 ];
 

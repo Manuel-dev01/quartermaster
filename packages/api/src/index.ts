@@ -26,6 +26,12 @@
  *   GET  /api/vendors                        → Vendor[]       (catalog + ERC-8004 verification)
  *   POST /api/registry/delegations           ← RegisterDelegations → RegisterDelegationsResult (admin; runtimes
  *                                              that sign grants off-chain feed the live tree)
+ *   GET  /api/stats?tzOffset=<minutes>       → Stats          (additive: spending today / last 7 days / by agent,
+ *                                              computed from the receipts; tzOffset as Date#getTimezoneOffset())
+ *   GET  /api/receipts/:id/lineage           → Lineage        (additive: each hop of a receipt's authority chain,
+ *                                              with labels, caveats and the delegation's signature)
+ *   POST /api/kill/reset                     ← ResetRequest → TxResult (additive, admin; undoes a kill switch for
+ *                                              demo resets: one treasury UserOp signed by the CFO, relayed by ops)
  * Errors: any non-2xx answer has an ApiError body ({error, code?}); admin routes take `Authorization: Bearer <token>`.
  * Explorer links are null (never "") on chains without an explorer, such as the local fork 440050.
  * Run events (SSE) are unnamed `data: <RunEvent JSON>` events with `id: <seq>`; resume with `Last-Event-ID`.
@@ -86,6 +92,12 @@ export const TreeNode = z.object({
   /** Plain-English caveats (sdk describeDelegation). */
   caveats: z.array(z.string()),
   createdAt: iso.nullable(),
+  /**
+   * Additive. Which guardian stop blocks this node, when one does: BreakerRegistry.check code (1 realm tripped,
+   * 2 delegation tripped, 3 delegator quarantined, 4 redeemer quarantined), the link it applies to (this node or an
+   * ancestor), and the quarantined agent for codes 3 and 4. Lets the console offer the matching undo.
+   */
+  breaker: z.object({ code: z.number().int().min(1).max(4), link: hex32, agent: address.nullable() }).nullable().optional(),
 });
 export type TreeNode = z.infer<typeof TreeNode>;
 export const Tree = z.object({ updatedAt: iso, nodes: z.array(TreeNode) });
@@ -108,6 +120,8 @@ export const Receipt = z.object({
   agent: z.string(), // label of the paying agent
   createdAt: iso,
   signature: hex.nullable(), // EIP-712 receipt signature by the receipts service
+  /** Additive. Plain words for the purpose where the gateway knows them (sandbox, one-time approvals, showcase runs). */
+  purposeText: z.string().nullable().optional(),
 });
 export type Receipt = z.infer<typeof Receipt>;
 export const ReceiptsPage = z.object({ items: z.array(Receipt), cursor: z.string().nullable() });
@@ -168,6 +182,54 @@ export type KillRequest = z.infer<typeof KillRequest>;
 export const TxResult = z.object({ tx: hex32, explorerUrl: z.string().nullable(), status: z.enum(["submitted", "sequenced", "failed"]), gasUsed: atomic.nullable() });
 export type TxResult = z.infer<typeof TxResult>;
 export const KillResult = TxResult;
+
+/**
+ * Additive. Undo a kill switch (`POST /api/kill/reset`, admin). BreakerRegistry's resets are realm-only, so each is one
+ * treasury UserOp: the CFO (Kernel owner) signs it and the gateway's ops key relays handleOps.
+ */
+export const ResetRequest = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("resetDelegation"), delegationHash: hex32 }),
+  z.object({ action: z.literal("releaseAgent"), agent: address }),
+  z.object({ action: z.literal("resetRealm") }),
+]);
+export type ResetRequest = z.infer<typeof ResetRequest>;
+export const ResetResult = TxResult;
+
+/** Additive. Spending summary from the receipts (`GET /api/stats`). Failed and dropped payments aren't counted as spent. */
+export const SpendWindow = z.object({ spent: atomic, payments: z.number().int() });
+export const Stats = z.object({
+  updatedAt: iso,
+  /** Start of "today" in the caller's time zone (tzOffset), and of the rolling 7-day window. */
+  todaySince: iso,
+  weekSince: iso,
+  today: SpendWindow,
+  week: SpendWindow,
+  /** Busiest first (by spend in the 7-day window). */
+  byAgent: z.array(z.object({ agent: z.string(), spentToday: atomic, spentWeek: atomic, paymentsWeek: z.number().int(), lastAt: iso.nullable() })),
+  /** Payments in the 7-day window that failed or were dropped (no money moved). */
+  failedWeek: z.number().int(),
+  pendingApprovals: z.number().int(),
+  oldestPendingAt: iso.nullable(),
+});
+export type Stats = z.infer<typeof Stats>;
+
+/** Additive. One hop of a receipt's authority chain (`GET /api/receipts/:id/lineage`), leaf first. */
+export const LineageHop = z.object({
+  hash: hex32,
+  kind: z.enum(["root", "grant", "approval", "leaf"]).nullable(),
+  /** false when the gateway's registry hasn't seen this delegation (labels and signature are then null). */
+  known: z.boolean(),
+  delegator: address.nullable(),
+  delegatorLabel: z.string().nullable(),
+  delegate: address.nullable(),
+  delegateLabel: z.string().nullable(),
+  /** The delegator's signature over the delegation (EIP-712, or ERC-1271 for the treasury). */
+  signature: hex.nullable(),
+  caveats: z.array(z.string()),
+});
+export type LineageHop = z.infer<typeof LineageHop>;
+export const Lineage = z.object({ receiptId: z.string(), hops: z.array(LineageHop) });
+export type Lineage = z.infer<typeof Lineage>;
 
 export const PolicyPreviewRequest = z.object({ text: z.string().min(3).max(1000), parent: hex32.optional() });
 export const PolicyPreview = z.object({

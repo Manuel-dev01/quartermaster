@@ -5,13 +5,13 @@
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { getAddress, keccak256, parseEther, toHex, type Address, type Hex } from "viem";
+import { decodeAbiParameters, decodeFunctionData, getAddress, keccak256, parseEther, recoverAddress, toHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import * as api from "@quartermaster/api";
 import { grantRoot, newEngagementTerms, redelegate, type QmContext } from "@quartermaster/sdk";
 import { delegationHash, kernelV31WrappedHash, type Delegation } from "@quartermaster/x402-aevum";
 import { selectorOf, type RemoteSigner } from "@quartermaster/signer";
-import { buildGateway, readGatewayConfig, bootstrapSandbox, writeSandboxRoot, delegationToJson, parseLine, toCsv } from "../src";
+import { buildGateway, readGatewayConfig, bootstrapSandbox, writeSandboxRoot, delegationToJson, parseLine, toCsv, breakerResetAbi, ENTRY_POINT, entryPointAbi, kernelAbi, SANDBOX_PURPOSE } from "../src";
 import { ApprovalStore, termsToJson } from "../../agents/src/approvals/store.js";
 import { ADMIN, AGENTS, CHAIN_ID, FakeChain, RELAYER, SIGNER_TOKEN, TREASURY, WT_TOKEN, closeAll, fakeContext, startSigner, startUpstreams, tmp } from "./helpers";
 
@@ -451,5 +451,88 @@ describe("broadcast guard", () => {
   it("unused helper import guard", () => {
     expect(parseEther("1")).toBe(10n ** 18n);
     expect(kernelV31WrappedHash(`0x${"00".repeat(32)}`, TREASURY as Address, CHAIN_ID)).toMatch(/^0x/);
+  });
+});
+
+describe("console additions (stats, purposes, lineage, breaker info, kill undo)", () => {
+  it("GET /api/tree names the stop that blocks a node (breaker code, link, agent)", async () => {
+    chain.breaker.set(delegationHash(root).toLowerCase(), 2);
+    let t = await ok(api.Tree, "GET", `${base}/tree`);
+    const by = (h: Hex) => t.nodes.find((n) => n.id.toLowerCase() === h.toLowerCase())!;
+    expect(by(delegationHash(root)).breaker).toEqual({ code: 2, link: delegationHash(root), agent: null });
+    expect(by(delegationHash(mid)).breaker).toEqual({ code: 2, link: delegationHash(root), agent: null });
+    chain.breaker.clear();
+    chain.breaker.set(delegationHash(mid).toLowerCase(), 4);
+    t = await ok(api.Tree, "GET", `${base}/tree`);
+    expect(by(delegationHash(mid))).toMatchObject({ status: "quarantined", breaker: { code: 4, link: delegationHash(mid), agent: research.address } });
+    expect(by(delegationHash(root)).breaker).toBeNull();
+    chain.breaker.clear();
+  });
+
+  it("GET /api/stats, purposeText on receipts and GET /api/receipts/:id/lineage", async () => {
+    const sandboxRoot = g.registry.all().find((e) => e.label === "Judge sandbox issuer")!.hash;
+    const now = Math.floor(Date.now() / 1000);
+    const tx = (i: number) => `0x${i.toString(16).padStart(64, "0")}`;
+    state.receipts = [
+      { id: "s1", seq: 11, status: "sequenced", statusText: "t", txHash: tx(11), blockNumber: 1, blockTimestamp: now - 60, payer: TREASURY, agent: research.address, payee: MARKETDATA, amount: "10000", purpose: tx(98), authorityChain: [tx(50), sandboxRoot], explorerUrl: "e", signature: "0x12" },
+      { id: "s2", seq: 12, status: "verified", statusText: "t", txHash: `0x${"cd".repeat(32)}`, blockNumber: 2, blockTimestamp: now - 30, payer: TREASURY, agent: research.address, payee: MARKETDATA, amount: "2500", purpose: null, authorityChain: [tx(51), delegationHash(mid), delegationHash(root)], explorerUrl: "e", signature: "0x12" },
+      { id: "s3", seq: 13, status: "failed", statusText: "t", txHash: tx(13), blockNumber: 3, blockTimestamp: now - 20, payer: TREASURY, agent: growth.address, payee: MARKETDATA, amount: "90000", purpose: null, authorityChain: [tx(52)], explorerUrl: "e", signature: "0x12" },
+    ];
+    await new Promise((r) => setTimeout(r, 3_100)); // the receipts cache
+    const page = await ok(api.ReceiptsPage, "GET", `${base}/receipts?limit=10`);
+    const byId = (id: string) => page.items.find((r) => r.id === id)!;
+    expect(byId("s1").purposeText).toBe(SANDBOX_PURPOSE);
+    // the background-runs test printed tx 0xcdcd… on the guardian's line
+    expect(byId("s2").purposeText).toMatch(/^Showcase run: guardian /);
+    expect(byId("s3").purposeText).toBeNull();
+    const s = await ok(api.Stats, "GET", `${base}/stats?tzOffset=-60`);
+    expect(s.week).toEqual({ spent: "12500", payments: 2 });
+    expect(s.failedWeek).toBe(1);
+    expect(s.byAgent[0]).toMatchObject({ agent: "Research agent", spentWeek: "12500", paymentsWeek: 2 });
+    expect(s.pendingApprovals).toBe((await ok(z.array(api.Approval), "GET", `${base}/approvals`)).filter((a) => a.status === "pending").length);
+    const l = await ok(api.Lineage, "GET", `${base}/receipts/s2/lineage`);
+    expect(l.hops.map((h) => [h.known, h.kind])).toEqual([[false, "leaf"], [true, "grant"], [true, "root"]]);
+    expect(l.hops[2]).toMatchObject({ delegatorLabel: "Treasury", delegateLabel: "Growth agent" });
+    expect(l.hops[2]!.signature).toMatch(/^0x[0-9a-f]{130,}/i);
+    expect(l.hops[2]!.caveats.length).toBeGreaterThan(0);
+    expect((await req("GET", `${base}/receipts/nope/lineage`)).status).toBe(404);
+  }, 15_000);
+
+  it("POST /api/kill/reset: a treasury UserOp signed by the CFO, relayed by ops through handleOps", async () => {
+    chain.code.set(TREASURY.toLowerCase(), "0x01");
+    expect((await req("POST", `${base}/kill/reset`, { action: "resetRealm" })).status).toBe(401);
+    expect((await req("POST", `${base}/kill/reset`, { action: "unfreezeEverything" }, { admin: true })).status).toBe(400);
+    const ops = await g.signers.get("ops");
+    const cases: [api.ResetRequest, string, unknown[]][] = [
+      [{ action: "resetDelegation", delegationHash: delegationHash(root) }, "resetDelegation", [delegationHash(root)]],
+      [{ action: "releaseAgent", agent: research.address }, "releaseAgent", [research.address]],
+      [{ action: "resetRealm" }, "resetRealm", []],
+    ];
+    for (const [body, fn, args] of cases) {
+      const r = await ok(api.ResetResult, "POST", `${base}/kill/reset`, body, { admin: true });
+      expect(r.status).toBe("sequenced");
+      const sent = chain.sent.at(-1)!;
+      expect(sent).toMatchObject({ from: ops.address, to: getAddress(ENTRY_POINT) });
+      const { args: hargs } = decodeFunctionData({ abi: entryPointAbi, data: sent.data });
+      const op = (hargs![0] as unknown as Record<string, unknown>[])[0]!;
+      expect(getAddress(op.sender as string)).toBe(TREASURY);
+      // the CFO (treasury owner) signed the userOpHash raw
+      const opHash = keccak256(
+        (await import("viem")).encodeAbiParameters([{ type: "address" }, { type: "uint256" }, { type: "bytes" }, { type: "bytes" }], [op.sender as Address, op.nonce as bigint, op.initCode as Hex, op.callData as Hex]),
+      );
+      expect(await recoverAddress({ hash: opHash, signature: op.signature as Hex })).toBe(cfo.address);
+      // Kernel execute(batch) → one call to the BreakerRegistry
+      const exec = decodeFunctionData({ abi: kernelAbi, data: op.callData as Hex });
+      const [calls] = decodeAbiParameters([{ type: "tuple[]", components: [{ name: "target", type: "address" }, { name: "value", type: "uint256" }, { name: "callData", type: "bytes" }] }], exec.args![1] as Hex);
+      expect(calls).toHaveLength(1);
+      expect(getAddress(calls[0]!.target)).toBe(getAddress(ctx.breakerRegistry));
+      const inner = decodeFunctionData({ abi: breakerResetAbi, data: calls[0]!.callData });
+      expect(inner.functionName).toBe(fn);
+      expect(inner.args ?? []).toEqual(args);
+    }
+    chain.revertNext = "AA24 signature error";
+    const bad = await req("POST", `${base}/kill/reset`, { action: "resetRealm" }, { admin: true });
+    expect(bad.status).toBe(422);
+    expect(String(bad.json.error)).toMatch(/Unfreezing the treasury would fail.*Nothing was sent/);
   });
 });

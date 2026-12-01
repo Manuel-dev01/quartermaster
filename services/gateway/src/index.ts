@@ -15,3 +15,6 @@ export * from "./bootstrap";
 export * from "./labels";
 export * from "./tx";
 export * from "./util";
+export * from "./stats";
+export * from "./purposes";
+export * from "./reset";

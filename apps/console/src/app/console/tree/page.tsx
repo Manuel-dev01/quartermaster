@@ -1,42 +1,169 @@
 "use client";
-/** Live budget tree (polled every 3 s) with the node drawer and branch / agent kill switches. */
-import { ErrorNote, NodeDrawer, TreeList } from "@/components/bare";
-import { KillDialog } from "@/components/KillDialog";
-import { useKill, useTree } from "@/hooks";
-import { relativeTime } from "@/lib/format";
+/**
+ * Budget tree (Console Lookout, "Budget tree"): the live tree in tiers (polled every 3 s), the budget drawer with its
+ * rules, line of authority and payments, the branch kill switch, and the undo for whatever stop blocks the budget.
+ */
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { KillRequest, ResetRequest, TreeNode } from "@quartermaster/api";
+import {
+  Banner,
+  BudgetDrawer,
+  CONSOLE_EMPTY,
+  CONSOLE_ERROR,
+  EmptyState,
+  ErrorState,
+  KillSwitchButton,
+  LoadingState,
+  PageHeader,
+  StaleNote,
+  TreeTiers,
+  UndoStopButton,
+  topFrozen,
+} from "@/components/qm";
+import { sameReset, useKill, useReceipts, useReset, useScreenPreview, useTree } from "@/hooks";
+
+/** The undo that matches what blocks `n` (from the gateway's breaker info), or null. */
+function undoFor(n: TreeNode, byId: Map<string, TreeNode>): { req: ResetRequest; label: string; title: string; body: string } | { goTo: TreeNode } | null {
+  const b = n.breaker;
+  if (!b) return null;
+  if (b.code === 1) return { req: { action: "resetRealm" }, label: "Unfreeze the treasury", title: "Unfreeze the whole treasury?", body: "Every budget that isn't stopped some other way can pay again. One treasury transaction, signed by the CFO." };
+  if (b.code === 2) {
+    if (b.link.toLowerCase() !== n.id.toLowerCase()) {
+      const up = byId.get(b.link);
+      return up ? { goTo: up } : null;
+    }
+    return { req: { action: "resetDelegation", delegationHash: n.id as `0x${string}` }, label: "Unfreeze this branch", title: `Unfreeze ${n.delegateLabel}?`, body: `${n.delegateLabel} and the budgets below it can pay again, within their rules. One treasury transaction, signed by the CFO.` };
+  }
+  if (b.agent) {
+    const who = b.code === 4 ? n.delegateLabel : n.delegatorLabel;
+    return { req: { action: "releaseAgent", agent: b.agent as `0x${string}` }, label: `Release ${who}`, title: `Release ${who}?`, body: `${who} can pay again in every chain it's in, within each budget's rules. One treasury transaction, signed by the CFO.` };
+  }
+  return null;
+}
 
 export default function TreePage() {
+  const preview = useScreenPreview();
   const t = useTree();
+  const receipts = useReceipts({ pageSize: 50 });
   const kill = useKill();
+  const reset = useReset();
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  const [auto, setAuto] = useState(false);
+
+  // ?node=<hash> preselects (links from the overview banner); otherwise the first top-level budget, without focus
+  useEffect(() => {
+    if (auto || !t.nodes.length) return;
+    setAuto(true);
+    let want: string | null = null;
+    try {
+      want = new URLSearchParams(window.location.search).get("node");
+    } catch {
+      want = null;
+    }
+    const pick = (want && t.byId.get(want)) || t.roots[0];
+    if (pick) t.select(pick.id);
+    if (want && t.byId.get(want)) setFocusKey(`${want}:auto`);
+  }, [auto, t]);
+
+  const select = (id: string) => {
+    t.select(id);
+    setFocusKey(`${id}:${Date.now()}`);
+  };
   const n = t.selected;
-  const branch = n ? t.subtreeOf(n.id).length : 0;
+  const kids = useMemo(() => (n ? t.nodes.filter((c) => c.parentId === n.id) : []), [n, t.nodes]);
+  const payments = useMemo(() => (n ? receipts.items.filter((r) => r.authorityChain.some((h) => h.toLowerCase() === n.id.toLowerCase())) : []), [n, receipts.items]);
+  const frozen = topFrozen(t.nodes);
+
+  const loading = preview === "loading" || (t.loading && !t.data);
+  const failed = preview === "error" || (!loading && !t.data && Boolean(t.error));
+  const empty = preview === "empty" || (!loading && !failed && t.data !== undefined && t.nodes.length === 0);
+
+  const killState = (k: KillRequest) => (kill.pending?.action === k.action && (k.action !== "tripDelegation" || (kill.pending.action === "tripDelegation" && kill.pending.delegationHash === k.delegationHash)) ? { status: kill.status, result: kill.result, error: kill.error } : {});
+
+  const actions = (node: TreeNode) => {
+    const u = undoFor(node, t.byId);
+    const freeze: KillRequest = { action: "tripDelegation", delegationHash: node.id as `0x${string}`, reason: "" };
+    const alive = node.status === "active";
+    return (
+      <>
+        {alive && <KillSwitchButton scope="branch" target={node.delegateLabel} onConfirm={(reason) => kill.send({ ...freeze, reason }, { node: node.delegateLabel })} {...killState(freeze)} />}
+        {u && "req" in u && (
+          <UndoStopButton
+            label={u.label}
+            title={u.title}
+            body={u.body}
+            onConfirm={() => reset.send(u.req)}
+            {...(sameReset(reset.pending, u.req) ? { status: reset.status, result: reset.result, error: reset.error } : {})}
+          />
+        )}
+        {u && "goTo" in u && (
+          <p className="qm-muted-sm">
+            Frozen because {u.goTo.delegateLabel} is frozen.{" "}
+            <button type="button" className="btn btn-ghost" onClick={() => select(u.goTo.id)}>
+              Go to {u.goTo.delegateLabel}
+            </button>
+          </p>
+        )}
+        <button type="button" className="btn btn-secondary" disabled aria-describedby="qm-revoke-note">
+          <span aria-hidden="true">✕ </span>Revoke
+        </button>
+        <span id="qm-revoke-note" className="qm-muted-sm">
+          Revoking is permanent and must be signed by whoever granted it ({node.delegatorLabel}), from the agent runtime or the CLI. Freezing stops it now and can be undone.
+        </span>
+        <Link className="btn btn-primary" href={`/console/policy?parent=${node.id}`}>
+          Give a narrower budget <span aria-hidden="true">→</span>
+        </Link>
+      </>
+    );
+  };
+
   return (
     <>
-      <h1>Budget tree</h1>
-      <p role="status">
-        {t.loading ? "Loading…" : t.updatedAt ? `Updated ${relativeTime(new Date(t.updatedAt))}` : ""}
-        {t.stale && " (showing the last good data)"}
-      </p>
-      <ErrorNote error={t.error} />
-      <TreeList items={t.roots} onSelect={t.select} selectedId={n?.id} />
-      <KillDialog kill={kill} />
-      {n && (
-        <NodeDrawer
-          node={n}
-          onClose={() => t.select(null)}
-          actions={
-            n.status === "active" ? (
-              <p>
-                <button type="button" onClick={() => kill.freezeBranch(n.id as `0x${string}`, `CFO froze ${n.delegateLabel} from the console`, `${n.delegateLabel}'s branch`)}>
-                  Freeze branch ({branch} delegation{branch === 1 ? "" : "s"})
-                </button>{" "}
-                <button type="button" onClick={() => kill.quarantineAgent(n.delegate as `0x${string}`, `CFO quarantined ${n.delegateLabel}`, n.delegateLabel)}>
-                  Quarantine {n.delegateLabel}
-                </button>
-              </p>
-            ) : null
+      <PageHeader kicker="CONSOLE" title="Budget tree" description="Every budget is a grant from the one above it. Bars show what's left. Select a budget to see its rules and act on it." />
+      {(preview === "stale" || t.stale) && !loading && !failed && <StaleNote stale updatedAt={t.updatedAt ?? Date.now()} error={t.error} />}
+      {frozen && !loading && !failed && !empty && (
+        <Banner icon="❄︎" title={`${frozen.delegateLabel} branch is frozen.`}>
+          Payments under it are refused until a guardian unfreezes it.
+        </Banner>
+      )}
+      {loading ? (
+        <LoadingState rows={4} label="Reading the tree from the chain…" />
+      ) : failed ? (
+        <ErrorState title={CONSOLE_ERROR.tree} onRetry={() => void t.refresh()} extra={t.error ? <span className="qm-muted-sm">{t.error}</span> : undefined} />
+      ) : empty ? (
+        <EmptyState
+          title={CONSOLE_EMPTY.tree.title}
+          body={CONSOLE_EMPTY.tree.body}
+          action={
+            <Link className="btn btn-primary" href={CONSOLE_EMPTY.tree.href}>
+              {CONSOLE_EMPTY.tree.cta}
+            </Link>
           }
         />
+      ) : (
+        <div className="qm-split">
+          <div className="qm-split-main">
+            <TreeTiers nodes={t.nodes} selectedId={n?.id} onSelect={select} />
+          </div>
+          {n && (
+            <BudgetDrawer
+              node={n}
+              parent={n.parentId ? t.byId.get(n.parentId) : null}
+              kids={kids}
+              payments={payments}
+              onSelect={select}
+              onClose={() => {
+                const id = n.id;
+                t.select(null);
+                setFocusKey(null);
+                requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`li[data-id="${id}"] button.qm-node`)?.focus());
+              }}
+              focusKey={focusKey}
+              actions={actions(n)}
+            />
+          )}
+        </div>
       )}
     </>
   );

@@ -129,6 +129,14 @@ export class ApprovalsService {
     });
   }
 
+  /** The requesting agent's stated purpose per CFO single-use grant (delegation hash, lowercase), for receipt purposes. */
+  purposesByGrant(): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const r of this.d.store.list())
+      if (r.grant?.kind === "x402" && r.request.kind === "x402" && r.request.purpose) out.set(delegationHash(r.grant.delegation).toLowerCase(), r.request.purpose);
+    return out;
+  }
+
   private record(id: string): ApprovalRecord {
     const r = this.d.store.get(id);
     if (!r) throw new HttpError(404, `There's no approval request ${id}.`);
