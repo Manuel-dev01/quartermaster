@@ -2,13 +2,13 @@
  * One Hono app serving all demo vendors:
  *   GET /                     catalog (free)
  *   GET /<vendor>             the vendor's public card: agent id, payout wallet, priced resource (free)
- *   GET /<vendor><path>       the paid resource, behind the x402 paywall (exact, tUSD8)
+ *   GET /<vendor><path>       the paid resource(s), behind the x402 paywall (exact, tUSD8)
  * The agent cards registered on ERC-8004 point at /<vendor>.
  */
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { paywall, type PaywallOptions } from "@quartermaster/x402-aevum";
-import { VENDORS, type VendorKey } from "./catalog";
+import { VENDORS, type VendorKey, type VendorResource } from "./catalog";
 import type { VendorsConfig } from "./config";
 
 export interface AppOptions {
@@ -41,6 +41,9 @@ export function createVendorsApp(cfg: VendorsConfig, opts: AppOptions = {}) {
       identityRegistry: `eip155:${cfg.chainId}:${cfg.identityRegistry}`,
       payTo: reg.wallet,
       resource: { url: `${cfg.publicUrl}/${k}${spec.path}`, method: "GET", price: spec.price, asset: "tUSD8", description: spec.description },
+      ...(spec.more?.length
+        ? { more: spec.more.map((r) => ({ url: `${cfg.publicUrl}/${k}${r.path}`, method: "GET", price: r.price, asset: "tUSD8", description: r.description })) }
+        : {}),
       x402: { version: 2, scheme: "exact", methods: cfg.methods },
     };
   };
@@ -49,9 +52,14 @@ export function createVendorsApp(cfg: VendorsConfig, opts: AppOptions = {}) {
   app.get("/health", (c) => c.json({ ok: true }));
 
   for (const k of keys) {
-    const spec = VENDORS[k];
     const reg = cfg.vendors[k];
     app.get(`/${k}`, (c) => c.json(card(k)));
+    // the primary resource, then any more from the same vendor (same agent id, same registered payout wallet)
+    const spec = VENDORS[k];
+    for (const res of [spec, ...(spec.more ?? [])]) mountPaid(k, res, reg);
+  }
+
+  function mountPaid(k: VendorKey, spec: VendorResource, reg: VendorsConfig["vendors"][VendorKey]) {
     app.use(
       `/${k}${spec.path}`,
       paywall({

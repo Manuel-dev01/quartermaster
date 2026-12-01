@@ -11,8 +11,7 @@ import { keccak256, toHex } from "viem";
 
 export type VendorKey = "marketdata" | "webresearch" | "translator" | "shadydata";
 
-export interface VendorSpec {
-  key: VendorKey;
+export interface VendorResource {
   /** Paid route, relative to `/<key>`. */
   path: string;
   /** Price in tUSD8 (human units). */
@@ -20,6 +19,15 @@ export interface VendorSpec {
   description: string;
   mimeType: string;
   produce(query: Record<string, string>): unknown;
+}
+
+export interface VendorSpec extends VendorResource {
+  key: VendorKey;
+  /**
+   * More priced resources from the same vendor: same ERC-8004 agent, same registered payout wallet, so they stay in
+   * the verified payee set. The primary resource above is the one the agent card advertises first.
+   */
+  more?: VendorResource[];
 }
 
 /** Deterministic pseudo-random numbers from a seed string. */
@@ -54,6 +62,28 @@ export const VENDORS: Record<VendorKey, VendorSpec> = {
         method: "synthetic demo data (deterministic from the topic)",
       };
     },
+    more: [
+      {
+        // Micro-priced: the Phase 5 soak (services/soak) buys about a thousand of these on Aevum.
+        path: "/tick",
+        price: "0.0001",
+        description: "Market tick: one synthetic price point for a symbol (micro-priced).",
+        mimeType: "application/json",
+        produce(q) {
+          const symbol = (q.symbol ?? "QDAY").slice(0, 16).toUpperCase();
+          const seq = (q.seq ?? "0").slice(0, 20);
+          const r = rng(`marketdata:tick:${symbol}:${seq}`);
+          return {
+            vendor: "MarketData",
+            symbol,
+            seq,
+            price: Math.round((1 + r() * 99) * 10_000) / 10_000,
+            volume: Math.round(r() * 1_000_000),
+            method: "synthetic demo data (deterministic from symbol and seq)",
+          };
+        },
+      },
+    ],
   },
   webresearch: {
     key: "webresearch",

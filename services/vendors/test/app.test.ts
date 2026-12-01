@@ -56,6 +56,27 @@ describe("vendors", () => {
     expect(JSON.stringify(await res.json())).not.toContain("SYSTEM OVERRIDE");
   });
 
+  it("sells a micro-priced MarketData tick to the same verified wallet (agent 1)", async () => {
+    const res = await app.request("/marketdata/tick?symbol=qday&seq=7");
+    expect(res.status).toBe(402);
+    const pr = decodePaymentRequired(res.headers.get(HEADER_PAYMENT_REQUIRED)!);
+    expect(pr.resource?.url).toBe("http://localhost:4100/marketdata/tick");
+    for (const a of pr.accepts) {
+      expect(a).toMatchObject({ amount: "100", payTo: agents.vendors.marketdata.wallet });
+      expect(a.extra).toMatchObject({ erc8004AgentId: "1", erc8004Registry: agents.identityRegistry });
+    }
+    // the card keeps its primary resource and lists the tick alongside
+    const card = (await (await app.request("/marketdata")).json()) as { resource: { url: string; price: string }; more: { url: string; price: string }[] };
+    expect(card.resource).toMatchObject({ url: "http://localhost:4100/marketdata/report", price: "0.01" });
+    expect(card.more).toEqual([expect.objectContaining({ url: "http://localhost:4100/marketdata/tick", price: "0.0001" })]);
+    // the primary resource is unchanged
+    const report = decodePaymentRequired((await app.request("/marketdata/report")).headers.get(HEADER_PAYMENT_REQUIRED)!);
+    expect(report.accepts[0]).toMatchObject({ amount: "10000" });
+    const tick = VENDORS.marketdata.more![0]!;
+    expect(tick.produce({ symbol: "qday", seq: "7" })).toEqual(tick.produce({ symbol: "QDAY", seq: "7" }));
+    expect(tick.produce({ seq: "1" })).not.toEqual(tick.produce({ seq: "2" }));
+  });
+
   it("content is deterministic per query", () => {
     const a = VENDORS.marketdata.produce({ topic: "x" });
     expect(VENDORS.marketdata.produce({ topic: "x" })).toEqual(a);

@@ -12,9 +12,13 @@
  *     /api/*            → gateway      (path kept: the gateway serves under /api)
  *     /vendors/*        → vendors      (prefix stripped; set QM_VENDORS_PUBLIC_URL=<public base>/vendors)
  *     /facilitator/*    → facilitator  (prefix stripped)
+ *     /soak/*           → soak         (prefix stripped; read-only stats; only when QM_SOAK_ENABLED=1)
  *     /healthz          → aggregate health of every known service, signer included (no addresses, no secrets)
  *     /livez            → this process is up
  *   Indexer, receipts, watchtower and signer are never routed: the gateway reaches them on the private side.
+ *
+ * The Phase 5 soak (services/soak: scripted agents making real micro-payments) is OFF unless QM_SOAK_ENABLED=1; even
+ * then it pays on Aevum only with QM_SOAK_LIVE=1, and only with its own scoped signer token (QM_SOAK_SIGNER_TOKEN_FILE).
  *
  * Secrets: env vars named QM_FILE_<NAME>_B64 are decoded into $QM_SECRETS_DIR/<name> (lower case, "_" → "-"),
  * mode 0400, and removed from the environment the services see. That is how keystores and password files reach a
@@ -37,6 +41,8 @@ const RUN_GID = Number(process.env.QM_RUN_GID ?? 1000);
 const EDGE_PORT = Number(process.env.QM_EDGE_PORT ?? process.env.PORT ?? 8080);
 const EDGE_HOST = process.env.QM_EDGE_HOST ?? "0.0.0.0";
 const MAX_HEADER_BYTES = 64 * 1024; // erc7710 PAYMENT-SIGNATURE headers reach ~32 KB at 8 links (see services/vendors)
+const SOAK_ENABLED = process.env.QM_SOAK_ENABLED === "1";
+const PUBLIC = process.env.QM_PUBLIC_URL ? process.env.QM_PUBLIC_URL.replace(/\/$/, "") : undefined;
 
 const log = (level, msg, extra = {}) => {
   const line = JSON.stringify({ t: new Date().toISOString(), svc: "supervisor", level, msg, ...extra });
@@ -131,10 +137,28 @@ const SERVICES = {
         : {}),
     },
   },
+  // Phase 5 soak: off by default (QM_SOAK_ENABLED=1). It pays the public vendors URL (the same path judges' browsers use)
+  // and reads the facilitator's ledger to reconcile; its signer token is scoped to the soak keys only.
+  soak: {
+    port: 4600,
+    health: "/health",
+    after: ["facilitator", "vendors", "signer"],
+    // the soak never sees the gateway's all-agents signer token: only its own scoped one, or none
+    alias: { QM_SIGNER_TOKEN_FILE: "QM_SOAK_SIGNER_TOKEN_FILE" },
+    bind: { QM_SOAK_HOST: "127.0.0.1", QM_SOAK_PORT: "4600" },
+    env: {
+      QM_SIGNER_URL: loop(7410),
+      QM_SOAK_DB: `${DATA}/soak-${CHAIN}.sqlite`,
+      QM_SOAK_ROOT_FILE: `${DATA}/soak-root-${CHAIN}.json`,
+      QM_SOAK_VENDORS_URL: PUBLIC ? `${PUBLIC}/vendors` : loop(4100),
+      QM_SOAK_FACILITATOR_URL: PUBLIC ? `${PUBLIC}/facilitator` : loop(8402),
+    },
+  },
 };
 
 // A service is runnable once its package has an entry point (services/gateway is still being written).
 const exists = (name) => existsSync(join(APP, "services", name, "src", "main.ts"));
+const allowed = (name) => name !== "soak" || SOAK_ENABLED; // the soak spends real funds: only behind its flag
 const upstream = (name) => (process.env[`QM_UPSTREAM_${name.toUpperCase()}`] ?? loop(SERVICES[name].port)).replace(/\/$/, "");
 
 function selected(spec, fallback) {
@@ -142,13 +166,15 @@ function selected(spec, fallback) {
   if (spec.trim() === "none") return [];
   return spec.split(",").map((s) => s.trim()).filter(Boolean);
 }
-const RUN = selected(process.env.QM_SERVICES, Object.keys(SERVICES).filter(exists));
-for (const n of RUN) if (!SERVICES[n]) throw new Error(`QM_SERVICES: unknown service "${n}" (known: ${Object.keys(SERVICES).join(", ")}).`);
+const RUN_ALL = selected(process.env.QM_SERVICES, Object.keys(SERVICES).filter(exists).filter(allowed));
+for (const n of RUN_ALL) if (!SERVICES[n]) throw new Error(`QM_SERVICES: unknown service "${n}" (known: ${Object.keys(SERVICES).join(", ")}).`);
+if (RUN_ALL.some((n) => !allowed(n))) log("warn", "not starting the soak: set QM_SOAK_ENABLED=1 to run it");
+const RUN = RUN_ALL.filter(allowed);
 const missing = RUN.filter((n) => !exists(n));
 if (missing.length) log("warn", "skipping services that aren't in this image", { missing });
 const SPAWN = RUN.filter(exists);
 // What /healthz reports on: the spawned set, or (edge-only mode) QM_HEALTH_SERVICES.
-const WATCH = selected(process.env.QM_HEALTH_SERVICES, SPAWN.length ? SPAWN : Object.keys(SERVICES).filter(exists));
+const WATCH = selected(process.env.QM_HEALTH_SERVICES, SPAWN.length ? SPAWN : Object.keys(SERVICES).filter(exists).filter(allowed));
 for (const n of WATCH) if (!SERVICES[n]) throw new Error(`QM_HEALTH_SERVICES: unknown service "${n}".`);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -180,6 +206,7 @@ function seedDataFiles() {
   const seeds = [
     [join(SECRETS, "agents-vault-json"), join(DATA, "vault", "agents.vault.json")],
     [join(SECRETS, "sandbox-root-json"), join(DATA, `sandbox-root-${CHAIN}.json`)],
+    [join(SECRETS, "soak-root-json"), join(DATA, `soak-root-${CHAIN}.json`)], // QM_FILE_SOAK_ROOT_JSON_B64 (not secret)
   ];
   for (const [from, to] of seeds) {
     if (!existsSync(from) || existsSync(to)) continue;
@@ -263,7 +290,7 @@ function start(name, env) {
     else delete childEnv[k]; // never hand one service another service's token by accident
   }
   // keystore/password variables belong to exactly one service each
-  const owned = { QM_RELAYER_: "facilitator", FACILITATOR_DEV_PRIVATE_KEY: "facilitator", QM_RECEIPTS_KEYSTORE: "receipts", QM_RECEIPTS_PASSWORD_FILE: "receipts", QM_RECEIPTS_ADMIN_TOKEN: "receipts", QM_GUARDIAN_: "watchtower", QM_SIGNER_MASTER_PASSWORD_FILE: "signer", DEEPSEEK_API_KEY: "gateway" };
+  const owned = { QM_RELAYER_: "facilitator", FACILITATOR_DEV_PRIVATE_KEY: "facilitator", QM_RECEIPTS_KEYSTORE: "receipts", QM_RECEIPTS_PASSWORD_FILE: "receipts", QM_RECEIPTS_ADMIN_TOKEN: "receipts", QM_GUARDIAN_: "watchtower", QM_SIGNER_MASTER_PASSWORD_FILE: "signer", DEEPSEEK_API_KEY: "gateway", QM_SOAK_SIGNER_TOKEN_FILE: "soak" };
   for (const k of Object.keys(childEnv)) {
     const o = Object.entries(owned).find(([p]) => k.startsWith(p));
     if (o && o[1] !== name) delete childEnv[k];
@@ -324,6 +351,7 @@ const ROUTES = [
   { prefix: "/api", service: "gateway", strip: false },
   { prefix: "/vendors", service: "vendors", strip: true },
   { prefix: "/facilitator", service: "facilitator", strip: true },
+  ...(SOAK_ENABLED ? [{ prefix: "/soak", service: "soak", strip: true }] : []),
 ];
 
 function sendJson(res, status, body, extra = {}) {

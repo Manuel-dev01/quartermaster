@@ -1,0 +1,33 @@
+{
+  "name": "@quartermaster/soak",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Phase 5 soak: scripted agents (no LLM) making steady erc7710 micro-payments on Aevum under a dedicated treasury grant, with live stats and an evidence report.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "start": "tsx src/main.ts",
+    "report": "tsx src/main.ts report",
+    "bootstrap": "tsx scripts/bootstrap.ts",
+    "test": "vitest run --exclude 'test/fork/**'",
+    "test:fork": "vitest run test/fork"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.9",
+    "@types/node": "^22.10.0",
+    "hono": "4.13.19",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "@quartermaster/sdk": "workspace:*",
+    "@quartermaster/signer": "workspace:*",
+    "@quartermaster/x402-aevum": "workspace:*",
+    "viem": "2.57.12"
+  }
+}

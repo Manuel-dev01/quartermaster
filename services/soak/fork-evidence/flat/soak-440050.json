@@ -1,0 +1,194 @@
+{
+  "chainId": 440050,
+  "run": "0xc353870491ecae63f54e76ca25bd3e083e86ba24e33065da2bc2d1d5f5ec99a3",
+  "treasury": "0xC19314F353a846E5E3332c69B596CC7731295A68",
+  "lead": null,
+  "mode": "flat",
+  "resource": "http://127.0.0.1:4151/marketdata/tick",
+  "state": "done",
+  "stateReason": "Reached the target: 50 payments settled (max 50).",
+  "generatedAt": "2026-12-01T15:44:17.583Z",
+  "window": {
+    "firstAt": "2026-12-01T15:40:51.558Z",
+    "lastAt": "2026-12-01T15:44:16.564Z",
+    "hours": 0.06
+  },
+  "counts": {
+    "attempts": 50,
+    "settled": 50,
+    "settledViaReconcile": 0,
+    "refused": 0,
+    "failed": 0,
+    "abandoned": 0,
+    "unresolved": 0
+  },
+  "successRate": 100,
+  "ratePerHour": 878,
+  "latencyMs": {
+    "n": 50,
+    "p50": 1614,
+    "p95": 3564,
+    "max": 6112,
+    "mean": 1950
+  },
+  "gas": {
+    "receipts": 50,
+    "total": "27466875",
+    "perPayment": 549337,
+    "avgGasPriceGwei": 1,
+    "tqdaySpent": "0.027466875192268125",
+    "reverted": 0
+  },
+  "tusd8": {
+    "spentAtomic": "5000",
+    "spent": "0.005",
+    "avgPriceAtomic": "100"
+  },
+  "relayer": {
+    "address": "0x483f766215aBb00e54d63A1Bc4662f8d0A682108",
+    "firstWei": "99916325058414275413",
+    "latestWei": "99889943115229601812",
+    "latest": "99.889943115229601812",
+    "minWei": "99889943115229601812",
+    "latestAt": "2026-12-01T15:44:12.220Z",
+    "samples": 22
+  },
+  "finality": {
+    "sequenced": 50
+  },
+  "agents": [
+    {
+      "name": "soak-1",
+      "address": "0x75B8Bbc49c92E04975abD23f7468f15f17A87867",
+      "link": "0x50f56641b4b8170cec96bbcefe4d24817bd20b3ce3bc6cf3d47e7b1e1cbd94b5",
+      "settled": 17,
+      "refused": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "spentAtomic": "1700"
+    },
+    {
+      "name": "soak-2",
+      "address": "0xA279FbB90a0682E62AcB1a517e9a31f09C732711",
+      "link": "0xaec9fe129723e4e21e3d501f1404e3b6b6c91e5ab9adc978e1aed4e3ab923d54",
+      "settled": 17,
+      "refused": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "spentAtomic": "1700"
+    },
+    {
+      "name": "soak-3",
+      "address": "0x52497635F534DF5EB46DCB702CCb37b4e41a876c",
+      "link": "0xb314606d96824bb2e5f8e541afb9174c7c060812fc295dc32736685f672973ff",
+      "settled": 16,
+      "refused": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "spentAtomic": "1600"
+    }
+  ],
+  "reasons": [],
+  "samples": [
+    {
+      "id": 1,
+      "at": "2026-12-01T15:40:55.871Z",
+      "agent": "soak-1",
+      "tx": "0x3be35451c2dc15355eaee5a615e630669794b2828ac776435beee35f9c585824",
+      "url": null,
+      "gasUsed": "657105",
+      "latencyMs": 4313,
+      "finality": null
+    },
+    {
+      "id": 6,
+      "at": "2026-12-01T15:41:13.459Z",
+      "agent": "soak-3",
+      "tx": "0x93e510122aa9cbc22ce7e447ec9d99f2acc5dd4a90a72b9761234161fca6c57b",
+      "url": null,
+      "gasUsed": "542472",
+      "latencyMs": 1737,
+      "finality": null
+    },
+    {
+      "id": 12,
+      "at": "2026-12-01T15:41:40.622Z",
+      "agent": "soak-3",
+      "tx": "0x7ecf21b17036bb41b0c97a2f97519cc7757e0703734345f6aedae30a2b5389ec",
+      "url": null,
+      "gasUsed": "542436",
+      "latencyMs": 1657,
+      "finality": null
+    },
+    {
+      "id": 17,
+      "at": "2026-12-01T15:42:04.865Z",
+      "agent": "soak-2",
+      "tx": "0xd75cc4c6e313e1f9477fefb21655771befa3be5230528a1dff0bb87f5f35ad99",
+      "url": null,
+      "gasUsed": "542436",
+      "latencyMs": 2487,
+      "finality": null
+    },
+    {
+      "id": 23,
+      "at": "2026-12-01T15:42:27.527Z",
+      "agent": "soak-2",
+      "tx": "0x584d6cd4e8f9e9a36130b2c8e76cf0e85af5004313f154040b0914b7f3abf75e",
+      "url": null,
+      "gasUsed": "542460",
+      "latencyMs": 1559,
+      "finality": null
+    },
+    {
+      "id": 28,
+      "at": "2026-12-01T15:42:47.158Z",
+      "agent": "soak-1",
+      "tx": "0xda9ea17febcae0d386fcbcf969f1f2653653082f464c13dff9efb24f9140263e",
+      "url": null,
+      "gasUsed": "542460",
+      "latencyMs": 1592,
+      "finality": null
+    },
+    {
+      "id": 34,
+      "at": "2026-12-01T15:43:11.867Z",
+      "agent": "soak-1",
+      "tx": "0x724c5929d4d35ddb06e2208b03c901f2739a796a346304bea78462828254a8d3",
+      "url": null,
+      "gasUsed": "542472",
+      "latencyMs": 2416,
+      "finality": null
+    },
+    {
+      "id": 39,
+      "at": "2026-12-01T15:43:31.762Z",
+      "agent": "soak-3",
+      "tx": "0xb67df9b3cea90d588b15384d5a33656e0a42be81dd88a2bc1bed5dbac2da771d",
+      "url": null,
+      "gasUsed": "542472",
+      "latencyMs": 1645,
+      "finality": null
+    },
+    {
+      "id": 45,
+      "at": "2026-12-01T15:43:56.566Z",
+      "agent": "soak-3",
+      "tx": "0x2f8952dee09a8fecb72c868c1b223cf2ada491331409f3fc9bef48e9aececf95",
+      "url": null,
+      "gasUsed": "542472",
+      "latencyMs": 1573,
+      "finality": null
+    },
+    {
+      "id": 50,
+      "at": "2026-12-01T15:44:16.564Z",
+      "agent": "soak-2",
+      "tx": "0x33e26dd36d5a413c6297963a1fb17e09f7b8ee05f24caebda3bbaab7e92c2524",
+      "url": null,
+      "gasUsed": "542460",
+      "latencyMs": 1564,
+      "finality": null
+    }
+  ]
+}
