@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { SiteHeader } from "@/components/qm";
 
 /** Landing: the pitch in one screen (server component, no client JS). */
 export default function Landing() {
   return (
     <>
+      <SiteHeader />
+      <main className="qm-plain">
       <h1>Quartermaster: an org chart for agent money</h1>
       <p>
         A company treasury on QDay Aevum gives each AI agent a signed budget. Agents hand narrower slices to sub-agents and to contractors from
@@ -19,6 +22,7 @@ export default function Landing() {
       <p>
         <Link href="/try">Try it (no wallet needed)</Link> · <Link href="/console/redteam">Run the demo</Link> · <Link href="/console">Open the console</Link>
       </p>
+      </main>
     </>
   );
 }

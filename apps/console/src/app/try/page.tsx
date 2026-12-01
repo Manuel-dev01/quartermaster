@@ -1,6 +1,7 @@
 "use client";
 /** Judge sandbox (G4 critical path). data-* attributes are hooks for dev/g4-timing.mjs; keep them in a redesign. */
 import { ErrorNote, Ladder, TxLink } from "@/components/bare";
+import { SiteHeader } from "@/components/qm";
 import { useSandbox } from "@/hooks";
 import { countdown, formatDuration, formatTusd, shortAddress } from "@/lib/format";
 import type { AttackKind } from "@/lib/sandbox";
@@ -22,6 +23,9 @@ export default function TryPage() {
   const canPay = ["ready", "paid", "payment-failed"].includes(s.phase);
   const p = s.payment;
   return (
+    <>
+    <SiteHeader suffix="Sandbox" />
+    <main className="qm-plain">
     <section data-testid="sandbox" data-phase={s.phase} data-mode={s.mode} aria-busy={busy}>
       <h1>Judge sandbox</h1>
       <p>
@@ -147,5 +151,7 @@ export default function TryPage() {
         </button>
       )}
     </section>
+    </main>
+    </>
   );
 }

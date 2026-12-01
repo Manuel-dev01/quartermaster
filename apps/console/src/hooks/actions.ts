@@ -97,6 +97,8 @@ export function useKill(): {
   freezeTreasury: (reason: string) => void;
   request: (k: KillRequest, labels?: { node?: string; agent?: string }) => void;
   confirm: () => Promise<TxResult | null>;
+  /** Send without the hook's confirming step, for UIs that confirm themselves (qm KillSwitchButton). */
+  send: (k: KillRequest, labels?: { node?: string; agent?: string }) => Promise<TxResult | null>;
   cancel: () => void;
 } {
   const [status, setStatus] = useState<KillStatus>("idle");
@@ -111,11 +113,10 @@ export function useKill(): {
     setError(null);
     setStatus("confirming");
   }, []);
-  const confirm = useCallback(async () => {
-    if (!pending) return null;
+  const post = useCallback(async (k: KillRequest) => {
     setStatus("sending");
     try {
-      const r = await gateway().kill(pending);
+      const r = await gateway().kill(k);
       setResult(r);
       setStatus(r.status === "failed" ? "error" : "done");
       if (r.status === "failed") setError("The guardian transaction failed on chain. Nothing was frozen.");
@@ -125,7 +126,19 @@ export function useKill(): {
       setStatus("error");
       return null;
     }
-  }, [pending]);
+  }, []);
+  const confirm = useCallback(async () => (pending ? post(pending) : null), [pending, post]);
+  const send = useCallback(
+    async (k: KillRequest, labels?: { node?: string; agent?: string }) => {
+      const req = { ...k, reason: k.reason.slice(0, 200) } as KillRequest;
+      setPending(req);
+      setDescription(describeKill(k, labels));
+      setResult(null);
+      setError(null);
+      return post(req);
+    },
+    [post],
+  );
   const cancel = useCallback(() => {
     setPending(null);
     setDescription(null);
@@ -139,6 +152,7 @@ export function useKill(): {
     error,
     request,
     confirm,
+    send,
     cancel,
     freezeBranch: (delegationHash, reason, label) => request({ action: "tripDelegation", delegationHash, reason }, { node: label }),
     quarantineAgent: (agent, reason, label) => request({ action: "quarantineAgent", agent, reason }, { agent: label }),
