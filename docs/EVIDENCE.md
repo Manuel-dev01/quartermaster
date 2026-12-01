@@ -236,8 +236,15 @@ a broadcast from the owner's keystores.
 | **Kill reset and revoke from the console on Aevum** | `POST /api/kill/reset` and `POST /api/revoke` are fork-tested only | Trip and reset a sandbox branch from the console; revoke one session |
 | **Realm freeze (`tripRealm`)** | The third stop switch | One guardian tx on a throwaway treasury (it freezes every budget of that realm) |
 | **ERC-8004 feedback with proof of payment** | The registrations' feedback has an empty `feedbackURI`; PLAN §7.4 shows vendors' reputation updated with proof of payment | `giveFeedback` with a `feedbackURI` pointing at a receipt (tx hash + EIP-712 receipt signature) |
-| **`setAgentURI` to the hosted vendors** | The agent cards still list `http://localhost:4100/…` endpoints | One `setAgentURI` per vendor from the owner |
-| **Ownership hand-off** | DelegationManager and registries are owned by the deployer EOA | `transferOwnership` to the treasury or a guardian Kernel (see README §9) |
 | **Soak** | ≥ 1,000 payments | Section 8 |
 | **MCP hand test** | PLAN asks for a session in Claude Desktop and Claude Code | Record one `pay_x402` from Claude Code against Aevum or the fork |
 | **Demo video, public repo, judged commit** | Required by DoraHacks | Owner |
+
+## Admin hand-off and agent cards (2026-12-01)
+| What | Tx |
+|---|---|
+| `setAgentURI` for agents 0–4 (Acme → console; vendors → `<backend>/vendors/<name>`) | [0xee3ce398…](https://explorer-test.qday.info/tx/0xee3ce39899a472c8e7954fa10c63dfff46a1d4d020c6b32f949ba239fe7eaa62), [0x314374fe…](https://explorer-test.qday.info/tx/0x314374fe6775335c2dbd292afe813271a94684d469f99e06ac2fce38770ef8ae), [0x63ce9106…](https://explorer-test.qday.info/tx/0x63ce91069bd7c3ff6b9b594b47a2c9ece120f173529d7cde955c469f21e3e983), [0xca12a762…](https://explorer-test.qday.info/tx/0xca12a7622a5cb1705ce7049871ae4e16d425902ebce27643adaf546602706fd0), [0x3e639ba4…](https://explorer-test.qday.info/tx/0x3e639ba4b4e656ec0823bcd844670a5dbc1d846e3b6734de3afa6cec29d6dad7) |
+| DelegationManager → treasury: `transferOwnership` + treasury UserOp `acceptOwnership` (cfo-signed, relayed via `handleOps`) | [0x9f96aeb3…](https://explorer-test.qday.info/tx/0x9f96aeb34671a1fa1f0ffd8debe96c9ecae3b6ef05a317d6943d79d5024b0305), [0x247ff9d8…](https://explorer-test.qday.info/tx/0x247ff9d86215f6f10eed561e6ffb6d0d036b40f58ca96be1c970c9ce7262736c) |
+| VerifiedPayeeRegistry → treasury: `transferOwnership` + treasury UserOp `acceptOwnership` | [0x73ec1172…](https://explorer-test.qday.info/tx/0x73ec1172680284ddf0af33e9f5f3aaba7f70e6b55b6bc6008a37e9429d44bc5f), [0x179e45a2…](https://explorer-test.qday.info/tx/0x179e45a246612b217fe4434a363f47b5c411eb12b6b5d9ec0a352b2e334f4c5e) |
+| ERC-8004 Identity / Reputation / Validation → treasury (`transferOwnership`) | [0xda4a248c…](https://explorer-test.qday.info/tx/0xda4a248cd6cb5081c8fb8b24208bb37e9e419b5355628ac09780d48388932d51), [0xfe846e18…](https://explorer-test.qday.info/tx/0xfe846e18fe1e9cac5ed1b5e2dbecb994882ba463d95bcd1d36b29c7c792f2b91), [0xaf612c06…](https://explorer-test.qday.info/tx/0xaf612c065e85ef5a5437f632f06d701be45d09409340168b08ec65ebe254440d) |
+Script: `contracts/script/HandOverOwnership.s.sol` (idempotent). Effect: pause, reviewer curation and registry upgrades now require a CFO-signed treasury UserOp.

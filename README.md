@@ -274,7 +274,7 @@ contracts are unverified there; build the commit to compare bytecode.
 |---|---|
 | Acme treasury (Kernel v3.1, ERC-8004 agent 0) | [`0xC19314F353a846E5E3332c69B596CC7731295A68`](https://explorer-test.qday.info/address/0xC19314F353a846E5E3332c69B596CC7731295A68) |
 | CFO (treasury owner, reputation reviewer) | [`0xbFe398f1CDe78869Ab75cc330deC8cdae1817717`](https://explorer-test.qday.info/address/0xbFe398f1CDe78869Ab75cc330deC8cdae1817717) |
-| Deployer / registry owner (qm-ops) | [`0xa476C4993ece89A951430bCbAff4f81cf51EaBD7`](https://explorer-test.qday.info/address/0xa476C4993ece89A951430bCbAff4f81cf51EaBD7) |
+| Deployer (qm-ops; registry ownership handed to the treasury on 2026-12-01) | [`0xa476C4993ece89A951430bCbAff4f81cf51EaBD7`](https://explorer-test.qday.info/address/0xa476C4993ece89A951430bCbAff4f81cf51EaBD7) |
 | Facilitator relayer (erc7710 redeemer) | [`0x1dD58Fb4531b58DC4C84b7bEB2F4F693eEBF5ACD`](https://explorer-test.qday.info/address/0x1dD58Fb4531b58DC4C84b7bEB2F4F693eEBF5ACD) |
 | MarketData (agent 1, score 92) | [`0xfD0f2b2D6F0396Ac8D2551bCA376C211f19d4c29`](https://explorer-test.qday.info/address/0xfD0f2b2D6F0396Ac8D2551bCA376C211f19d4c29) |
 | WebResearch (agent 2, score 88) | [`0xb44aA6CCe3f7a6fd06ee4114c53941f2C25c0571`](https://explorer-test.qday.info/address/0xb44aA6CCe3f7a6fd06ee4114c53941f2C25c0571) |
@@ -421,7 +421,7 @@ Read these before trusting the system with anything real. A full threat model is
 
 | Area | What to know |
 |---|---|
-| **DelegationManager owner** | The deployed manager's owner is the deployer EOA `0xa476…BD7`. It can `pause()` (and unpause) every redemption on this manager. It can't move funds or forge delegations. ADR-001 planned to hand ownership to a Kernel/guardian account; that hasn't happened yet. |
+| **Admin powers** | Since 2026-12-01 the treasury (Kernel v3.1, root owner the CFO) owns the DelegationManager (`pause`/`unpause` every redemption; it can't move funds or forge delegations), the VerifiedPayeeRegistry (`setReviewers`) and the ERC-8004 proxies (UUPS upgrades). Each power now needs a treasury UserOp signed by the CFO, not a hot key ([accept UserOp](https://explorer-test.qday.info/tx/0x247ff9d86215f6f10eed561e6ffb6d0d036b40f58ca96be1c970c9ce7262736c)). On mainnet this would be a multisig or timelock. |
 | **Registry owners** | The ERC-8004 registries are UUPS proxies owned by the same EOA, so they're upgradeable. `VerifiedPayeeRegistry`'s owner chooses the trusted reviewers; on testnet the reviewer is our own CFO key, so "verified" means "we vouched for it". |
 | **Facilitator and relayer** | The facilitator can delay or refuse a payment (censor) but can't redirect one: the leaf is single-use, names the relayer as the only redeemer and fixes the amount, and the facilitator builds the execution itself as `asset.transfer(payTo, amount)`. |
 | **Testnet trust** | Agent, CFO, guardian and ops keys are testnet hot keys in encrypted keystores and an envelope-encrypted vault on one Railway service. The judge sandbox issuer is bounded on chain: 1 tUSD8 total, 0.5 per day, verified payees only, expires 2026-12-31. |
@@ -429,7 +429,7 @@ Read these before trusting the system with anything real. A full threat model is
 | **Bundler workaround** | Treasury UserOps don't go through QDay's bundler (see §8); our ops EOA calls `handleOps`. The UserOp is still signed by the treasury owner, so the relayer can't change it, but it pays the gas and can censor. |
 | **Header sizes** | Deep chains make large `PAYMENT-SIGNATURE` headers (~2.9 KB per link). Any proxy between a buyer and a vendor must accept ≥ 32 KB request headers. |
 | **Payee rule granularity** | "Research may buy from data vendors only" is enforced off-chain (Research's catalog). One `VerifiedPayeeEnforcer` deployment can't carry both an ERC-8004 rule and a Merkle rule in the same chain. |
-| **Agent cards** | The registered ERC-8004 agent cards still list `http://localhost:4100/...` endpoints from before the vendors were hosted; the live endpoints are in the vendors catalog. A `setAgentURI` update is pending. |
+| **Agent cards** | The ERC-8004 agent cards point at the hosted vendors (`<backend>/vendors/<name>`) and the console since 2026-12-01 ([setAgentURI for MarketData](https://explorer-test.qday.info/tx/0x314374fe6775335c2dbd292afe813271a94684d469f99e06ac2fce38770ef8ae)). |
 | **Explorer verification** | Aevum's Blockscout verifier is broken, so sources aren't verified there. Deployments record the commit (`7b3c910`, `811dc5c`). |
 | **eip3009 payers** | Counterfactual (ERC-6492) smart-account payers aren't supported; the payer must be an EOA or a deployed ERC-1271 account. |
 | **Live tree** | A grant that was signed off-chain but never used or registered doesn't appear in the console tree until it is. |

@@ -2,6 +2,12 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-12-01 (evening): admin powers handed to the treasury; agent cards point at the live vendors; repo public
+- **Ownership hand-off** (`contracts/script/HandOverOwnership.s.sol`): KernelDelegationManager and VerifiedPayeeRegistry (Ownable2Step) transferred by qm-ops and accepted by treasury UserOps (cfo-signed, relayed via `handleOps`: [DM accept](https://explorer-test.qday.info/tx/0x247ff9d86215f6f10eed561e6ffb6d0d036b40f58ca96be1c970c9ce7262736c), [VPR accept](https://explorer-test.qday.info/tx/0x179e45a246612b217fe4434a363f47b5c411eb12b6b5d9ec0a352b2e334f4c5e)); ERC-8004 Identity/Reputation/Validation proxies transferred ([Identity](https://explorer-test.qday.info/tx/0xda4a248cd6cb5081c8fb8b24208bb37e9e419b5355628ac09780d48388932d51)). All five verified owned by the treasury on chain. Pause, reviewer curation and registry upgrades now need a CFO-signed UserOp; qm-ops holds no admin power.
+- **Agent cards:** `setAgentURI` for agents 0–4 (Acme → console, vendors → `<backend>/vendors/<name>`), ~125k gas each ([MarketData](https://explorer-test.qday.info/tx/0x314374fe6775335c2dbd292afe813271a94684d469f99e06ac2fce38770ef8ae)).
+- **Repo made public** by the owner.
+- Note: re-running `RegisterAgents.s.sol` / `DeployERC8004.s.sol` owner-only steps now needs the treasury (UserOp), not qm-ops.
+
 ## 2026-12-01 (afternoon): Phase 5 started: docs, soak live on Aevum, security pass running
 - **Docs** (`e3b2070`): README rewrite (Mermaid diagrams, Aevum addresses, 20 curated txs, integrations, limitations), `docs/api/*` (SDK, facilitator, gateway, MCP), `docs/EVIDENCE.md`, docs index, ecosystem drafts (Discord post, 10 QDay issue drafts, npm publish plan). Drift fixes (`b6c416c`).
 - **Gaps closed** (`32b14c9`): vendor reputation from `VerifiedPayeeRegistry.scores`, revoke from the drawer (treasury UserOp / sandbox issuer), setup wizard first budget (Kernel EIP-712 signature checked on chain) + fund + first payment. Sandbox issuer funded 0.002 tQDAY [0xb38534d2…](https://explorer-test.qday.info/tx/0xb38534d226398575ab2727ebd48b881fc203a4806ff2ff70d4cec08cf7bddf19); ops +0.04 [0xa32626ab…](https://explorer-test.qday.info/tx/0xa32626ab56947b7ce21841f37ab583b80bdfaf448908bc123b574fdc54cb0916); relayer +0.3 [0xc5e55d2f…](https://explorer-test.qday.info/tx/0xc5e55d2f94c8a5cf4095e49b2b6e82c974fdf2a3322806c7d23d3d47b82af9ba).
