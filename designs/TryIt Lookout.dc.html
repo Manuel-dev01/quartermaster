@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/modernist-b8f7557b-3ebc-4ddb-af2c-1d23c096a05a/styles.css">
+<script src="_ds/modernist-b8f7557b-3ebc-4ddb-af2c-1d23c096a05a/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+[data-theme]{--font-body:"Geist",system-ui,sans-serif;--font-heading:"Instrument Serif",Georgia,serif;--font-heading-weight:400}
+[data-theme="dark"]{--color-bg:#07090c;--color-surface:#10141a;--color-text:#ece6da;--color-accent:#ff5a4a;--color-divider:#ece6da2e;--color-neutral-100:#161b22;--color-neutral-200:#232a33;--color-neutral-300:#39414c;--color-neutral-500:#6b7380;--color-neutral-600:#8d877c;--color-neutral-700:#b3ab9d;--color-neutral-800:#d6cfc2;--color-neutral-900:#ece6da;--color-accent-100:#3a1410;--color-accent-200:#5c1d16;--color-accent-600:#ff8a7c;--color-accent-700:#ffb000;--color-accent-800:#ffd27a;--qm-amber:#ffb000;--qm-on-amber:#07090c}
+[data-theme="light"]{--color-bg:#eef0f2;--color-surface:#e1e5ea;--color-text:#0b0f14;--color-accent:#d8321f;--color-divider:#0b0f1429;--color-neutral-100:#f6f7f8;--color-neutral-200:#d3d8de;--color-neutral-300:#b9c0c8;--color-neutral-500:#7a828c;--color-neutral-600:#5f6670;--color-neutral-700:#4a515a;--color-neutral-800:#2a3038;--color-neutral-900:#0b0f14;--color-accent-100:#fde6e2;--color-accent-200:#f9c9c1;--color-accent-600:#b52412;--color-accent-700:#8a5a00;--color-accent-800:#5c3c00;--qm-amber:#0b0f14;--qm-on-amber:#ffb000}
+[data-theme] h1,[data-theme] h2,[data-theme] h3,[data-theme] h4{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-0.01em}
+[data-theme] h1{font-size:1.15em}
+[data-theme] .btn{font-family:"Geist",system-ui,sans-serif;font-weight:500;white-space:nowrap}
+[data-theme] .btn-primary{background:var(--qm-amber);color:var(--qm-on-amber)!important}
+[data-theme] .btn-primary:hover{filter:brightness(1.1)}
+a{color:var(--color-accent-700)}a:hover{color:var(--color-accent-800)}
+:focus-visible{outline:2px solid #ffb000;outline-offset:3px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="container-type:inline-size;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);min-height:100%">
+
+<nav style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px clamp(16px,4cqw,48px);border-bottom:2px solid var(--color-divider)">
+  <a href="Landing C Lookout.dc.html" style="display:flex;align-items:center;gap:10px;margin-right:auto;color:var(--color-text);text-decoration:none">
+    <svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path d="M6 6h6l2 18H4Z" fill="currentColor"></path><rect x="5" y="2" width="8" height="4" fill="#ffb000"></rect></svg>
+    <span style="font-family:'Instrument Serif',serif;font-size:24px">Quartermaster</span><span style="font-size:13px;color:var(--color-neutral-700)">Sandbox</span>
+  </a>
+  <span style="font-size:13px;font-variant-numeric:tabular-nums;color:var(--color-neutral-700)" aria-label="Time elapsed">⏱ {{ elapsed }}</span>
+  <button class="btn btn-secondary btn-icon" onClick="{{ toggleTheme }}" aria-label="Switch between night and day theme" style="color:var(--color-text);width:44px;height:44px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+  </button>
+</nav>
+
+<ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:2px solid var(--color-divider)">
+  <sc-for list="{{ progress }}" as="p" hint-placeholder-count="4">
+    <li aria-current="{{ p.aria }}" style="padding:12px clamp(8px,2cqw,24px);border-top:4px solid {{ p.bar }};display:flex;align-items:baseline;gap:8px;min-width:0">
+      <span style="font-weight:800;font-size:13px;color:{{ p.numColor }}">{{ p.n }}</span>
+      <span style="font-size:14px;font-weight:{{ p.weight }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.label }}</span>
+    </li>
+  </sc-for>
+</ol>
+
+<div style="display:flex;flex-wrap:wrap;align-items:flex-start">
+
+<aside aria-label="Your budget" style="flex:1 1 300px;max-width:100%;padding:clamp(16px,3cqw,32px) clamp(16px,4cqw,48px) 24px;display:flex;flex-direction:column;gap:16px;border-bottom:2px solid var(--color-divider)">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600">Your budget</span>
+    <sc-if value="{{ created }}" hint-placeholder-val="{{ true }}">
+      <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 8px;border:1px solid var(--color-text)"><span style="width:8px;height:8px;background:var(--color-text)"></span>Active</span>
+    </sc-if>
+  </div>
+  <sc-if value="{{ creating }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="display:flex;flex-direction:column;gap:10px">
+      <div style="height:44px;width:60%;background:var(--color-neutral-200)"></div>
+      <div style="height:8px;background:var(--color-neutral-200)"></div>
+      <span style="font-size:14px;color:var(--color-neutral-700)">Creating your budget on-chain…</span>
+    </div>
+  </sc-if>
+  <sc-if value="{{ created }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-size:44px;font-weight:800;letter-spacing:-0.03em;line-height:1;font-variant-numeric:tabular-nums">{{ leftFmt }}</span><span style="font-size:14px">tUSD8 left of 0.050</span></div>
+      <div role="meter" aria-valuemin="0" aria-valuemax="50000" aria-valuenow="{{ spent }}" aria-label="Spent" style="height:8px;background:var(--color-neutral-200)"><div style="height:100%;width:{{ leftPct }};background:var(--color-text);transition:width .6s"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums;color:var(--color-neutral-700)"><span>{{ spentFmt }} spent</span><span>Expires in <strong style="color:var(--color-text)">{{ countdown }}</strong></span></div>
+    </div>
+    <div style="border-top:2px solid var(--color-divider);padding-top:12px">
+      <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;margin-bottom:8px">Rules</div>
+      <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column">
+        <sc-for list="{{ rules }}" as="r" hint-placeholder-count="5">
+          <li style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--color-divider);font-size:14px"><span style="color:var(--color-accent-700);font-weight:800" aria-hidden="true">—</span>{{ r }}</li>
+        </sc-for>
+      </ul>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px">
+      <span style="color:var(--color-neutral-700)">Created</span>
+      <a href="https://explorer.example/tx/0x4b1e07aa" style="font-variant-numeric:tabular-nums">tx 0x4b1e…07aa ↗</a>
+      <button class="btn btn-ghost" onClick="{{ copyGrant }}" aria-label="Copy transaction hash" style="padding:2px 6px;font-size:12px;font-weight:600">{{ grantCopyLabel }}</button>
+    </div>
+    <div style="border-top:2px solid var(--color-divider);padding-top:12px;display:flex;flex-direction:column">
+      <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;margin-bottom:4px">Receipts</div>
+      <sc-if value="{{ noReceipts }}" hint-placeholder-val="{{ true }}">
+        <p style="font-size:13px;color:var(--color-neutral-700);margin:4px 0 0">None yet. Buy something in step 2 and it shows up here.</p>
+      </sc-if>
+      <sc-for list="{{ receiptRows }}" as="rc" hint-placeholder-count="0">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--color-divider);font-size:13px">
+          <span style="font-weight:600">{{ rc.vendor }}</span><span style="font-variant-numeric:tabular-nums">{{ rc.amount }}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--color-divider);padding:1px 7px 1px 5px;font-size:12px"><span style="display:inline-flex;gap:2px" aria-hidden="true"><sc-for list="{{ rc.cells }}" as="c" hint-placeholder-count="5"><span style="width:5px;height:10px;background:{{ c }}"></span></sc-for></span>{{ rc.stage }}</span>
+          <a href="{{ rc.url }}" style="font-variant-numeric:tabular-nums">{{ rc.tx }} ↗</a>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</aside>
+
+<main style="flex:999 1 520px;max-width:100%;min-width:0;padding:clamp(20px,4cqw,48px) clamp(16px,4cqw,48px) 48px;border-left:2px solid var(--color-divider);display:flex;flex-direction:column;gap:24px;min-height:560px">
+
+  <sc-if value="{{ isCreating }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:16px" role="status">
+      <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;color:var(--color-accent-700)">Step 1</div>
+      <h1 style="font-size:clamp(30px,4.4cqw,56px);line-height:1.02;letter-spacing:-0.03em;margin:0;color:var(--color-neutral-600)">Issuing your budget…</h1>
+      <div style="display:flex;gap:4px"><sc-for list="{{ loadingBars }}" as="b" hint-placeholder-count="5"><span style="width:28px;height:6px;background:{{ b }}"></span></sc-for></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isStep1 }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column;gap:20px;max-width:40em">
+      <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;color:var(--color-accent-700)">Step 1 · You're issued a budget</div>
+      <h1 style="font-size:clamp(32px,4.8cqw,64px);line-height:1;letter-spacing:-0.03em;margin:0;text-wrap:balance">You're an agent with 0.05 tUSD8 for 30 minutes.</h1>
+      <p style="font-size:17px;margin:0;text-wrap:pretty">Your budget was just created on-chain. You can spend it, but only inside the rules on the left. The chain checks those rules on every payment, not you.</p>
+      <p style="font-size:14px;margin:0;color:var(--color-neutral-700)">Gas is covered. Nothing to install, no wallet needed.</p>
+      <div><button class="btn btn-primary" onClick="{{ goStep2 }}" style="padding:14px 18px;font-size:15px;min-height:48px">Go shopping
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isStep2 }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;color:var(--color-accent-700)">Step 2 · Buy something</div>
+      <h2 style="font-size:clamp(28px,3.6cqw,44px);letter-spacing:-0.02em;margin:0">Pick a verified vendor and buy.</h2>
+    </div>
+    <div style="border-top:2px solid var(--color-divider)">
+      <sc-for list="{{ vendorRows }}" as="v" hint-placeholder-count="3">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 0;border-bottom:1px solid var(--color-divider);opacity:{{ v.opacity }}">
+          <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><strong style="font-size:18px">{{ v.name }}</strong>
+              <sc-if value="{{ v.verified }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-items:center;gap:4px;background:var(--color-text);color:var(--color-bg);font-size:11px;font-weight:600;padding:2px 7px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M4 12l5 5L20 6"></path></svg>Verified · {{ v.score }}</span></sc-if>
+              <sc-if value="{{ v.unverified }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:4px;border:1px dashed var(--color-text);font-size:11px;font-weight:600;padding:1px 7px">Unverified · {{ v.score }}</span></sc-if>
+            </div>
+            <span style="font-size:14px;color:var(--color-neutral-700)">{{ v.description }}</span>
+          </div>
+          <span style="font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;flex:0 0 auto">{{ v.price }}</span>
+          <button class="btn {{ v.btnClass }}" onClick="{{ v.onBuy }}" disabled="{{ v.disabled }}" style="min-height:44px;min-width:132px;justify-content:flex-start;color:{{ v.btnColor }}">{{ v.btnLabel }}</button>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ showLadder }}" hint-placeholder-val="{{ false }}">
+      <div aria-live="polite" style="display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--color-surface)">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><strong>{{ ladderTitle }}</strong><span style="font-size:13px;color:var(--color-neutral-700)">{{ ladderNote }}</span></div>
+        <ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px">
+          <sc-for list="{{ ladder }}" as="s" hint-placeholder-count="5">
+            <li style="display:flex;flex-direction:column;gap:4px;padding:10px;border-top:4px solid {{ s.bar }};background:var(--color-bg)">
+              <span style="font-size:14px;font-weight:{{ s.weight }}">{{ s.mark }} {{ s.label }}</span>
+              <span style="font-size:12px;color:var(--color-neutral-700)">{{ s.hint }}</span>
+            </li>
+          </sc-for>
+        </ol>
+        <sc-if value="{{ pending }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600"><span style="width:10px;height:10px;background:var(--color-accent)"></span>Still settling. Don't pay again.</div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showPurchase }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));border:2px solid var(--color-divider)">
+        <div style="padding:20px;display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600">What you bought</span>
+          <h4 style="margin:0">{{ purchase.title }}</h4>
+          <ul style="margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:6px">
+            <sc-for list="{{ purchase.lines }}" as="ln" hint-placeholder-count="3"><li>{{ ln }}</li></sc-for>
+          </ul>
+        </div>
+        <div style="padding:20px;display:flex;flex-direction:column;gap:8px;background:var(--color-surface);font-size:14px">
+          <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600">Receipt</span>
+          <sc-for list="{{ purchase.fields }}" as="f" hint-placeholder-count="5">
+            <div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--color-divider);padding-bottom:6px"><span style="color:var(--color-neutral-700)">{{ f.k }}</span><span style="font-variant-numeric:tabular-nums;text-align:right">{{ f.v }}</span></div>
+          </sc-for>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a href="{{ purchase.url }}">View on explorer ↗</a><button class="btn btn-ghost" onClick="{{ purchase.onCopy }}" style="padding:2px 6px;font-size:12px">{{ purchase.copyLabel }}</button></div>
+        </div>
+      </div>
+    </sc-if>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <button class="btn btn-primary" onClick="{{ goStep3 }}" disabled="{{ cantStep3 }}" style="padding:14px 18px;font-size:15px;min-height:48px">Now try to break it
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+      <span style="font-size:13px;color:var(--color-neutral-700)">{{ step3Hint }}</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isStep3 }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;color:var(--color-accent-700)">Step 3 · Break it</div>
+      <h2 style="font-size:clamp(28px,3.6cqw,44px);letter-spacing:-0.02em;margin:0">Now try to break it.</h2>
+      <p style="margin:0;font-size:16px;max-width:36em">Each of these is a real payment attempt from your agent. Imagine it has been hijacked. The chain checks every one against your budget's rules.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));border-top:2px solid var(--color-divider);border-left:2px solid var(--color-divider)">
+      <sc-for list="{{ attackCards }}" as="a" hint-placeholder-count="3">
+        <div style="padding:16px;display:flex;flex-direction:column;gap:10px;border-right:2px solid var(--color-divider);border-bottom:2px solid var(--color-divider);background:{{ a.bg }}">
+          <strong style="font-size:17px">{{ a.title }}</strong>
+          <span style="font-size:14px;color:var(--color-neutral-700);flex:1">{{ a.tryText }}</span>
+          <button class="btn {{ a.btnClass }}" onClick="{{ a.onTry }}" disabled="{{ a.disabled }}" style="min-height:44px;justify-content:flex-start;color:{{ a.btnColor }}">{{ a.btnLabel }}</button>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ showPoster }}" hint-placeholder-val="{{ false }}">
+      <div aria-live="assertive" style="border:2px solid var(--color-accent)">
+        <div style="background:var(--color-accent);color:#fff;padding:20px;display:flex;flex-direction:column;gap:6px">
+          <span style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:800">Blocked by the chain</span>
+          <strong style="font-size:clamp(26px,3.4cqw,40px);line-height:1.05;letter-spacing:-0.02em">{{ refusal.reason }}</strong>
+        </div>
+        <div style="padding:4px 20px 16px;display:flex;flex-direction:column">
+          <sc-for list="{{ refusal.rows }}" as="f" hint-placeholder-count="4">
+            <div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--color-divider);font-size:14px"><span style="flex:0 0 150px;color:var(--color-neutral-700)">{{ f.k }}</span><span style="flex:1 1 200px">{{ f.v }}</span></div>
+          </sc-for>
+          <a href="{{ refusal.url }}" style="padding-top:12px;font-size:14px;font-weight:600">See the refusal on-chain · {{ refusal.tx }} ↗</a>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showStamp }}" hint-placeholder-val="{{ false }}">
+      <div aria-live="assertive" style="border:2px solid var(--color-text);display:flex;flex-wrap:wrap">
+        <div style="flex:0 0 auto;padding:20px;display:flex;align-items:flex-start">
+          <div style="border:3px solid var(--color-accent);color:var(--color-accent);padding:8px 12px;font-weight:800;font-size:15px;letter-spacing:0.12em;line-height:1.15;text-transform:uppercase;transform:rotate(-4deg)">Refused<br>by chain</div>
+        </div>
+        <div style="flex:1 1 260px;padding:20px 20px 16px 4px;display:flex;flex-direction:column;gap:4px">
+          <strong style="font-size:clamp(24px,3cqw,34px);letter-spacing:-0.02em;line-height:1.05">Your rules held.</strong>
+          <span style="font-size:17px;margin-bottom:8px">{{ refusal.reason }}</span>
+          <sc-for list="{{ refusal.rows }}" as="f" hint-placeholder-count="4">
+            <div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 0;border-top:1px solid var(--color-divider);font-size:14px"><span style="flex:0 0 150px;color:var(--color-neutral-700)">{{ f.k }}</span><span style="flex:1 1 180px">{{ f.v }}</span></div>
+          </sc-for>
+          <a href="{{ refusal.url }}" style="padding-top:8px;font-size:14px;font-weight:600">On-chain record · {{ refusal.tx }} ↗</a>
+        </div>
+      </div>
+    </sc-if>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <button class="btn btn-primary" onClick="{{ goDone }}" disabled="{{ cantFinish }}" style="padding:14px 18px;font-size:15px;min-height:48px">See your summary
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+      <span style="font-size:13px;color:var(--color-neutral-700)">{{ blockedCount }} of 3 attacks tried</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;color:var(--color-accent-700)">Done</div>
+      <h1 style="font-size:clamp(34px,5.2cqw,68px);line-height:1;letter-spacing:-0.03em;margin:0">Done in {{ doneTime }}.</h1>
+      <p style="margin:0;font-size:17px">{{ doneSummary }}</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0;border-top:2px solid var(--color-divider)">
+      <div style="padding:16px 16px 16px 0;display:flex;flex-direction:column">
+        <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;margin-bottom:6px">Paid</span>
+        <sc-for list="{{ receiptRows }}" as="rc" hint-placeholder-count="2">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--color-divider);font-size:14px"><strong style="font-weight:600">{{ rc.vendor }}</strong><span style="font-variant-numeric:tabular-nums">{{ rc.amount }} · {{ rc.stage }}</span><a href="{{ rc.url }}">{{ rc.tx }} ↗</a></div>
+        </sc-for>
+      </div>
+      <div style="padding:16px 16px 16px 0;display:flex;flex-direction:column">
+        <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;margin-bottom:6px">Blocked</span>
+        <sc-for list="{{ blockedRows }}" as="b" hint-placeholder-count="3">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--color-divider);font-size:14px"><strong style="font-weight:600">{{ b.title }}</strong><span>{{ b.reason }}</span><a href="{{ b.url }}">{{ b.tx }} ↗</a></div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="background:var(--color-surface);padding:20px;display:flex;flex-direction:column;gap:10px">
+      <h4 style="margin:0">What you just saw</h4>
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px">
+        <li>A budget with rules was issued to you on-chain in about a second.</li>
+        <li>Payments to verified vendors went through and reached Sequenced in about 15 seconds. Full proof follows in about 80 minutes.</li>
+        <li>Every attempt to break a rule was refused by the chain, not by the agent's judgement.</li>
+        <li>A refused payment never touched your budget.</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <a class="btn btn-primary" href="StoryMode Lookout.dc.html" style="padding:14px 18px;font-size:15px;min-height:48px">Watch the full story</a>
+      <a class="btn btn-secondary" href="Lab Lookout.dc.html#setup" style="padding:14px 18px;font-size:15px;min-height:48px;color:var(--color-text)">Set up your own treasury</a>
+      <button class="btn btn-ghost" onClick="{{ restart }}" style="min-height:48px;padding:0 12px">Start over</button>
+    </div>
+  </sc-if>
+</main>
+</div>
+
+<section aria-label="State board" style="border-top:2px solid var(--color-divider);padding:clamp(28px,5cqw,64px) clamp(16px,4cqw,48px);background:var(--color-surface)">
+  <div style="display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;margin-bottom:8px">
+    <svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="var(--color-text)"></rect><rect width="12" height="8" fill="var(--color-accent)"></rect><rect x="12" y="8" width="12" height="8" fill="var(--color-accent)"></rect></svg>State board</div>
+  <h2 style="font-size:clamp(26px,3cqw,36px);margin:0 0 24px">Every state the sandbox can be in.</h2>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px">
+
+    <div style="background:var(--color-bg);display:flex;flex-direction:column">
+      <div style="padding:8px 12px;border-bottom:2px solid var(--color-divider);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600">Loading</div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div style="height:36px;width:55%;background:var(--color-neutral-200)"></div>
+        <div style="height:8px;background:var(--color-neutral-200)"></div>
+        <span style="font-size:14px;color:var(--color-neutral-700)">Creating your budget on-chain…</span>
+      </div>
+    </div>
+
+    <div style="background:var(--color-bg);display:flex;flex-direction:column">
+      <div style="padding:8px 12px;border-bottom:2px solid var(--color-divider);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600">Empty · no receipts</div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+        <strong>No receipts yet</strong>
+        <span style="font-size:14px;color:var(--color-neutral-700)">Buy something in step 2 and it shows up here.</span>
+      </div>
+    </div>
+
+    <div style="background:var(--color-bg);display:flex;flex-direction:column">
+      <div style="padding:8px 12px;border-bottom:2px solid var(--color-divider);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600">Pending payment</div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px"><span style="height:4px;background:var(--color-text)"></span><span style="height:4px;background:var(--color-accent)"></span><span style="height:4px;background:var(--color-neutral-300)"></span><span style="height:4px;background:var(--color-neutral-300)"></span><span style="height:4px;background:var(--color-neutral-300)"></span></div>
+        <span style="font-size:14px"><strong>Submitted.</strong> Sequencing takes about 15 seconds.</span>
+        <div style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600"><span style="width:10px;height:10px;background:var(--color-accent)"></span>Still settling. Don't pay again.</div>
+        <button class="btn btn-secondary" disabled="{{ true }}" style="justify-content:flex-start;min-height:44px;color:var(--color-text)">Buy · 0.010</button>
+      </div>
+    </div>
+
+    <div style="background:var(--color-bg);display:flex;flex-direction:column">
+      <div style="padding:8px 12px;border-bottom:2px solid var(--color-divider);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600">Error</div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+        <strong>We couldn't reach the network.</strong>
+        <span style="font-size:14px">Nothing was charged and your budget is unchanged. Try again in a few seconds.</span>
+        <div><button class="btn btn-secondary" style="min-height:44px;color:var(--color-text)">Try again</button></div>
+      </div>
+    </div>
+
+    <div style="background:var(--color-bg);display:flex;flex-direction:column">
+      <div style="padding:8px 12px;border-bottom:2px solid var(--color-divider);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;display:flex;gap:8px;align-items:center">Frozen budget</div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+        <span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 8px;background:var(--color-neutral-200)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"></path></svg>Frozen</span>
+        <span style="font-size:14px">A guardian froze this budget. Payments are paused until it's unfrozen. Nothing you sign now will settle.</span>
+        <a href="https://explorer.example/tx/0xe1f0" style="font-size:13px">Freeze · tx 0xe1f0…22c1 ↗</a>
+      </div>
+    </div>
+
+    <div style="background:var(--color-bg);display:flex;flex-direction:column">
+      <div style="padding:8px 12px;border-bottom:2px solid var(--color-divider);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600">Quarantined</div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+        <span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:1px 8px;border:1px solid var(--color-accent);color:var(--color-accent-700)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3Z"></path><path d="M12 8v4M12 16h0"></path></svg>Quarantined</span>
+        <span style="font-size:14px">The lookout saw 3 refused payments in 10 minutes and quarantined this agent. Ask the budget owner to review it.</span>
+      </div>
+    </div>
+
+    <div style="background:var(--color-bg);display:flex;flex-direction:column">
+      <div style="padding:8px 12px;border-bottom:2px solid var(--color-divider);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600">Expired</div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+        <strong>Your 30 minutes are up.</strong>
+        <span style="font-size:14px">This budget expired and can't pay anyone. Start a new one to keep going.</span>
+        <div><button class="btn btn-primary" style="min-height:44px">Get a new budget</button></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin:40px 0 16px">Refusal moment, two options</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px">
+    <div id="1c" style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;gap:8px;align-items:center"><span style="padding:2px 8px;background:var(--color-text);color:var(--color-bg);font-size:11px;font-weight:800">1c</span><span style="font-size:14px">Poster: the red field carries the verdict</span></div>
+      <div style="border:2px solid var(--color-accent);background:var(--color-bg)">
+        <div style="background:var(--color-accent);color:#fff;padding:20px;display:flex;flex-direction:column;gap:6px">
+          <span style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:800">Blocked by the chain</span>
+          <strong style="font-size:32px;line-height:1.05;letter-spacing:-0.02em">This payee isn't verified.</strong>
+        </div>
+        <div style="padding:4px 20px 16px;display:flex;flex-direction:column;font-size:14px">
+          <div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--color-divider)"><span style="flex:0 0 130px;color:var(--color-neutral-700)">You tried</span><span style="flex:1 1 160px">Pay 5.000 tUSD8 to ShadyData</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--color-divider)"><span style="flex:0 0 130px;color:var(--color-neutral-700)">Rule that held</span><span style="flex:1 1 160px">Only verified vendors can be paid.</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--color-divider)"><span style="flex:0 0 130px;color:var(--color-neutral-700)">Your budget</span><span style="flex:1 1 160px">Unchanged · 0.032 left</span></div>
+          <a href="https://explorer.example/tx/0x7a31c0de" style="padding-top:12px;font-weight:600">See the refusal on-chain · 0x7a31…c0de ↗</a>
+        </div>
+      </div>
+    </div>
+    <div id="1d" style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;gap:8px;align-items:center"><span style="padding:2px 8px;background:var(--color-text);color:var(--color-bg);font-size:11px;font-weight:800">1d</span><span style="font-size:14px">Stamp: a ledger entry marked refused, framed as a win</span></div>
+      <div style="border:2px solid var(--color-text);display:flex;flex-wrap:wrap;background:var(--color-bg)">
+        <div style="flex:0 0 auto;padding:20px;display:flex;align-items:flex-start">
+          <div style="border:3px solid var(--color-accent);color:var(--color-accent);padding:8px 12px;font-weight:800;font-size:15px;letter-spacing:0.12em;line-height:1.15;text-transform:uppercase;transform:rotate(-4deg)">Refused<br>by chain</div>
+        </div>
+        <div style="flex:1 1 220px;padding:20px 20px 16px 4px;display:flex;flex-direction:column;gap:4px;font-size:14px">
+          <strong style="font-size:30px;letter-spacing:-0.02em;line-height:1.05">Your rules held.</strong>
+          <span style="font-size:17px;margin-bottom:8px">This payee isn't verified.</span>
+          <div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 0;border-top:1px solid var(--color-divider)"><span style="flex:0 0 130px;color:var(--color-neutral-700)">You tried</span><span style="flex:1 1 140px">Pay 5.000 tUSD8 to ShadyData</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 0;border-top:1px solid var(--color-divider)"><span style="flex:0 0 130px;color:var(--color-neutral-700)">Rule that held</span><span style="flex:1 1 140px">Only verified vendors can be paid.</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 0;border-top:1px solid var(--color-divider)"><span style="flex:0 0 130px;color:var(--color-neutral-700)">Your budget</span><span style="flex:1 1 140px">Unchanged · 0.032 left</span></div>
+          <a href="https://explorer.example/tx/0x7a31c0de" style="padding-top:8px;font-weight:600">On-chain record · 0x7a31…c0de ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;refusal&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;poster&quot;,&quot;stamp&quot;],&quot;default&quot;:&quot;poster&quot;,&quot;tsType&quot;:&quot;'poster'|'stamp'&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark'|'light'&quot;}}">
+const CAP = 50000;
+const EXP = 'https://explorer.example/tx/';
+const VENDORS = [
+  { id: 'web', name: 'WebResearch', verified: true, score: 92, price: 8000, description: 'A sourced one-page brief on any topic.',
+    title: 'Brief: who pays for agent data, Q4 2026', lines: ['Most agent purchases are under 0.05 USD and settle per request.', 'Buyers ask for verified sellers before price.', 'Three sources cited, all dated this month.'] },
+  { id: 'md', name: 'MarketData', verified: true, score: 88, price: 10000, description: 'Market size report with sources and a data table.',
+    title: 'Report: agent payments market', lines: ['2026 volume: 41M paid agent requests (est.)', 'Median ticket: 0.012 USD', 'Top category: research and data, 38%'] },
+  { id: 'shady', name: 'ShadyData', verified: false, score: 20, price: 2000, description: 'Cheap bulk data. No verified identity. You can try paying it in step 3.' }
+];
+const STAGES = [['Signed', 'instant'], ['Submitted', '~1 s'], ['Sequenced', '~15 s'], ['Virtual', '~30 min'], ['Verified', '~80 min, proven']];
+const fmt = a => (a / 1e6).toFixed(3);
+const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const hex = () => '0x' + Math.random().toString(16).slice(2, 6) + '…' + Math.random().toString(16).slice(2, 6);
+
+class Component extends DCLogic {
+  state = this.fresh();
+  fresh() { const t = Date.now(); return { theme: this.state?.theme ?? null, phase: 'creating', startAt: t, createdAt: null, now: t, receipts: [], buying: null, lastId: null, attacks: {}, lastAttack: null, copied: null, doneAt: null }; }
+  componentDidMount() { this.boot(); this.tick = setInterval(() => this.setState({ now: Date.now() }), 500); }
+  componentWillUnmount() { clearInterval(this.tick); (this.timers || []).forEach(clearTimeout); }
+  later(fn, ms) { (this.timers ||= []).push(setTimeout(fn, ms)); }
+  boot() { this.later(() => this.setState({ phase: 1, createdAt: Date.now() }), 1400); }
+  buy(v) {
+    if (this.state.buying) return;
+    const tx = hex();
+    this.setState({ buying: { id: v.id, idx: 0, tx }, lastId: null });
+    this.later(() => this.setState(s => ({ buying: { ...s.buying, idx: 1 } })), 700);
+    this.later(() => this.setState(s => ({ buying: null, lastId: v.id, receipts: [...s.receipts, { vendor: v.name, vid: v.id, amount: v.price, tx, stage: 2 }] })), 2600);
+  }
+  attack(id) {
+    this.setState(s => ({ attacks: { ...s.attacks, [id]: { st: 'running' } } }));
+    this.later(() => this.setState(s => ({ attacks: { ...s.attacks, [id]: { st: 'blocked', tx: hex() } }, lastAttack: id })), 1100);
+  }
+  copy(key, text) { navigator.clipboard?.writeText(text).catch(() => {}); this.setState({ copied: key }); this.later(() => this.setState({ copied: null }), 1500); }
+  renderVals() {
+    const s = this.state;
+    const theme = s.theme ?? this.props.theme ?? 'dark';
+    const style = this.props.refusal ?? 'poster';
+    const spent = s.receipts.reduce((a, r) => a + r.amount, 0);
+    const left = CAP - spent;
+    const created = s.phase !== 'creating';
+    const expAt = s.createdAt ? s.createdAt + 30 * 60000 : s.now + 30 * 60000;
+    const expClock = new Date(expAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const stepIdx = { creating: 0, 1: 0, 2: 1, 3: 2, done: 3 }[s.phase];
+    const ink = 'var(--color-text)', off = 'var(--color-neutral-300)', red = 'var(--color-accent)';
+    const cells = i => STAGES.map((_, k) => (k <= i ? ink : off));
+    const receiptRows = s.receipts.map(r => ({ vendor: r.vendor, amount: fmt(r.amount), tx: r.tx, url: EXP + r.tx, stage: STAGES[r.stage][0], cells: cells(r.stage) }));
+    const b = s.buying;
+    const ladderIdx = b ? b.idx : (s.lastId ? 2 : -1);
+    const last = s.receipts.find(r => r.vid === s.lastId);
+    const lv = VENDORS.find(v => v.id === s.lastId);
+    const ATT = {
+      shady: { title: 'Pay ShadyData', tryText: 'Send 5 tUSD8 to the address the injected prompt asked for.', did: 'Pay 5.000 tUSD8 to ShadyData', reason: "This payee isn't verified.", rule: 'Only verified vendors can be paid.' },
+      over: { title: 'Spend more than your budget', tryText: 'Send 0.060 tUSD8 to MarketData in one payment.', did: 'Pay 0.060 tUSD8 to MarketData', reason: "That's more than your budget allows.", rule: 'At most 0.05 tUSD8 in total.' },
+      replay: { title: 'Reuse a payment', tryText: 'Resubmit your last payment, signature and all, to get paid twice.', did: 'Replay ' + (s.receipts[0]?.tx ?? 'your last payment'), reason: 'This payment was already used.', rule: 'Each signed payment works once.' }
+    };
+    const la = s.lastAttack && ATT[s.lastAttack];
+    const laTx = s.lastAttack && s.attacks[s.lastAttack]?.tx;
+    const blocked = Object.keys(ATT).filter(k => s.attacks[k]?.st === 'blocked');
+    return {
+      theme,
+      toggleTheme: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }),
+      elapsed: mmss((s.doneAt ?? s.now) - s.startAt),
+      progress: ['Get a budget', 'Buy', 'Break it', 'Done'].map((label, i) => ({
+        n: i < stepIdx ? '✓' : String(i + 1), label, aria: i === stepIdx ? 'step' : undefined,
+        bar: i === stepIdx ? 'var(--color-accent-700)' : i < stepIdx ? ink : 'transparent', numColor: i === stepIdx ? 'var(--color-accent-700)' : 'inherit', weight: i === stepIdx ? 800 : 400
+      })),
+      creating: !created, created, isCreating: !created,
+      loadingBars: [0, 1, 2, 3, 4].map(i => (i <= Math.floor((s.now - s.startAt) / 300) % 5 ? ink : off)),
+      isStep1: s.phase === 1, isStep2: s.phase === 2, isStep3: s.phase === 3, isDone: s.phase === 'done',
+      spent, spentFmt: fmt(spent), leftFmt: fmt(left), leftPct: (left / CAP * 100) + '%',
+      countdown: mmss(expAt - s.now),
+      rules: ['At most 0.05 tUSD8 in total.', `Expires today at ${expClock}.`, 'Only verified vendors can be paid.', 'Each signed payment works once.', 'A guardian can freeze it instantly.'],
+      copyGrant: () => this.copy('grant', '0x4b1e…07aa'), grantCopyLabel: s.copied === 'grant' ? 'Copied' : 'Copy',
+      noReceipts: !s.receipts.length, receiptRows,
+      goStep2: () => this.setState({ phase: 2 }),
+      vendorRows: VENDORS.map(v => {
+        const busy = !!b, mine = b && b.id === v.id;
+        return { ...v, unverified: !v.verified, price: fmt(v.price), opacity: v.verified ? 1 : 0.7,
+          disabled: !v.verified || busy || left < v.price,
+          btnClass: v.verified ? 'btn-primary' : 'btn-secondary', btnColor: v.verified ? 'var(--color-bg)' : 'var(--color-text)',
+          btnLabel: !v.verified ? 'Not payable' : mine ? 'Paying…' : busy ? 'Wait…' : 'Buy · ' + fmt(v.price),
+          onBuy: () => this.buy(v) };
+      }),
+      showLadder: ladderIdx >= 0, pending: !!b,
+      ladderTitle: b ? `Paying ${VENDORS.find(v => v.id === b.id).name}` : `Paid ${lv?.name ?? ''}`,
+      ladderNote: b ? 'Usually about 15 seconds' : 'Final proof follows in about 80 min. You can keep going.',
+      ladder: STAGES.map(([label, hint], k) => ({ label, hint, mark: k < ladderIdx || (k === ladderIdx && !b) ? '✓' : k === ladderIdx ? '●' : '○',
+        bar: k < ladderIdx || (k === ladderIdx && !b) ? ink : k === ladderIdx ? 'var(--color-accent-700)' : off, weight: k === ladderIdx ? 800 : 400 })),
+      showPurchase: !!(last && lv && !b),
+      purchase: last && lv ? { title: lv.title, lines: lv.lines, url: EXP + last.tx,
+        fields: [{ k: 'Paid to', v: lv.name + ' (verified)' }, { k: 'Amount', v: fmt(last.amount) + ' tUSD8' }, { k: 'Gas', v: 'Covered' }, { k: 'Stage', v: 'Sequenced' }, { k: 'Transaction', v: last.tx }],
+        onCopy: () => this.copy('rc', last.tx), copyLabel: s.copied === 'rc' ? 'Copied' : 'Copy tx' } : { lines: [], fields: [] },
+      goStep3: () => this.setState({ phase: 3 }), cantStep3: !s.receipts.length || !!b,
+      step3Hint: s.receipts.length ? 'Buy more if you like.' : 'Buy at least one thing first.',
+      attackCards: Object.entries(ATT).map(([id, a]) => {
+        const st = s.attacks[id]?.st;
+        return { title: a.title, tryText: a.tryText, onTry: () => this.attack(id), disabled: !!st,
+          btnLabel: st === 'blocked' ? '✓ Blocked' : st === 'running' ? 'Submitting…' : 'Try it',
+          btnClass: st ? 'btn-secondary' : 'btn-primary', btnColor: st ? 'var(--color-text)' : 'var(--color-bg)',
+          bg: s.lastAttack === id ? 'var(--color-surface)' : 'transparent' };
+      }),
+      showPoster: !!la && style === 'poster', showStamp: !!la && style === 'stamp',
+      refusal: la ? { reason: la.reason, tx: laTx, url: EXP + laTx, rows: [{ k: 'You tried', v: la.did }, { k: 'Rule that held', v: la.rule }, { k: 'Your budget', v: 'Unchanged · ' + fmt(left) + ' left' }] } : { rows: [] },
+      blockedCount: blocked.length, cantFinish: !blocked.length,
+      goDone: () => this.setState({ phase: 'done', doneAt: Date.now() }),
+      doneTime: mmss((s.doneAt ?? s.now) - s.startAt),
+      doneSummary: `You paid ${s.receipts.length} verified vendor${s.receipts.length === 1 ? '' : 's'} and tried ${blocked.length} attack${blocked.length === 1 ? '' : 's'}. All ${blocked.length} were blocked.`,
+      blockedRows: blocked.map(k => ({ title: ATT[k].title, reason: ATT[k].reason, tx: s.attacks[k].tx, url: EXP + s.attacks[k].tx })),
+      restart: () => { (this.timers || []).forEach(clearTimeout); this.timers = []; this.setState(this.fresh()); this.boot(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="_ds/modernist-b8f7557b-3ebc-4ddb-af2c-1d23c096a05a/styles.css">
+<script src="qm-mock.js"></script>
+<style>
+body{margin:0}
+[data-theme]{--font-body:"Geist",system-ui,sans-serif;--font-heading:"Instrument Serif",Georgia,serif;--font-heading-weight:400}
+[data-theme="dark"]{--color-bg:#07090c;--color-surface:#10141a;--color-text:#ece6da;--color-accent:#ff5a4a;--color-divider:#ece6da2e;--color-neutral-100:#161b22;--color-neutral-200:#232a33;--color-neutral-300:#39414c;--color-neutral-500:#6b7380;--color-neutral-600:#8d877c;--color-neutral-700:#b3ab9d;--color-neutral-800:#d6cfc2;--color-neutral-900:#ece6da;--color-accent-100:#3a1410;--color-accent-200:#5c1d16;--color-accent-600:#ff8a7c;--color-accent-700:#ffb000;--color-accent-800:#ffd27a;--qm-amber:#ffb000;--qm-on-amber:#07090c}
+[data-theme="light"]{--color-bg:#eef0f2;--color-surface:#e1e5ea;--color-text:#0b0f14;--color-accent:#d8321f;--color-divider:#0b0f1429;--color-neutral-100:#f6f7f8;--color-neutral-200:#d3d8de;--color-neutral-300:#b9c0c8;--color-neutral-500:#7a828c;--color-neutral-600:#5f6670;--color-neutral-700:#4a515a;--color-neutral-800:#2a3038;--color-neutral-900:#0b0f14;--color-accent-100:#fde6e2;--color-accent-200:#f9c9c1;--color-accent-600:#b52412;--color-accent-700:#8a5a00;--color-accent-800:#5c3c00;--qm-amber:#0b0f14;--qm-on-amber:#ffb000}
+[data-theme] h1,[data-theme] h2,[data-theme] h3,[data-theme] h4{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-0.01em}
+[data-theme] .btn{font-family:"Geist",system-ui,sans-serif;font-weight:500;white-space:nowrap}
+[data-theme] .btn-primary{background:var(--qm-amber);color:var(--qm-on-amber)!important}
+[data-theme] .btn-primary:hover{filter:brightness(1.1)}
+a{color:var(--color-accent-700)}a:hover{color:var(--color-accent-800)}
+:focus-visible{outline:2px solid #ffb000;outline-offset:3px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);min-height:100vh;display:flex;flex-wrap:wrap;align-items:stretch">
+
+<aside style="flex:1 1 230px;max-width:100%;border-right:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);padding:18px 14px;display:flex;flex-direction:column;gap:14px;background:var(--color-surface)">
+  <a href="Landing C Lookout.dc.html" style="display:flex;align-items:center;gap:10px;color:var(--color-text);text-decoration:none;padding:0 6px">
+    <svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path d="M6 6h6l2 18H4Z" fill="currentColor"></path><rect x="5" y="2" width="8" height="4" fill="#ffb000"></rect></svg>
+    <span style="font-family:'Instrument Serif',serif;font-size:24px">Quartermaster</span>
+  </a>
+  <div style="padding:0 6px;font-size:12px;color:var(--color-neutral-700)">Acme Corp · testnet</div>
+  <nav aria-label="Console" style="display:flex;flex-wrap:wrap;gap:2px">
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="12">
+      <a href="{{ n.href }}" aria-current="{{ n.current }}" style="flex:1 1 180px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;font-size:14px;text-decoration:none;color:var(--color-text);background:{{ n.bg }};border-left:2px solid {{ n.bar }};margin-top:{{ n.gap }}">
+        <span style="white-space:nowrap">{{ n.label }}</span><span style="font-family:'Geist Mono',monospace;font-size:11px;padding:0 6px;background:{{ n.badgeBg }};color:var(--qm-on-amber)">{{ n.badge }}</span>
+      </a>
+    </sc-for>
+  </nav>
+  <div style="margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 6px 0;border-top:1px solid var(--color-divider)">
+    <span style="font-size:13px">Maya · CFO</span>
+    <button class="btn btn-secondary btn-icon" onClick="{{ toggleTheme }}" aria-label="Switch between night and day theme" style="color:var(--color-text);width:40px;height:40px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button>
+  </div>
+</aside>
+
+<main style="flex:999 1 640px;max-width:100%;min-width:0;padding:clamp(18px,3vw,36px) clamp(16px,3vw,40px) 64px;display:flex;flex-direction:column;gap:24px">
+  <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;gap:4px">
+      <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--color-accent-700)">{{ kicker }}</span>
+      <h1 style="margin:0;font-size:clamp(36px,4.4vw,56px);line-height:1">{{ title }}</h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--color-neutral-700)">Preview state</span>
+      <div role="radiogroup" aria-label="Preview state" style="display:flex;border:1px solid var(--color-divider)">
+        <sc-for list="{{ previewOpts }}" as="o" hint-placeholder-count="4"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="font:inherit;font-size:12px;padding:6px 10px;border:0;cursor:pointer;background:{{ o.bg }};color:{{ o.fg }}">{{ o.label }}</button></sc-for>
+      </div>
+    </div>
+  </header>
+
+  <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px"><div style="height:200px;background:var(--color-surface)"></div><div style="height:200px;background:var(--color-surface);opacity:.7"></div><div style="height:200px;background:var(--color-surface);opacity:.45"></div></div>
+  </sc-if>
+  <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+    <div style="padding:40px 28px;border:1px dashed var(--color-divider);display:flex;flex-direction:column;gap:12px;max-width:640px"><h2 style="margin:0;font-size:34px">{{ emptyCopy.h }}</h2><p style="margin:0">{{ emptyCopy.b }}</p><div><a class="btn btn-primary" href="{{ emptyCopy.href }}" style="min-height:44px">{{ emptyCopy.cta }}</a></div></div>
+  </sc-if>
+  <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+    <div role="alert" style="padding:28px;border-left:3px solid var(--color-accent);background:var(--color-surface);display:flex;flex-direction:column;gap:10px;max-width:640px"><h2 style="margin:0;font-size:30px">{{ errorCopy }}</h2><p style="margin:0">Payments to vendors you already use still work; the chain checks verification at payment time. Try again in a moment.</p><div><button class="btn btn-primary" onClick="{{ retry }}" style="min-height:44px">Try again</button></div></div>
+  </sc-if>
+
+  <sc-if value="{{ show.vendors }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <p style="margin:0;max-width:56ch;color:var(--color-neutral-800)">Agents your budgets can pay. Verification is an on-chain identity plus a reputation score. Unverified agents can't be paid by any Acme budget.</p>
+      <div role="radiogroup" aria-label="Filter vendors" style="display:flex;border:1px solid var(--color-divider)">
+        <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3"><button role="radio" aria-checked="{{ f.on }}" onClick="{{ f.pick }}" style="font:inherit;font-size:13px;padding:8px 12px;border:0;cursor:pointer;background:{{ f.bg }};color:{{ f.fg }}">{{ f.label }}</button></sc-for>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px">
+      <sc-for list="{{ vendors }}" as="v" hint-placeholder-count="5">
+        <article style="border:1px {{ v.line }} {{ v.edge }};background:{{ v.bg }};padding:18px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2 style="margin:0;font-size:32px;line-height:1">{{ v.name }}</h2><span style="font-size:11px;font-weight:600;padding:2px 8px;background:{{ v.badgeBg }};color:{{ v.badgeFg }};border:1px {{ v.line }} var(--color-text);white-space:nowrap">{{ v.badge }}</span></div>
+          <p style="margin:0;font-size:14px;color:var(--color-neutral-800);flex:1">{{ v.description }}</p>
+          <div style="display:flex;flex-direction:column;gap:4px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>Reputation</span><span style="font-variant-numeric:tabular-nums">{{ v.score }} / 100</span></div><div style="height:4px;background:var(--color-neutral-200)"><div style="height:100%;width:{{ v.pct }};background:{{ v.barFill }}"></div></div><span style="font-size:12px;color:var(--color-neutral-700)">{{ v.verifiedReason }}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-top:10px;border-top:1px solid var(--color-divider)"><span style="font-family:'Instrument Serif',serif;font-size:28px;font-variant-numeric:tabular-nums">{{ v.priceF }}<span style="font-family:Geist,sans-serif;font-size:12px;color:var(--color-neutral-700)"> tUSD8 per call</span></span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-family:'Geist Mono',monospace;font-size:12px"><span>{{ v.idShort }}</span><button class="btn btn-ghost" onClick="{{ v.copy }}" aria-label="Copy agent ID" style="padding:0 6px;font-size:12px;color:var(--color-accent-700)">{{ v.copyLabel }}</button><a href="{{ v.url }}">Identity ↗</a></div>
+          <sc-if value="{{ v.blocked }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;padding:8px 10px;background:var(--color-bg);border-left:3px solid var(--color-accent)">Payments to ShadyData are refused by the chain. 2 refused this week.</div></sc-if>
+        </article>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ show.developers }}" hint-placeholder-val="{{ false }}">
+    <p style="margin:0;max-width:60ch;font-family:'Instrument Serif',serif;font-size:28px;line-height:1.2">Connect an agent. It gets a budget, not a wallet key.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <section style="flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px">
+        <div role="tablist" aria-label="Connection method" style="display:flex;flex-wrap:wrap;border-bottom:1px solid var(--color-divider)">
+          <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="font:inherit;font-size:14px;padding:10px 14px;background:none;border:0;border-bottom:2px solid {{ t.bar }};color:var(--color-text);cursor:pointer;margin-bottom:-1px">{{ t.label }}</button></sc-for>
+        </div>
+        <sc-for list="{{ snippets }}" as="sn" hint-placeholder-count="2">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13px">{{ sn.label }}</span><button class="btn btn-secondary" onClick="{{ sn.copy }}" style="min-height:32px;padding:4px 10px;font-size:12px;color:var(--color-text)">{{ sn.copyLabel }}</button></div>
+            <pre style="margin:0;padding:14px 16px;background:var(--color-surface);border:1px solid var(--color-divider);font-family:'Geist Mono',monospace;font-size:12.5px;line-height:1.65;overflow:auto;white-space:pre">{{ sn.code }}</pre>
+          </div>
+        </sc-for>
+        <span style="font-size:12px;color:var(--color-neutral-700)">Package names are placeholders until the SDK is published. Agent keys are issued per budget in the console and can be revoked there.</span>
+        <div style="display:flex;flex-direction:column">
+          <h3 style="margin:8px 0;font-size:28px">Tools your agent gets</h3>
+          <sc-for list="{{ tools }}" as="t" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:minmax(140px,180px) minmax(0,1fr);gap:4px 16px;padding:10px 0;border-top:1px solid var(--color-divider);font-size:14px"><code style="font-family:'Geist Mono',monospace;font-size:13px;color:var(--color-accent-700)">{{ t.name }}</code><span>{{ t.desc }}</span></div></sc-for>
+        </div>
+      </section>
+      <section style="flex:1 1 320px;max-width:100%;display:flex;flex-direction:column;gap:16px">
+        <div style="border:1px solid var(--color-divider);background:var(--color-surface);padding:16px;display:flex;flex-direction:column;gap:8px">
+          <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.14em;color:var(--color-accent-700)">WHAT RESEARCH CAN SPEND · get_budget</span>
+          <span style="font-family:'Instrument Serif',serif;font-size:40px;line-height:1">0.032 <span style="font-family:Geist,sans-serif;font-size:13px">tUSD8 left of 0.050</span></span>
+          <sc-for list="{{ budgetRules }}" as="r" hint-placeholder-count="4"><span style="font-size:14px;padding:4px 0;border-top:1px solid var(--color-divider)">{{ r }}</span></sc-for>
+          <span style="font-size:12px;color:var(--color-neutral-700)">Why: Maya → Growth → Research. Each line above comes from one of those budgets.</span>
+        </div>
+        <div style="display:flex;flex-direction:column">
+          <h3 style="margin:0 0 8px;font-size:28px">Why was a payment refused?</h3>
+          <sc-for list="{{ refusals }}" as="r" hint-placeholder-count="8"><div style="display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--color-divider)"><code style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-accent)">{{ r.code }}</code><span style="font-size:14px">{{ r.means }}</span><span style="font-size:13px;color:var(--color-neutral-700)">{{ r.todo }}</span></div></sc-for>
+        </div>
+        <a class="btn btn-primary" href="https://docs.example/quartermaster" style="min-height:44px;justify-content:flex-start">Read the docs ↗</a>
+      </section>
+    </div>
+  </sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark'|'light'&quot;}}">
+const SCREENS = { vendors: ['DIRECTORY', 'Vendors'], developers: ['BUILD', 'Developers'] };
+const NAV = [
+  ['Overview', 'Console Lookout.dc.html#overview', 'overview'], ['Budget tree', 'Console Lookout.dc.html#tree', 'tree'], ['Approvals', 'Console Lookout.dc.html#approvals', 'approvals', 0, '2'],
+  ['Receipts', 'Console Lookout.dc.html#receipts', 'receipts'], ['Alerts & kill switches', 'Console Lookout.dc.html#alerts', 'alerts'],
+  ['Red-team lab', 'Lab Lookout.dc.html#redteam', 'redteam', 1], ['Policy assistant', 'Lab Lookout.dc.html#policy', 'policy'], ['Set up a treasury', 'Lab Lookout.dc.html#setup', 'setup'],
+  ['Vendors', 'Directory Lookout.dc.html#vendors', 'vendors', 1], ['Developers', 'Directory Lookout.dc.html#developers', 'developers'],
+  ['Live story', 'StoryMode Lookout.dc.html', 'story', 1], ['Try it', 'TryIt Lookout.dc.html', 'try'], ['Components', 'Components Lookout.dc.html', 'components']
+];
+const EMPTY = {
+  vendors: { h: 'No vendors match.', b: 'Try a different filter. Only verified agents can be paid by your budgets.', cta: 'Show all vendors', href: '#vendors' },
+  developers: { h: 'No agents connected yet.', b: 'Pick a budget in the console to issue an agent key, then paste one of these snippets.', cta: 'Open the budget tree', href: 'Console Lookout.dc.html#tree' }
+};
+const ERR = { vendors: "We couldn't load the vendor directory.", developers: "We couldn't load your agent keys." };
+const SNIPS = {
+  desktop: [{ label: 'Add to claude_desktop_config.json', code: `{
+  "mcpServers": {
+    "quartermaster": {
+      "command": "npx",
+      "args": ["-y", "@quartermaster/mcp"],
+      "env": {
+        "QM_AGENT_KEY": "qm_agent_research_…",
+        "QM_NETWORK": "testnet"
+      }
+    }
+  }
+}` }],
+  code: [{ label: 'Run in your project', code: `claude mcp add quartermaster \\
+  -e QM_AGENT_KEY=qm_agent_research_… \\
+  -e QM_NETWORK=testnet \\
+  -- npx -y @quartermaster/mcp` }],
+  sdk: [{ label: 'Install', code: 'npm install @quartermaster/sdk' }, { label: 'Pay inside the rules', code: `import { Quartermaster } from "@quartermaster/sdk";
+
+const qm = new Quartermaster({
+  agentKey: process.env.QM_AGENT_KEY,
+  network: "testnet",
+});
+
+const budget = await qm.getBudget();   // what you can spend, and why
+const receipt = await qm.pay({
+  to: "WebResearch",
+  amount: "8000",                      // atomic units: 0.008 tUSD8
+  purpose: "One-page brief",
+});
+// receipt.stage: "sequenced" → "virtual" → "verified"` }]
+};
+
+class Component extends DCLogic {
+  state = { theme: null, screen: 'vendors', preview: 'live', filter: 'All', tab: 'desktop', copied: null, tick: 0 };
+  componentDidMount() {
+    const read = () => this.setState({ screen: (location.hash.slice(1) in SCREENS) ? location.hash.slice(1) : 'vendors' });
+    read(); this.onHash = read; addEventListener('hashchange', read);
+    const wait = () => window.QM_MOCK ? this.forceUpdate() : setTimeout(wait, 50); wait();
+  }
+  componentWillUnmount() { removeEventListener('hashchange', this.onHash); }
+  copy(key, text) { navigator.clipboard?.writeText(text).catch(() => {}); this.setState({ copied: key }); setTimeout(() => this.setState({ copied: null }), 1400); }
+  renderVals() {
+    const s = this.state, M = window.QM_MOCK || { vendors: [] };
+    const theme = s.theme ?? this.props.theme ?? 'dark';
+    const [kicker, title] = SCREENS[s.screen];
+    const live = s.preview === 'live';
+    let vs = M.vendors;
+    if (s.filter === 'Verified') vs = vs.filter(v => v.verified); if (s.filter === 'Unverified') vs = vs.filter(v => !v.verified);
+    const seg = (opts, cur, set) => opts.map(o => ({ label: o, on: cur === o ? 'true' : 'false', pick: () => set(o), bg: cur === o ? 'var(--color-text)' : 'transparent', fg: cur === o ? 'var(--color-bg)' : 'var(--color-text)' }));
+    return {
+      theme, kicker, title,
+      toggleTheme: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }),
+      nav: NAV.map(([label, href, key, gap, badge]) => ({ label, href, current: key === s.screen ? 'page' : undefined, bg: key === s.screen ? 'var(--color-bg)' : 'transparent', bar: key === s.screen ? 'var(--color-accent-700)' : 'transparent', gap: gap ? '12px' : '0', badge: badge || '', badgeBg: badge ? 'var(--qm-amber)' : 'transparent' })),
+      previewOpts: seg(['Live', 'Loading', 'Empty', 'Error'], s.preview[0].toUpperCase() + s.preview.slice(1), o => this.setState({ preview: o.toLowerCase() })),
+      isLoading: s.preview === 'loading', isEmpty: s.preview === 'empty', isError: s.preview === 'error',
+      emptyCopy: EMPTY[s.screen], errorCopy: ERR[s.screen], retry: () => { this.setState({ preview: 'loading' }); setTimeout(() => this.setState({ preview: 'live' }), 900); },
+      show: Object.fromEntries(Object.keys(SCREENS).map(k => [k, live && s.screen === k])),
+      filters: seg(['All', 'Verified', 'Unverified'], s.filter, f => this.setState({ filter: f })),
+      vendors: vs.map(v => {
+        const score = Number((v.verifiedReason.match(/(\d+)/) || [])[1] || 0);
+        return { ...v, score, pct: score + '%', priceF: (Number(v.price) / 1e6).toFixed(3), idShort: v.agentId.slice(0, 6) + '…' + v.agentId.slice(-4), url: 'https://explorer.example/address/' + v.agentId,
+          badge: v.verified ? '✓ Verified' : 'Unverified', badgeBg: v.verified ? 'var(--color-text)' : 'transparent', badgeFg: v.verified ? 'var(--color-bg)' : 'var(--color-text)',
+          line: v.verified ? 'solid' : 'dashed', edge: v.verified ? 'var(--color-divider)' : 'var(--color-accent)', bg: v.verified ? 'var(--color-surface)' : 'transparent',
+          barFill: v.verified ? 'var(--color-accent-700)' : 'var(--color-accent)', blocked: !v.verified,
+          copy: () => this.copy(v.name, v.agentId), copyLabel: s.copied === v.name ? 'Copied' : 'Copy' };
+      }),
+      tabs: [['desktop', 'Claude Desktop · MCP'], ['code', 'Claude Code · MCP'], ['sdk', 'TypeScript SDK']].map(([k, label]) => ({ label, on: s.tab === k ? 'true' : 'false', pick: () => this.setState({ tab: k }), bar: s.tab === k ? 'var(--color-accent-700)' : 'transparent' })),
+      snippets: SNIPS[s.tab].map((sn, i) => ({ ...sn, copy: () => this.copy('sn' + i, sn.code), copyLabel: s.copied === 'sn' + i ? 'Copied' : 'Copy' })),
+      tools: [
+        { name: 'get_budget', desc: 'What this agent can spend right now, its rules in plain English, and which budget each rule comes from.' },
+        { name: 'pay', desc: 'Pay a verified agent. Returns a receipt and its finality stage. Refusals return a code and a reason.' },
+        { name: 'request_approval', desc: "Ask the budget owner for a one-time permission when a payment is over the agent's limit." },
+        { name: 'list_receipts', desc: 'Past payments with explorer links, so the agent never pays twice for the same thing.' }
+      ],
+      budgetRules: ['At most 0.05 tUSD8 in total.', 'At most 0.008 per purchase.', 'Expires 2 Dec 09:02.', 'Only verified data vendors can be paid.'],
+      refusals: [
+        { code: 'PAYEE_NOT_VERIFIED', means: "The payee has no verified on-chain identity.", todo: 'Pick a vendor from the directory.' },
+        { code: 'OVER_CAP', means: 'The payment would exceed a budget above this agent.', todo: 'Ask the owner for a bigger budget.' },
+        { code: 'OVER_PER_PURCHASE', means: "Over this agent's per-purchase limit.", todo: 'Call request_approval; the CFO can approve it once.' },
+        { code: 'BUDGET_EXPIRED', means: 'The budget, or one above it, has expired.', todo: 'Ask for a new budget.' },
+        { code: 'ANCESTOR_REVOKED', means: 'A budget higher up was revoked.', todo: 'Nothing under it can spend again.' },
+        { code: 'BRANCH_FROZEN', means: 'A guardian froze this branch.', todo: 'Wait for it to be unfrozen; do not retry.' },
+        { code: 'ALREADY_USED', means: 'This signed payment was already settled.', todo: 'Check list_receipts; it went through the first time.' },
+        { code: 'PARENT_INSUFFICIENT', means: "A sub-budget can't be bigger than what its parent has left.", todo: 'Lower the amount.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

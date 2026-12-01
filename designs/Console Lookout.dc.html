@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="_ds/modernist-b8f7557b-3ebc-4ddb-af2c-1d23c096a05a/styles.css">
+<script src="qm-mock.js"></script>
+<style>
+body{margin:0}
+[data-theme]{--font-body:"Geist",system-ui,sans-serif;--font-heading:"Instrument Serif",Georgia,serif;--font-heading-weight:400}
+[data-theme="dark"]{--color-bg:#07090c;--color-surface:#10141a;--color-text:#ece6da;--color-accent:#ff5a4a;--color-divider:#ece6da2e;--color-neutral-100:#161b22;--color-neutral-200:#232a33;--color-neutral-300:#39414c;--color-neutral-500:#6b7380;--color-neutral-600:#8d877c;--color-neutral-700:#b3ab9d;--color-neutral-800:#d6cfc2;--color-neutral-900:#ece6da;--color-accent-100:#3a1410;--color-accent-200:#5c1d16;--color-accent-600:#ff8a7c;--color-accent-700:#ffb000;--color-accent-800:#ffd27a;--qm-amber:#ffb000;--qm-on-amber:#07090c}
+[data-theme="light"]{--color-bg:#eef0f2;--color-surface:#e1e5ea;--color-text:#0b0f14;--color-accent:#d8321f;--color-divider:#0b0f1429;--color-neutral-100:#f6f7f8;--color-neutral-200:#d3d8de;--color-neutral-300:#b9c0c8;--color-neutral-500:#7a828c;--color-neutral-600:#5f6670;--color-neutral-700:#4a515a;--color-neutral-800:#2a3038;--color-neutral-900:#0b0f14;--color-accent-100:#fde6e2;--color-accent-200:#f9c9c1;--color-accent-600:#b52412;--color-accent-700:#8a5a00;--color-accent-800:#5c3c00;--qm-amber:#0b0f14;--qm-on-amber:#ffb000}
+[data-theme] h1,[data-theme] h2,[data-theme] h3,[data-theme] h4{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-0.01em}
+[data-theme] .btn{font-family:"Geist",system-ui,sans-serif;font-weight:500;white-space:nowrap}
+[data-theme] .btn-primary{background:var(--qm-amber);color:var(--qm-on-amber)!important}
+[data-theme] .btn-primary:hover{filter:brightness(1.1)}
+a{color:var(--color-accent-700)}a:hover{color:var(--color-accent-800)}
+:focus-visible{outline:2px solid #ffb000;outline-offset:3px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);min-height:100vh;display:flex;flex-wrap:wrap;align-items:stretch">
+
+<aside style="flex:1 1 230px;max-width:100%;border-right:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);padding:18px 14px;display:flex;flex-direction:column;gap:14px;background:var(--color-surface)">
+  <a href="Landing C Lookout.dc.html" style="display:flex;align-items:center;gap:10px;color:var(--color-text);text-decoration:none;padding:0 6px">
+    <svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path d="M6 6h6l2 18H4Z" fill="currentColor"></path><rect x="5" y="2" width="8" height="4" fill="#ffb000"></rect></svg>
+    <span style="font-family:'Instrument Serif',serif;font-size:24px">Quartermaster</span>
+  </a>
+  <div style="padding:0 6px;font-size:12px;color:var(--color-neutral-700)">Acme Corp · testnet</div>
+  <nav aria-label="Console" style="display:flex;flex-wrap:wrap;gap:2px">
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="12">
+      <a href="{{ n.href }}" aria-current="{{ n.current }}" style="flex:1 1 180px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;font-size:14px;text-decoration:none;color:var(--color-text);background:{{ n.bg }};border-left:2px solid {{ n.bar }};margin-top:{{ n.gap }}">
+        <span style="white-space:nowrap">{{ n.label }}</span><span style="font-family:'Geist Mono',monospace;font-size:11px;padding:0 6px;background:{{ n.badgeBg }};color:var(--qm-on-amber)">{{ n.badge }}</span>
+      </a>
+    </sc-for>
+  </nav>
+  <div style="margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 6px 0;border-top:1px solid var(--color-divider)">
+    <span style="font-size:13px">Maya · CFO</span>
+    <button class="btn btn-secondary btn-icon" onClick="{{ toggleTheme }}" aria-label="Switch between night and day theme" style="color:var(--color-text);width:40px;height:40px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button>
+  </div>
+</aside>
+
+<main style="flex:999 1 640px;max-width:100%;min-width:0;padding:clamp(18px,3vw,36px) clamp(16px,3vw,40px) 64px;display:flex;flex-direction:column;gap:24px">
+  <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;gap:4px">
+      <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--color-accent-700)">{{ kicker }}</span>
+      <h1 style="margin:0;font-size:clamp(36px,4.4vw,56px);line-height:1">{{ title }}</h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--color-neutral-700)">Preview state</span>
+      <div role="radiogroup" aria-label="Preview state" style="display:flex;border:1px solid var(--color-divider)">
+        <sc-for list="{{ previewOpts }}" as="o" hint-placeholder-count="4"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="font:inherit;font-size:12px;padding:6px 10px;border:0;cursor:pointer;background:{{ o.bg }};color:{{ o.fg }}">{{ o.label }}</button></sc-for>
+      </div>
+    </div>
+  </header>
+
+  <sc-if value="{{ frozenBanner }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;background:var(--color-neutral-200)">
+      <span style="font-weight:600">❄︎ {{ frozenBanner }}</span><span style="font-size:13px;color:var(--color-neutral-700)">Payments under it are refused until a guardian unfreezes it.</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+    <div role="status" aria-label="Loading" style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"><div style="height:84px;background:var(--color-surface)"></div><div style="height:84px;background:var(--color-surface)"></div><div style="height:84px;background:var(--color-surface)"></div><div style="height:84px;background:var(--color-surface)"></div></div>
+      <div style="height:44px;background:var(--color-surface)"></div><div style="height:44px;background:var(--color-surface);opacity:.7"></div><div style="height:44px;background:var(--color-surface);opacity:.45"></div>
+      <span style="font-size:13px;color:var(--color-neutral-700)">Reading the chain…</span>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+    <div style="padding:40px 28px;border:1px dashed var(--color-divider);display:flex;flex-direction:column;gap:12px;max-width:640px">
+      <h2 style="margin:0;font-size:34px">{{ emptyCopy.h }}</h2>
+      <p style="margin:0;color:var(--color-neutral-800)">{{ emptyCopy.b }}</p>
+      <div><a class="btn btn-primary" href="{{ emptyCopy.href }}" style="min-height:44px">{{ emptyCopy.cta }}</a></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+    <div role="alert" style="padding:28px;border-left:3px solid var(--color-accent);background:var(--color-surface);display:flex;flex-direction:column;gap:10px;max-width:640px">
+      <h2 style="margin:0;font-size:30px">{{ errorCopy }}</h2>
+      <p style="margin:0">Your funds and rules are unaffected; nothing was changed. Check your connection and try again. If it keeps happening, the chain status page will say whether the network is slow.</p>
+      <div style="display:flex;gap:8px"><button class="btn btn-primary" onClick="{{ retry }}" style="min-height:44px">Try again</button><a class="btn btn-secondary" href="https://status.example" style="min-height:44px;color:var(--color-text)">Network status</a></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ show.overview }}" hint-placeholder-val="{{ true }}">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));border-top:1px solid var(--color-divider);border-left:1px solid var(--color-divider)">
+      <sc-for list="{{ stats }}" as="s" hint-placeholder-count="5">
+        <div style="padding:16px;border-right:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:6px">
+          <span style="font-size:12px;color:var(--color-neutral-700)">{{ s.label }}</span>
+          <span style="font-family:'Instrument Serif',serif;font-size:40px;line-height:1;font-variant-numeric:tabular-nums">{{ s.value }}</span>
+          <span style="font-size:12px;color:{{ s.noteColor }}">{{ s.note }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px">
+      <section style="display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:1px solid var(--color-divider)"><h3 style="margin:0;font-size:26px;flex:1 1 auto">Recent alerts</h3><a href="#alerts" style="font-size:13px">All alerts</a></div>
+        <sc-for list="{{ alertRows3 }}" as="a" hint-placeholder-count="3">
+          <div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--color-divider);font-size:14px">
+            <span style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">{{ a.time }}</span>
+            <div style="display:flex;flex-direction:column;gap:4px"><span><strong style="font-weight:600">{{ a.agentLabel }}</strong> · {{ a.reason }}</span><span style="display:flex;gap:10px;font-size:12px;align-items:center"><span style="color:{{ a.actColor }};font-weight:600">{{ a.actLabel }}</span><a href="{{ a.explorerUrl }}">{{ a.tx }}</a></span></div>
+          </div>
+        </sc-for>
+      </section>
+      <section style="display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:1px solid var(--color-divider)"><h3 style="margin:0;font-size:26px;flex:1 1 auto">Waiting for you</h3><a href="#approvals" style="font-size:13px">Approvals inbox</a></div>
+        <sc-for list="{{ pendingApprovals }}" as="p" hint-placeholder-count="2">
+          <a href="#approvals" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--color-divider);text-decoration:none;color:var(--color-text);font-size:14px">
+            <span><strong style="font-weight:600">{{ p.requestedBy }}</strong> → {{ p.payeeLabel }}</span><span style="font-variant-numeric:tabular-nums;font-weight:600">{{ p.amountF }}</span>
+            <span style="flex-basis:100%;font-size:13px;color:var(--color-neutral-700)">{{ p.reason }}</span>
+          </a>
+        </sc-for>
+        <sc-if value="{{ noPending }}" hint-placeholder-val="{{ false }}"><p style="font-size:14px;color:var(--color-neutral-700);padding:12px 0;margin:0">Nothing waiting.</p></sc-if>
+      </section>
+    </div>
+    <section style="display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:1px solid var(--color-divider)"><h3 style="margin:0;font-size:26px;flex:1 1 auto">Recent receipts</h3><a href="#receipts" style="font-size:13px">Full ledger</a></div>
+      <sc-for list="{{ receiptRows5 }}" as="r" hint-placeholder-count="5">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 0;border-bottom:1px solid var(--color-divider);font-size:14px">
+          <span style="flex:0 0 48px;font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">{{ r.time }}</span>
+          <span style="flex:1 1 200px"><strong style="font-weight:600">{{ r.agent }}</strong> → {{ r.payeeLabel }}</span>
+          <span style="flex:0 0 64px;font-variant-numeric:tabular-nums">{{ r.amountF }}</span>
+          <span style="flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid {{ r.chipBd }};color:{{ r.chipFg }};padding:2px 8px 2px 6px;font-size:12px"><span style="display:inline-flex;gap:2px" aria-hidden="true"><sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="5"><span style="width:5px;height:10px;background:{{ c }}"></span></sc-for></span>{{ r.stageLabel }}</span>
+          <a href="{{ r.explorerUrl }}" style="flex:0 0 110px;font-family:'Geist Mono',monospace;font-size:12px">{{ r.tx }} ↗</a>
+        </div>
+      </sc-for>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ show.tree }}" hint-placeholder-val="{{ false }}">
+    <p style="margin:0;max-width:62ch;color:var(--color-neutral-800)">Every budget is a grant from the one above it. Bars show what's left. Select a budget to see its rules and act on it.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <div style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;align-items:stretch">
+        <sc-for list="{{ tiers }}" as="tier" hint-placeholder-count="4">
+          <div style="display:flex;flex-direction:column;align-items:center">
+            <div style="width:1px;height:{{ tier.stem }};background:var(--color-divider)"></div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;padding-top:{{ tier.pad }};border-top:{{ tier.rule }}">
+              <sc-for list="{{ tier.nodes }}" as="n" hint-placeholder-count="2">
+                <button onClick="{{ n.select }}" aria-pressed="{{ n.selected }}" style="flex:0 1 230px;min-width:200px;text-align:left;font:inherit;color:var(--color-text);cursor:pointer;background:var(--color-surface);border:1px solid {{ n.edge }};outline:{{ n.ring }};outline-offset:-2px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;opacity:{{ n.op }}">
+                  <span style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--color-neutral-700)">{{ n.kindLabel }}</span><span style="font-size:11px;font-weight:600;padding:1px 7px;background:{{ n.chip.bg }};color:{{ n.chip.fg }};border:1px {{ n.chip.line }} {{ n.chip.bd }}">{{ n.chip.icon }} {{ n.chip.label }}</span></span>
+                  <span style="font-family:'Instrument Serif',serif;font-size:24px;line-height:1">{{ n.delegateLabel }}</span>
+                  <span style="font-size:12px;color:var(--color-neutral-700)">from {{ n.delegatorLabel }}{{ n.periodText }}</span>
+                  <span style="height:6px;background:var(--color-neutral-200);display:block"><span style="display:block;height:100%;width:{{ n.pct }};background:{{ n.barFill }};transition:width .6s"></span></span>
+                  <span style="font-size:12px;font-variant-numeric:tabular-nums">{{ n.remainingF }} left of {{ n.capF }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+        <aside aria-label="Budget details" style="flex:1 1 340px;max-width:100%;border:1px solid var(--color-divider);background:var(--color-surface);display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:16px;border-bottom:1px solid var(--color-divider)">
+            <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;font-weight:600;align-self:flex-start;padding:1px 7px;background:{{ sel.chip.bg }};color:{{ sel.chip.fg }};border:1px {{ sel.chip.line }} {{ sel.chip.bd }}">{{ sel.chip.icon }} {{ sel.chip.label }}</span><h2 style="margin:0;font-size:32px;line-height:1">{{ sel.delegateLabel }}</h2><span style="font-size:13px;color:var(--color-neutral-700)">{{ sel.statusReason }}</span></div>
+            <button class="btn btn-secondary btn-icon" onClick="{{ closeSel }}" aria-label="Close details" style="color:var(--color-text);width:40px;height:40px;flex:none">✕</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--color-divider)">
+            <div style="padding:12px 16px;display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;color:var(--color-neutral-700)">Spent</span><strong style="font-variant-numeric:tabular-nums">{{ sel.spentF }}</strong></div>
+            <div style="padding:12px 16px;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--color-divider)"><span style="font-size:11px;color:var(--color-neutral-700)">Left</span><strong style="font-variant-numeric:tabular-nums">{{ sel.remainingF }}</strong></div>
+            <div style="padding:12px 16px;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--color-divider)"><span style="font-size:11px;color:var(--color-neutral-700)">Cap</span><strong style="font-variant-numeric:tabular-nums">{{ sel.capF }}</strong></div>
+          </div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--color-divider)">
+            <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.14em;color:var(--color-accent-700)">RULES</span>
+            <sc-for list="{{ sel.caveats }}" as="cv" hint-placeholder-count="4"><span style="font-size:14px;padding:4px 0;border-bottom:1px solid var(--color-divider)">{{ cv }}</span></sc-for>
+          </div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--color-divider);font-size:14px">
+            <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.14em;color:var(--color-accent-700)">LINE OF AUTHORITY</span>
+            <span>Parent: <sc-if value="{{ sel.hasParent }}" hint-placeholder-val="{{ true }}"><button class="btn btn-ghost" onClick="{{ sel.goParent }}" style="padding:0 4px;color:var(--color-accent-700)">{{ sel.parentLabel }}</button></sc-if><sc-if value="{{ sel.noParent }}" hint-placeholder-val="{{ false }}">none, this is the treasury</sc-if></span>
+            <span style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">Children: <sc-for list="{{ sel.children }}" as="ch" hint-placeholder-count="2"><button class="btn btn-ghost" onClick="{{ ch.go }}" style="padding:0 4px;color:var(--color-accent-700)">{{ ch.label }}</button></sc-for><sc-if value="{{ sel.noChildren }}" hint-placeholder-val="{{ false }}"><span>none</span></sc-if></span>
+          </div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--color-divider)">
+            <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.14em;color:var(--color-accent-700)">RECENT PAYMENTS</span>
+            <sc-for list="{{ sel.payments }}" as="r" hint-placeholder-count="2"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--color-divider)"><span>{{ r.payeeLabel }}</span><span style="font-variant-numeric:tabular-nums">{{ r.amountF }} · {{ r.stageLabel }}</span><a href="{{ r.explorerUrl }}" style="font-family:'Geist Mono',monospace;font-size:12px">{{ r.tx }} ↗</a></div></sc-for>
+            <sc-if value="{{ sel.noPayments }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--color-neutral-700)">No payments under this budget yet.</span></sc-if>
+          </div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+            <button class="btn btn-secondary" onClick="{{ sel.freeze }}" disabled="{{ sel.cantFreeze }}" style="justify-content:flex-start;min-height:44px;color:var(--color-text)">❄︎ Freeze this branch</button>
+            <button class="btn btn-secondary" onClick="{{ sel.revoke }}" disabled="{{ sel.cantRevoke }}" style="justify-content:flex-start;min-height:44px;color:var(--color-text)">✕ Revoke</button>
+            <a class="btn btn-primary" href="Lab Lookout.dc.html#policy" style="justify-content:flex-start;min-height:44px">Give a narrower budget →</a>
+          </div>
+        </aside>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ show.approvals }}" hint-placeholder-val="{{ false }}">
+    <p style="margin:0;max-width:62ch;color:var(--color-neutral-800)">Requests over an agent's limits wait here. Approving creates a one-time permission for that exact vendor and amount, valid for 10 minutes.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px">
+      <sc-for list="{{ approvalCards }}" as="a" hint-placeholder-count="2">
+        <article style="border:1px solid var(--color-divider);border-top:3px solid {{ a.top }};background:var(--color-surface);display:flex;flex-direction:column">
+          <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;gap:8px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.12em;color:var(--color-neutral-700)"><span>{{ a.kindLabel }}</span><span>{{ a.when }}</span></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px"><span style="font-size:15px"><strong style="font-weight:600">{{ a.requestedBy }}</strong> asks to pay</span><span style="font-family:'Instrument Serif',serif;font-size:40px;line-height:1;font-variant-numeric:tabular-nums">{{ a.amountF }}</span></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span style="font-size:20px;font-family:'Instrument Serif',serif">{{ a.payeeLabel }}</span><span style="font-size:11px;font-weight:600;padding:1px 7px;background:{{ a.badgeBg }};color:{{ a.badgeFg }};border:1px {{ a.badgeLine }} var(--color-text)">{{ a.badge }}</span></div>
+            <div style="font-size:14px;padding:10px 12px;background:var(--color-bg)"><span style="color:var(--color-neutral-700)">Why it's here: </span>{{ a.reason }}</div>
+          </div>
+          <sc-if value="{{ a.isPending }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;gap:8px;padding:0 16px 16px;flex-wrap:wrap">
+              <button class="btn btn-primary" onClick="{{ a.approve }}" style="min-height:44px;min-width:140px;justify-content:flex-start">Approve once</button>
+              <button class="btn btn-secondary" onClick="{{ a.reject }}" style="min-height:44px;color:var(--color-text)">Reject</button>
+              <span style="font-size:12px;color:var(--color-neutral-700);align-self:center">Request expires {{ a.expires }}</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ a.isDone }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="padding:12px 16px;border-top:1px solid var(--color-divider);display:flex;flex-direction:column;gap:4px;font-size:14px">
+              <strong style="font-weight:600;color:{{ a.resultColor }}">{{ a.resultTitle }}</strong>
+              <span>{{ a.resultBody }}</span>
+              <sc-if value="{{ a.resultTx }}" hint-placeholder-val="{{ false }}"><a href="{{ a.resultUrl }}" style="font-family:'Geist Mono',monospace;font-size:12px">{{ a.resultTx }} ↗</a></sc-if>
+            </div>
+          </sc-if>
+        </article>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ show.receipts }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+      <label class="field" style="flex:1 1 200px"><span style="display:block;font-size:12px;margin-bottom:4px;color:var(--color-neutral-700)">Search</span><input class="input" value="{{ q }}" onInput="{{ onQ }}" placeholder="Vendor, purpose or tx" style="background:var(--color-surface)"></label>
+      <label class="field" style="flex:0 1 170px"><span style="display:block;font-size:12px;margin-bottom:4px;color:var(--color-neutral-700)">Agent</span><select class="input" value="{{ fAgent }}" onChange="{{ onAgent }}" style="background:var(--color-surface)"><sc-for list="{{ agentOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o }}">{{ o }}</option></sc-for></select></label>
+      <label class="field" style="flex:0 1 170px"><span style="display:block;font-size:12px;margin-bottom:4px;color:var(--color-neutral-700)">Finality</span><select class="input" value="{{ fStage }}" onChange="{{ onStage }}" style="background:var(--color-surface)"><sc-for list="{{ stageOpts }}" as="o" hint-placeholder-count="7"><option value="{{ o }}">{{ o }}</option></sc-for></select></label>
+      <div style="display:flex;gap:6px"><button class="btn btn-secondary" onClick="{{ exportCsv }}" style="min-height:36px;color:var(--color-text)">Export CSV</button><button class="btn btn-secondary" onClick="{{ exportJson }}" style="min-height:36px;color:var(--color-text)">Export JSON</button></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <div style="flex:999 1 560px;min-width:0">
+        <div style="display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 0;border-bottom:1px solid var(--color-divider);font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--color-neutral-700)"><span style="flex:0 0 84px">TIME</span><span style="flex:1 1 150px">AGENT → VENDOR</span><span style="flex:0 0 60px">AMOUNT</span><span style="flex:1 1 130px">PURPOSE</span><span style="flex:0 0 120px">FINALITY</span><span style="flex:0 0 100px">RECORD</span></div>
+        <sc-for list="{{ ledger }}" as="r" hint-placeholder-count="6">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 0;border-bottom:1px solid var(--color-divider);font-size:14px;background:{{ r.rowBg }}">
+            <span style="flex:0 0 84px;font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">{{ r.date }}</span>
+            <button onClick="{{ r.open }}" style="flex:1 1 150px;text-align:left;font:inherit;color:var(--color-text);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--color-divider);text-underline-offset:4px"><strong style="font-weight:600">{{ r.agent }}</strong> → {{ r.payeeLabel }}</button>
+            <span style="flex:0 0 60px;font-variant-numeric:tabular-nums">{{ r.amountF }}</span>
+            <span style="flex:1 1 130px;color:var(--color-neutral-800)">{{ r.purpose }}</span>
+            <span style="flex:0 0 120px"><span style="display:inline-flex;align-items:center;gap:6px;border:1px solid {{ r.chipBd }};color:{{ r.chipFg }};padding:2px 8px 2px 6px;font-size:12px"><span style="display:inline-flex;gap:2px" aria-hidden="true"><sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="5"><span style="width:5px;height:10px;background:{{ c }}"></span></sc-for></span>{{ r.stageLabel }}</span></span>
+            <a href="{{ r.explorerUrl }}" style="flex:0 0 100px;font-family:'Geist Mono',monospace;font-size:12px">{{ r.tx }} ↗</a>
+          </div>
+        </sc-for>
+        <sc-if value="{{ noLedger }}" hint-placeholder-val="{{ false }}"><p style="padding:20px 0;margin:0;color:var(--color-neutral-700)">No receipts match these filters.</p></sc-if>
+      </div>
+      <sc-if value="{{ hasRc }}" hint-placeholder-val="{{ false }}">
+        <aside aria-label="Receipt detail" style="flex:1 1 340px;max-width:100%;border:1px solid var(--color-divider);background:var(--color-surface);display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;gap:8px;padding:16px;border-bottom:1px solid var(--color-divider)">
+            <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.14em;color:var(--color-neutral-700)">RECEIPT · {{ rc.date }}</span><h2 style="margin:0;font-size:30px;line-height:1">{{ rc.amountF }} to {{ rc.payeeLabel }}</h2><span style="font-size:13px">{{ rc.purpose }} · {{ rc.stageText }}</span></div>
+            <button class="btn btn-secondary btn-icon" onClick="{{ closeRc }}" aria-label="Close receipt" style="color:var(--color-text);width:40px;height:40px;flex:none">✕</button>
+          </div>
+          <sc-if value="{{ rc.pending }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:10px 16px;background:var(--color-neutral-200);font-size:14px;font-weight:600">Still settling. Don't pay again.</div></sc-if>
+          <div style="padding:16px;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column">
+            <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.14em;color:var(--color-accent-700);margin-bottom:8px">LINEAGE · PAYMENT TO CFO</span>
+            <sc-for list="{{ rc.chain }}" as="c" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:stretch">
+                <div style="display:flex;flex-direction:column;align-items:center"><span style="width:10px;height:10px;margin-top:5px;background:{{ c.dot }};border:1px solid var(--color-text)"></span><span style="flex:1;width:1px;background:{{ c.line }}"></span></div>
+                <div style="padding-bottom:12px;font-size:14px;display:flex;flex-direction:column"><span>{{ c.text }}</span><span style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--color-neutral-700)">sig {{ c.sig }} ✓</span></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:16px;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:6px">
+            <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.14em;color:var(--color-accent-700)">FINALITY</span>
+            <sc-for list="{{ rc.ladder }}" as="s" hint-placeholder-count="5"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--color-divider);color:{{ s.color }}"><span style="font-weight:{{ s.weight }}">{{ s.mark }} {{ s.label }}</span><span>{{ s.when }}</span></div></sc-for>
+          </div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.14em;color:var(--color-accent-700)">SIGNED RECEIPT</span><button class="btn btn-ghost" onClick="{{ copyRc }}" style="padding:2px 6px;font-size:12px;color:var(--color-accent-700)">{{ copyRcLabel }}</button></div>
+            <pre style="margin:0;padding:12px;background:var(--color-bg);font-family:'Geist Mono',monospace;font-size:11px;line-height:1.6;white-space:pre-wrap;word-break:break-all">{{ rc.json }}</pre>
+            <a href="{{ rc.explorerUrl }}" style="font-size:14px">View on explorer ↗</a>
+          </div>
+        </aside>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ show.alerts }}" hint-placeholder-val="{{ false }}">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px">
+      <sc-for list="{{ kills }}" as="k" hint-placeholder-count="3">
+        <article style="border:1px solid {{ k.edge }};background:var(--color-surface);padding:18px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.14em;color:var(--color-neutral-700)">KILL SWITCH</span><span style="font-size:12px;color:var(--color-neutral-700)">One transaction</span></div>
+          <h3 style="margin:0;font-size:30px;line-height:1">{{ k.title }}</h3>
+          <p style="margin:0;font-size:14px;color:var(--color-neutral-800)">{{ k.body }}</p>
+          <sc-if value="{{ k.hasTarget }}" hint-placeholder-val="{{ true }}"><select class="input" value="{{ k.target }}" onChange="{{ k.onTarget }}" aria-label="{{ k.title }} target" style="background:var(--color-bg)"><sc-for list="{{ k.options }}" as="o" hint-placeholder-count="3"><option value="{{ o }}">{{ o }}</option></sc-for></select></sc-if>
+          <button class="btn" onClick="{{ k.open }}" style="min-height:48px;justify-content:flex-start;background:{{ k.btnBg }};color:{{ k.btnFg }};border:1px solid {{ k.btnBd }}"><span>{{ k.label }}</span></button>
+          <sc-if value="{{ k.done }}" hint-placeholder-val="{{ false }}"><div role="status" style="font-size:13px;display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid var(--color-divider)"><strong style="font-weight:600">{{ k.doneText }}</strong><a href="{{ k.doneUrl }}" style="font-family:'Geist Mono',monospace;font-size:12px">{{ k.doneTx }} ↗</a></div></sc-if>
+        </article>
+      </sc-for>
+    </div>
+    <section style="display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:1px solid var(--color-divider)"><h3 style="margin:0;font-size:28px">Lookout feed</h3><span style="font-size:12px;color:var(--color-neutral-700);display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#ffb000"></span>Watching 4 budgets</span></div>
+      <sc-for list="{{ alertRows }}" as="a" hint-placeholder-count="4">
+        <div style="display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--color-divider);font-size:14px;align-items:baseline">
+          <span style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">{{ a.date }}</span>
+          <span><strong style="font-weight:600">{{ a.agentLabel }}</strong> · {{ a.reason }}</span>
+          <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span style="font-size:12px;font-weight:600;color:{{ a.actColor }}">{{ a.actLabel }}</span><a href="{{ a.explorerUrl }}" style="font-family:'Geist Mono',monospace;font-size:12px">{{ a.tx }}</a></span>
+        </div>
+      </sc-for>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ dlg.open }}" hint-placeholder-val="{{ false }}">
+    <div class="dialog-backdrop" style="z-index:50" onClick="{{ dlg.backdrop }}">
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="qm-dlg-title" onClick="{{ dlg.stop }}" style="background:var(--color-surface);color:var(--color-text);border-top:3px solid {{ dlg.top }};width:min(480px,100%)">
+        <h2 id="qm-dlg-title" style="margin:0;font-size:32px;line-height:1.05">{{ dlg.title }}</h2>
+        <p style="margin:0;font-size:14px">{{ dlg.body }}</p>
+        <sc-if value="{{ dlg.needsReason }}" hint-placeholder-val="{{ true }}">
+          <label class="field"><span style="display:block;font-size:12px;margin-bottom:4px;color:var(--color-neutral-700)">Reason (saved with the transaction)</span><textarea class="input" value="{{ dlg.reason }}" onInput="{{ dlg.onReason }}" placeholder="e.g. Repeated refused payments to an unverified payee" style="background:var(--color-bg);min-height:72px"></textarea></label>
+        </sc-if>
+        <div class="dialog-actions" style="justify-content:flex-start">
+          <button class="btn" onClick="{{ dlg.confirm }}" disabled="{{ dlg.cantConfirm }}" style="min-height:44px;background:{{ dlg.btnBg }};color:{{ dlg.btnFg }}">{{ dlg.cta }}</button>
+          <button class="btn btn-secondary" onClick="{{ dlg.cancel }}" style="min-height:44px;color:var(--color-text)">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark'|'light'&quot;}}">
+const SCREENS = {
+  overview: ['CONSOLE', 'Overview'], tree: ['CONSOLE', 'Budget tree'], approvals: ['CONSOLE', 'Approvals'],
+  receipts: ['CONSOLE', 'Receipts ledger'], alerts: ['CONSOLE', 'Alerts and kill switches']
+};
+const NAV = [
+  ['Overview', 'Console Lookout.dc.html#overview', 'overview'], ['Budget tree', 'Console Lookout.dc.html#tree', 'tree'], ['Approvals', 'Console Lookout.dc.html#approvals', 'approvals'],
+  ['Receipts', 'Console Lookout.dc.html#receipts', 'receipts'], ['Alerts & kill switches', 'Console Lookout.dc.html#alerts', 'alerts'],
+  ['Red-team lab', 'Lab Lookout.dc.html#redteam', 'redteam', 1], ['Policy assistant', 'Lab Lookout.dc.html#policy', 'policy'], ['Set up a treasury', 'Lab Lookout.dc.html#setup', 'setup'],
+  ['Vendors', 'Directory Lookout.dc.html#vendors', 'vendors', 1], ['Developers', 'Directory Lookout.dc.html#developers', 'developers'],
+  ['Live story', 'StoryMode Lookout.dc.html', 'story', 1], ['Try it', 'TryIt Lookout.dc.html', 'try'], ['Components', 'Components Lookout.dc.html', 'components']
+];
+const EMPTY = {
+  overview: { h: 'No agents yet.', b: 'Your treasury is set up, but nothing can spend until you grant a first budget.', cta: 'Grant a first budget', href: 'Lab Lookout.dc.html#policy' },
+  tree: { h: 'Your tree is just the treasury.', b: 'Give an agent a budget and it appears here as the first branch.', cta: 'Grant a first budget', href: 'Lab Lookout.dc.html#policy' },
+  approvals: { h: 'Nothing waiting.', b: "Requests over an agent's limits land here for you to approve once or reject.", cta: 'See your budgets', href: '#tree' },
+  receipts: { h: 'No payments yet.', b: 'Every payment your agents make is listed here with its proof and the signatures above it.', cta: 'Try a payment in the sandbox', href: 'TryIt Lookout.dc.html' },
+  alerts: { h: 'All quiet.', b: 'The lookout posts here when it sees refused payments or unusual spending. Kill switches stay available.', cta: 'Run the red-team lab', href: 'Lab Lookout.dc.html#redteam' }
+};
+const ERR = { overview: "We couldn't load your treasury.", tree: "We couldn't load the budget tree.", approvals: "We couldn't load approvals.", receipts: "We couldn't load the ledger.", alerts: "We couldn't load the lookout feed." };
+const STG = ['signed', 'submitted', 'sequenced', 'virtual', 'verified'];
+const cap1 = s => s[0].toUpperCase() + s.slice(1);
+const hex = () => '0x' + Math.random().toString(16).slice(2, 6) + '…' + Math.random().toString(16).slice(2, 6);
+const hhmm = iso => iso ? iso.slice(11, 16) : '';
+const dmy = iso => { const d = new Date(iso); return d.getUTCDate() + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getUTCMonth()] + ' ' + hhmm(iso); };
+const fmt = a => (Number(a) / 1e6).toFixed(3);
+
+class Component extends DCLogic {
+  state = { theme: null, screen: 'overview', preview: 'live', data: null, selId: 'r', rcId: null, q: '', fAgent: 'All agents', fStage: 'All stages', copied: false, dlg: null, approvals: {}, kills: {}, killTarget: { branch: 'Growth', agent: 'Research' } };
+  componentDidMount() {
+    const read = () => this.setState({ screen: (location.hash.slice(1) in SCREENS) ? location.hash.slice(1) : 'overview' });
+    read(); this.onHash = read; addEventListener('hashchange', read);
+    const load = () => { if (window.QM_MOCK) this.setState({ data: JSON.parse(JSON.stringify({ ...window.QM_MOCK, fmt: undefined, short: undefined, X: undefined })) }); else setTimeout(load, 50); };
+    load();
+  }
+  componentWillUnmount() { removeEventListener('hashchange', this.onHash); }
+  chip(status) {
+    return ({
+      active: { label: 'Active', icon: '■', bg: 'transparent', fg: 'var(--color-text)', bd: 'var(--color-text)', line: 'solid' },
+      frozen: { label: 'Frozen', icon: '❄︎', bg: 'var(--color-neutral-200)', fg: 'var(--color-text)', bd: 'var(--color-neutral-200)', line: 'solid' },
+      quarantined: { label: 'Quarantined', icon: '▲', bg: 'transparent', fg: 'var(--color-accent)', bd: 'var(--color-accent)', line: 'solid' },
+      revoked: { label: 'Revoked', icon: '✕', bg: 'transparent', fg: 'var(--color-neutral-700)', bd: 'var(--color-neutral-500)', line: 'dashed' },
+      expired: { label: 'Expired', icon: '◌', bg: 'transparent', fg: 'var(--color-neutral-700)', bd: 'var(--color-neutral-500)', line: 'dashed' },
+      spent: { label: 'Used up', icon: '●', bg: 'var(--color-neutral-200)', fg: 'var(--color-neutral-800)', bd: 'var(--color-neutral-200)', line: 'solid' }
+    })[status];
+  }
+  fin(r) {
+    const i = STG.indexOf(r.stage), failed = r.stage === 'failed';
+    const ink = 'var(--color-text)', off = 'var(--color-neutral-300)';
+    return { cells: STG.map((_, k) => failed ? 'var(--color-accent)' : k <= i ? (r.stage === 'verified' ? 'var(--color-accent-700)' : ink) : off),
+      stageLabel: failed ? 'Failed' : cap1(r.stage), chipBd: failed ? 'var(--color-accent)' : 'var(--color-divider)', chipFg: failed ? 'var(--color-accent)' : 'var(--color-text)' };
+  }
+  descendants(tree, id) { const out = [id]; tree.filter(n => n.parentId === id).forEach(c => out.push(...this.descendants(tree, c.id))); return out; }
+  setStatus(ids, status, reason) {
+    this.setState(s => ({ data: { ...s.data, tree: s.data.tree.map(n => ids.includes(n.id) && ['active', 'quarantined'].includes(n.status) ? { ...n, status, statusReason: reason } : n) } }));
+  }
+  addAlert(agentLabel, reason, action, tx) {
+    this.setState(s => ({ data: { ...s.data, alerts: [{ agentLabel, reason, action, tx, explorerUrl: 'https://explorer.example/tx/' + tx, at: new Date().toISOString() }, ...s.data.alerts] } }));
+  }
+  openDlg(d) { this.setState({ dlg: { reason: '', ...d } }); }
+  download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+  renderVals() {
+    const s = this.state, D = s.data || { tree: [], receipts: [], approvals: [], alerts: [], vendors: [] };
+    const theme = s.theme ?? this.props.theme ?? 'dark';
+    const [kicker, title] = SCREENS[s.screen];
+    const live = s.preview === 'live';
+    const byId = id => D.tree.find(n => n.id === id);
+    const pendingN = D.approvals.filter(a => a.status === 'pending' && !s.approvals[a.id]).length;
+    const recRow = r => ({ ...r, ...this.fin(r), amountF: fmt(r.amount), time: hhmm(r.createdAt), date: dmy(r.createdAt) });
+    const alertRow = a => ({ ...a, time: hhmm(a.at), date: dmy(a.at), tx: a.tx || '', actLabel: a.action === 'quarantine' ? '▲ Quarantined' : a.action === 'trip' ? '■ Branch paused' : a.action === 'freeze' ? '❄︎ Frozen' : 'Watching', actColor: a.action === 'none' ? 'var(--color-neutral-700)' : a.action === 'freeze' ? 'var(--color-text)' : 'var(--color-accent)' });
+    const frozenTop = D.tree.find(n => n.status === 'frozen' && byId(n.parentId)?.status !== 'frozen');
+    const vend = name => D.vendors.find(v => v.name === name);
+
+    const nodeView = n => {
+      const pct = Number(n.cap) ? Number(n.remaining) / Number(n.cap) * 100 : 0;
+      return { ...n, chip: this.chip(n.status), pct: pct + '%', capF: fmt(n.cap), remainingF: fmt(n.remaining), spentF: fmt(n.spent),
+        kindLabel: { root: 'TREASURY', grant: 'BUDGET', approval: 'ONE-TIME APPROVAL', leaf: 'PAYMENT' }[n.kind], periodText: n.period ? ' · per ' + n.period : '',
+        barFill: n.status === 'frozen' ? 'var(--color-neutral-500)' : n.status === 'quarantined' ? 'var(--color-accent)' : 'var(--color-text)',
+        selected: s.selId === n.id, edge: s.selId === n.id ? 'var(--color-accent-700)' : 'var(--color-divider)', ring: s.selId === n.id ? '2px solid var(--color-accent-700)' : 'none',
+        op: ['revoked', 'expired'].includes(n.status) ? 0.6 : 1, select: () => this.setState({ selId: n.id }) };
+    };
+    const depth = n => n.parentId ? 1 + depth(byId(n.parentId)) : 0;
+    const tiers = [];
+    D.tree.forEach(n => { const d = depth(n); (tiers[d] ||= []).push(nodeView(n)); });
+    const selN = byId(s.selId);
+    const sel = selN ? (() => {
+      const v = nodeView(selN), par = byId(selN.parentId), kids = D.tree.filter(c => c.parentId === selN.id);
+      const agentName = selN.delegateLabel.split(' ·')[0];
+      const pays = D.receipts.filter(r => r.agent === agentName || (selN.id === 'g' && ['Research', 'Translator'].includes(r.agent))).slice(0, 4).map(recRow);
+      const alive = ['active', 'quarantined'].includes(selN.status);
+      return { ...v, hasParent: !!par, noParent: !par, parentLabel: par?.delegateLabel, goParent: () => this.setState({ selId: par.id }),
+        children: kids.map(c => ({ label: c.delegateLabel, go: () => this.setState({ selId: c.id }) })), noChildren: !kids.length,
+        payments: pays, noPayments: !pays.length, cantFreeze: !alive || selN.kind === 'root', cantRevoke: !alive || selN.kind === 'root',
+        freeze: () => this.openDlg({ kind: 'freeze', id: selN.id, label: selN.delegateLabel }), revoke: () => this.openDlg({ kind: 'revoke', id: selN.id, label: selN.delegateLabel }) };
+    })() : { chip: {}, caveats: [], children: [], payments: [] };
+
+    let ledgerList = D.receipts.map(recRow);
+    if (s.fAgent !== 'All agents') ledgerList = ledgerList.filter(r => r.agent === s.fAgent);
+    if (s.fStage !== 'All stages') ledgerList = ledgerList.filter(r => r.stageLabel === s.fStage);
+    if (s.q) { const q = s.q.toLowerCase(); ledgerList = ledgerList.filter(r => (r.payeeLabel + r.purpose + r.tx + r.agent).toLowerCase().includes(q)); }
+    ledgerList = ledgerList.map(r => ({ ...r, open: () => this.setState({ rcId: r.id }), rowBg: s.rcId === r.id ? 'var(--color-surface)' : 'transparent' }));
+    const rcR = D.receipts.find(r => r.id === s.rcId);
+    const rc = rcR ? (() => {
+      const v = recRow(rcR), i = STG.indexOf(rcR.stage), t0 = new Date(rcR.createdAt).getTime();
+      const whens = [0, 1, 15, 1800, 4800];
+      const signed = { id: rcR.id, tx: rcR.tx, payee: rcR.payeeLabel, amount: rcR.amount, amountDisplay: fmt(rcR.amount) + ' tUSD8', purpose: rcR.purpose, agent: rcR.agent, createdAt: rcR.createdAt, stage: rcR.stage, authorityChain: rcR.authorityChain, signature: '0x' + 'a3f9c2e1b7d4'.repeat(4) + '…' };
+      return { ...v, stageText: rcR.stageText, pending: ['signed', 'submitted'].includes(rcR.stage),
+        chain: rcR.authorityChain.map((text, k, arr) => ({ text, sig: '0x' + (0x3a7c + k * 911).toString(16) + '…' + (0x91f0 - k * 77).toString(16), dot: k === arr.length - 1 ? 'var(--color-accent-700)' : 'var(--color-text)', line: k === arr.length - 1 ? 'transparent' : 'var(--color-divider)' })),
+        ladder: rcR.stage === 'failed' ? [{ label: 'Failed: network timeout. You were not charged. Safe to retry once.', mark: '✕', color: 'var(--color-accent)', weight: 600, when: hhmm(rcR.createdAt) }]
+          : STG.map((st, k) => ({ label: cap1(st), mark: k <= i ? '✓' : '○', color: k <= i ? 'var(--color-text)' : 'var(--color-neutral-700)', weight: k === i ? 600 : 400,
+            when: k <= i ? new Date(t0 + whens[k] * 1000).toISOString().slice(11, 19) : '~' + ['', '1 s', '15 s', '30 min', '80 min'][k] })),
+        json: JSON.stringify(signed, null, 2) };
+    })() : { chain: [], ladder: [] };
+
+    const approvalCards = D.approvals.map(a => {
+      const res = s.approvals[a.id], status = res?.status || a.status, v = vend(a.payeeLabel);
+      const verified = a.kind === 'escrow' ? true : !!v?.verified;
+      const until = new Date(Date.now() + 600000).toISOString().slice(11, 16);
+      return { ...a, amountF: fmt(a.amount), kindLabel: a.kind === 'escrow' ? 'ESCROW RELEASE' : 'PAYMENT OVER LIMIT', when: dmy(a.createdAt), expires: dmy(a.expiresAt),
+        badge: verified ? '✓ Verified' : 'Unverified', badgeBg: verified ? 'var(--color-text)' : 'transparent', badgeFg: verified ? 'var(--color-bg)' : 'var(--color-text)', badgeLine: verified ? 'solid' : 'dashed',
+        top: status === 'pending' ? 'var(--color-accent-700)' : 'var(--color-divider)',
+        isPending: status === 'pending', isDone: status !== 'pending',
+        resultColor: status === 'approved' ? 'var(--color-accent-700)' : 'var(--color-text)',
+        resultTitle: status === 'approved' ? (res ? 'Approved once' : 'Approved') : 'Rejected',
+        resultBody: res?.body || (status === 'approved' ? 'One-time permission was used.' : a.reason),
+        resultTx: res?.tx || '', resultUrl: 'https://explorer.example/tx/' + (res?.tx || ''),
+        approve: () => this.openDlg({ kind: 'approve', id: a.id, a, until }), reject: () => this.openDlg({ kind: 'reject', id: a.id, a }) };
+    });
+
+    const killDone = k => s.kills[k];
+    const kills = [
+      { key: 'branch', title: 'Freeze a branch', body: 'Stops a budget and every budget below it. Payments already settled stay settled.', options: ['Growth', 'Research', 'Translator · Lingua Co.'], cta: 'Freeze branch', icon: '❄︎', btnBg: 'transparent', btnFg: 'var(--color-text)', btnBd: 'var(--color-text)', edge: 'var(--color-divider)' },
+      { key: 'agent', title: 'Quarantine an agent', body: 'Blocks one agent from paying anyone while you investigate. Its children keep running.', options: ['Research', 'Translator · Lingua Co.', 'Growth'], cta: 'Quarantine agent', icon: '▲', btnBg: 'transparent', btnFg: 'var(--color-accent)', btnBd: 'var(--color-accent)', edge: 'var(--color-divider)' },
+      { key: 'all', title: 'Freeze the whole treasury', body: 'Stops every agent at Acme at once. Use when you are unsure what is compromised.', options: [], cta: 'Freeze everything', icon: '■', btnBg: 'var(--color-accent)', btnFg: '#fff', btnBd: 'var(--color-accent)', edge: 'var(--color-accent)' }
+    ].map(k => ({ ...k, hasTarget: !!k.options.length, target: s.killTarget[k.key], onTarget: e => this.setState({ killTarget: { ...s.killTarget, [k.key]: e.target.value } }),
+      label: k.icon + ' ' + k.cta, open: () => this.openDlg({ kind: 'kill', key: k.key, label: k.key === 'all' ? 'the whole treasury' : s.killTarget[k.key] }),
+      done: !!killDone(k.key), doneText: killDone(k.key)?.text, doneTx: killDone(k.key)?.tx, doneUrl: 'https://explorer.example/tx/' + (killDone(k.key)?.tx || '') }));
+
+    const d = s.dlg;
+    const dlgView = !d ? { open: false } : (() => {
+      const close = () => this.setState({ dlg: null });
+      const nodeByLabel = l => D.tree.find(n => n.delegateLabel === l);
+      const base = { open: true, reason: d.reason, onReason: e => this.setState({ dlg: { ...d, reason: e.target.value } }), cancel: close, backdrop: close, stop: e => e.stopPropagation(), needsReason: true, cantConfirm: !d.reason.trim(), top: 'var(--color-accent-700)', btnBg: 'var(--qm-amber)', btnFg: 'var(--qm-on-amber)' };
+      if (d.kind === 'approve') return { ...base, needsReason: false, cantConfirm: false, title: `Approve ${fmt(d.a.amount)} to ${d.a.payeeLabel}?`,
+        body: `This creates a one-time permission: ${d.a.payeeLabel} only, exactly ${fmt(d.a.amount)} tUSD8, valid until ${d.until}. It can't be reused or increased.`, cta: 'Approve once',
+        confirm: () => { const tx = hex(); this.setState({ dlg: null, approvals: { ...s.approvals, [d.id]: { status: 'approved', tx, body: `One-time permission created: ${d.a.payeeLabel} · exactly ${fmt(d.a.amount)} · until ${d.until}.` } } }); } };
+      if (d.kind === 'reject') return { ...base, title: `Reject ${d.a.requestedBy}'s request?`, body: `${d.a.requestedBy} will be told it was rejected and why. Nothing is paid.`, cta: 'Reject request', btnBg: 'var(--color-text)', btnFg: 'var(--color-bg)', top: 'var(--color-text)',
+        confirm: () => this.setState({ dlg: null, approvals: { ...s.approvals, [d.id]: { status: 'rejected', body: 'Reason: ' + d.reason } } }) };
+      if (d.kind === 'freeze' || d.kind === 'revoke' || d.kind === 'kill') {
+        const isAll = d.key === 'all', isQ = d.key === 'agent', verb = d.kind === 'revoke' ? 'Revoke' : isQ ? 'Quarantine' : 'Freeze';
+        return { ...base, title: `${verb} ${d.label}?`, top: 'var(--color-accent)', btnBg: 'var(--color-accent)', btnFg: '#fff',
+          body: isAll ? 'Every agent at Acme stops paying immediately, in one transaction. Settled payments are not reversed. You can unfreeze later.'
+            : isQ ? `${d.label} can't pay anyone until you release it. Budgets below it keep running.`
+            : d.kind === 'revoke' ? `${d.label} and everything below it end permanently. This can't be undone; grant a new budget instead.`
+            : `${d.label} and every budget below it stop immediately, in one transaction. You can unfreeze later.`,
+          cta: verb + (isAll ? ' everything' : ''),
+          confirm: () => {
+            const tx = hex(), at = new Date().toISOString().slice(11, 16);
+            const n = isAll ? byId('root') : (d.id ? byId(d.id) : nodeByLabel(d.label));
+            const ids = isQ ? [n.id] : this.descendants(D.tree, n.id).filter(i => i !== 'root' || !isAll);
+            if (d.kind === 'revoke') this.setStatus(ids, 'revoked', 'Revoked by Maya: ' + d.reason);
+            else if (isQ) this.setStatus(ids, 'quarantined', 'Quarantined by Maya: ' + d.reason);
+            else this.setStatus(isAll ? this.descendants(D.tree, 'root').filter(i => i !== 'root') : ids, 'frozen', 'Frozen by Maya at ' + at + ': ' + d.reason);
+            this.addAlert(isAll ? 'Treasury' : d.label, `${verb} by Maya: ${d.reason}`, d.kind === 'revoke' ? 'none' : isQ ? 'quarantine' : 'freeze', tx);
+            const kills2 = d.key ? { ...s.kills, [d.key]: { text: `${verb === 'Freeze' ? 'Frozen' : verb === 'Quarantine' ? 'Quarantined' : 'Revoked'} ${d.label} at ${at}. Took effect in one transaction.`, tx } } : s.kills;
+            this.setState({ dlg: null, kills: kills2 });
+          } };
+      }
+      return { open: false };
+    })();
+
+    const csv = () => ['time,agent,vendor,amount,purpose,stage,tx,explorer', ...D.receipts.map(r => [r.createdAt, r.agent, r.payeeLabel, fmt(r.amount), JSON.stringify(r.purpose), r.stage, r.tx, r.explorerUrl].join(','))].join('\n');
+    const show = Object.fromEntries(Object.keys(SCREENS).map(k => [k, live && s.screen === k]));
+    return {
+      theme, kicker, title, show,
+      toggleTheme: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }),
+      nav: NAV.map(([label, href, key, gap]) => {
+        const cur = key === s.screen, badge = key === 'approvals' && pendingN ? String(pendingN) : '';
+        return { label, href, current: cur ? 'page' : undefined, bg: cur ? 'var(--color-bg)' : 'transparent', bar: cur ? 'var(--color-accent-700)' : 'transparent', gap: gap ? '12px' : '0', badge, badgeBg: badge ? 'var(--qm-amber)' : 'transparent' };
+      }),
+      previewOpts: ['live', 'loading', 'empty', 'error'].map(p => ({ label: cap1(p), on: s.preview === p ? 'true' : 'false', pick: () => this.setState({ preview: p }), bg: s.preview === p ? 'var(--color-text)' : 'transparent', fg: s.preview === p ? 'var(--color-bg)' : 'var(--color-text)' })),
+      isLoading: s.preview === 'loading' || (live && !s.data), isEmpty: s.preview === 'empty', isError: s.preview === 'error',
+      emptyCopy: EMPTY[s.screen], errorCopy: ERR[s.screen], retry: () => { this.setState({ preview: 'loading' }); setTimeout(() => this.setState({ preview: 'live' }), 900); },
+      frozenBanner: live && frozenTop ? `${frozenTop.delegateLabel} branch is frozen. ${frozenTop.statusReason}` : '',
+      stats: [
+        { label: 'Treasury balance', value: fmt(byId('root')?.remaining || 0), note: 'tUSD8 · Acme Corp', noteColor: 'var(--color-neutral-700)' },
+        { label: 'Spent today', value: '0.024', note: '3 payments', noteColor: 'var(--color-neutral-700)' },
+        { label: 'Spent this week', value: '0.034', note: 'of 0.100 granted to Growth', noteColor: 'var(--color-neutral-700)' },
+        { label: 'Active agents', value: String(D.tree.filter(n => n.kind === 'grant' && n.status === 'active').length), note: D.tree.filter(n => ['quarantined', 'frozen'].includes(n.status)).length + ' quarantined or frozen', noteColor: 'var(--color-accent)' },
+        { label: 'Pending approvals', value: String(pendingN), note: pendingN ? 'Oldest waiting 14 min' : 'Nothing waiting', noteColor: 'var(--color-accent-700)' }
+      ],
+      alertRows3: D.alerts.slice(0, 3).map(alertRow), alertRows: D.alerts.map(alertRow),
+      pendingApprovals: D.approvals.filter(a => a.status === 'pending' && !s.approvals[a.id]).map(a => ({ ...a, amountF: fmt(a.amount) })), noPending: !pendingN,
+      receiptRows5: D.receipts.slice(0, 5).map(recRow),
+      tiers: tiers.map((nodes, i) => ({ nodes, stem: i ? '20px' : '0', pad: i ? '20px' : '0', rule: i > 1 || (i === 1) ? '1px solid var(--color-divider)' : '0' })),
+      hasSel: !!selN, sel, closeSel: () => this.setState({ selId: null }),
+      approvalCards,
+      q: s.q, onQ: e => this.setState({ q: e.target.value }), fAgent: s.fAgent, onAgent: e => this.setState({ fAgent: e.target.value }), fStage: s.fStage, onStage: e => this.setState({ fStage: e.target.value }),
+      agentOpts: ['All agents', ...new Set(D.receipts.map(r => r.agent))], stageOpts: ['All stages', 'Signed', 'Submitted', 'Sequenced', 'Virtual', 'Verified', 'Failed'],
+      ledger: ledgerList, noLedger: !ledgerList.length, hasRc: !!rcR, rc, closeRc: () => this.setState({ rcId: null }),
+      copyRc: () => { navigator.clipboard?.writeText(rc.json).catch(() => {}); this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1400); }, copyRcLabel: s.copied ? 'Copied' : 'Copy',
+      exportCsv: () => this.download('acme-ledger.csv', csv(), 'text/csv'), exportJson: () => this.download('acme-ledger.json', JSON.stringify(D.receipts, null, 2), 'application/json'),
+      kills, dlg: dlgView
+    };
+  }
+}
+</script>
+</body>
+</html>

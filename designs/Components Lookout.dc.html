@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="_ds/modernist-b8f7557b-3ebc-4ddb-af2c-1d23c096a05a/styles.css">
+<style>
+body{margin:0}
+[data-theme]{--font-body:"Geist",system-ui,sans-serif;--font-heading:"Instrument Serif",Georgia,serif;--font-heading-weight:400}
+[data-theme="dark"]{--color-bg:#07090c;--color-surface:#10141a;--color-text:#ece6da;--color-accent:#ff5a4a;--color-divider:#ece6da2e;--color-neutral-100:#161b22;--color-neutral-200:#232a33;--color-neutral-300:#39414c;--color-neutral-500:#6b7380;--color-neutral-600:#8d877c;--color-neutral-700:#b3ab9d;--color-neutral-800:#d6cfc2;--color-neutral-900:#ece6da;--color-accent-100:#3a1410;--color-accent-200:#5c1d16;--color-accent-600:#ff8a7c;--color-accent-700:#ffb000;--color-accent-800:#ffd27a;--qm-amber:#ffb000;--qm-on-amber:#07090c}
+[data-theme="light"]{--color-bg:#eef0f2;--color-surface:#e1e5ea;--color-text:#0b0f14;--color-accent:#d8321f;--color-divider:#0b0f1429;--color-neutral-100:#f6f7f8;--color-neutral-200:#d3d8de;--color-neutral-300:#b9c0c8;--color-neutral-500:#7a828c;--color-neutral-600:#5f6670;--color-neutral-700:#4a515a;--color-neutral-800:#2a3038;--color-neutral-900:#0b0f14;--color-accent-100:#fde6e2;--color-accent-200:#f9c9c1;--color-accent-600:#b52412;--color-accent-700:#8a5a00;--color-accent-800:#5c3c00;--qm-amber:#0b0f14;--qm-on-amber:#ffb000}
+[data-theme] h1,[data-theme] h2,[data-theme] h3,[data-theme] h4{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-0.01em}
+[data-theme] .btn{font-family:"Geist",system-ui,sans-serif;font-weight:500;white-space:nowrap}
+[data-theme] .btn-primary{background:var(--qm-amber);color:var(--qm-on-amber)!important}
+a{color:var(--color-accent-700)}a:hover{color:var(--color-accent-800)}
+:focus-visible{outline:2px solid #ffb000;outline-offset:3px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);min-height:100vh;padding:clamp(20px,4vw,56px)">
+  <header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--color-divider);margin-bottom:8px">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <a href="Console Lookout.dc.html" style="font-size:13px">← Console</a>
+      <h1 style="margin:0;font-size:clamp(44px,6vw,80px);line-height:0.95">Components</h1>
+      <p style="margin:0;max-width:60ch;color:var(--color-neutral-800)">The seven shared pieces, every state. Props follow the brief's data shapes; amounts are atomic strings ("8000" = 0.008).</p>
+    </div>
+    <button class="btn btn-secondary" onClick="{{ toggleTheme }}" style="min-height:44px;color:var(--color-text)">{{ themeLabel }}</button>
+  </header>
+
+  <section style="padding:32px 0;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline"><h2 style="margin:0;font-size:36px">Tree node</h2><code style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">&lt;TreeNodeCard node={TreeNode} selected? onSelect /&gt;</code></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
+      <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="6">
+        <div style="background:var(--color-surface);border:1px solid {{ n.edge }};padding:12px 14px;display:flex;flex-direction:column;gap:7px;opacity:{{ n.op }}">
+          <span style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--color-neutral-700)">BUDGET</span><span style="font-size:11px;font-weight:600;padding:1px 7px;background:{{ n.bg }};color:{{ n.fg }};border:1px {{ n.line }} {{ n.bd }}">{{ n.icon }} {{ n.label }}</span></span>
+          <span style="font-family:'Instrument Serif',serif;font-size:24px;line-height:1">Research</span>
+          <span style="font-size:12px;color:var(--color-neutral-700)">from Growth · per 24 h</span>
+          <span style="height:6px;background:var(--color-neutral-200);display:block"><span style="display:block;height:100%;width:{{ n.pct }};background:{{ n.bar }}"></span></span>
+          <span style="font-size:12px;font-variant-numeric:tabular-nums">{{ n.left }} left of 0.050</span>
+          <span style="font-size:11px;color:var(--color-neutral-700)">{{ n.reason }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:32px 0;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline"><h2 style="margin:0;font-size:36px">Finality chip</h2><code style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">&lt;FinalityChip stage={Receipt['stage']} /&gt;</code></div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start">
+      <sc-for list="{{ chips }}" as="c" hint-placeholder-count="6">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid {{ c.bd }};color:{{ c.fg }};padding:2px 8px 2px 6px;font-size:12px;align-self:flex-start"><span style="display:inline-flex;gap:2px" aria-hidden="true"><sc-for list="{{ c.cells }}" as="x" hint-placeholder-count="5"><span style="width:5px;height:10px;background:{{ x }}"></span></sc-for></span>{{ c.label }}</span>
+          <span style="font-size:11px;color:var(--color-neutral-700)">{{ c.note }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:32px 0;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline"><h2 style="margin:0;font-size:36px">Refusal card</h2><code style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">&lt;RefusalCard reason tried rule budgetLeft tx explorerUrl /&gt;</code></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px">
+      <div style="border:1px solid var(--color-accent);background:var(--color-surface)">
+        <div style="padding:18px 20px;border-bottom:1px solid var(--color-accent);display:flex;flex-direction:column;gap:4px">
+          <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--color-accent)">BLOCKED BY THE CHAIN</span>
+          <span style="font-family:'Instrument Serif',serif;font-size:36px;line-height:1">This payee isn't verified.</span>
+        </div>
+        <div style="padding:6px 20px 16px;font-size:14px;display:flex;flex-direction:column">
+          <div style="display:flex;flex-wrap:wrap;gap:2px 16px;padding:8px 0;border-bottom:1px solid var(--color-divider)"><span style="flex:0 0 120px;color:var(--color-neutral-700)">You tried</span><span>Pay 5.000 tUSD8 to ShadyData</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:2px 16px;padding:8px 0;border-bottom:1px solid var(--color-divider)"><span style="flex:0 0 120px;color:var(--color-neutral-700)">Rule that held</span><span>Only verified vendors can be paid.</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:2px 16px;padding:8px 0;border-bottom:1px solid var(--color-divider)"><span style="flex:0 0 120px;color:var(--color-neutral-700)">Your budget</span><span>Unchanged · 0.032 left</span></div>
+          <a href="https://explorer.example/tx/0x7a31c0de" style="padding-top:10px;font-family:'Geist Mono',monospace;font-size:12px">On-chain record · 0x7a31…c0de ↗</a>
+        </div>
+      </div>
+      <div style="border:1px solid var(--color-divider);background:var(--color-surface);display:flex;flex-direction:column;gap:6px;padding:16px 18px">
+        <span style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--color-accent)">COMPACT · IN FEEDS AND LOGS</span>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--color-divider)"><span style="font-size:11px;font-weight:600;letter-spacing:0.06em;padding:2px 8px;background:var(--color-accent);color:#fff">BLOCKED</span><span style="font-size:14px">Over the budget's cap</span><a href="https://explorer.example/tx/0x1" style="font-family:'Geist Mono',monospace;font-size:12px;margin-left:auto">0x1a2b…9c0d ↗</a></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--color-divider)"><span style="font-size:11px;font-weight:600;letter-spacing:0.06em;padding:2px 8px;background:var(--color-accent);color:#fff">BLOCKED</span><span style="font-size:14px">Payment already used</span><a href="https://explorer.example/tx/0x2" style="font-family:'Geist Mono',monospace;font-size:12px;margin-left:auto">0x2b3c…8b1e ↗</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:32px 0;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline"><h2 style="margin:0;font-size:36px">Receipt row</h2><code style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">&lt;ReceiptRow receipt={Receipt} onOpen /&gt;</code></div>
+    <div>
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 0;border-bottom:1px solid var(--color-divider);font-size:14px">
+          <span style="flex:0 0 48px;font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">{{ r.time }}</span>
+          <span style="flex:1 1 200px"><strong style="font-weight:600">{{ r.agent }}</strong> → {{ r.payee }}</span>
+          <span style="flex:0 0 60px;font-variant-numeric:tabular-nums">{{ r.amount }}</span>
+          <span style="flex:1 1 120px;color:var(--color-neutral-800)">{{ r.purpose }}</span>
+          <span style="flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid {{ r.bd }};color:{{ r.fg }};padding:2px 8px 2px 6px;font-size:12px"><span style="display:inline-flex;gap:2px" aria-hidden="true"><sc-for list="{{ r.cells }}" as="x" hint-placeholder-count="5"><span style="width:5px;height:10px;background:{{ x }}"></span></sc-for></span>{{ r.stage }}</span>
+          <a href="https://explorer.example/tx/0x" style="flex:0 0 100px;font-family:'Geist Mono',monospace;font-size:12px">{{ r.tx }} ↗</a>
+          <sc-if value="{{ r.pending }}" hint-placeholder-val="{{ false }}"><span style="flex-basis:100%;font-size:12px;font-weight:600">Still settling. Don't pay again.</span></sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:32px 0;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline"><h2 style="margin:0;font-size:36px">Kill-switch button</h2><code style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">&lt;KillSwitch scope="branch"|"agent"|"treasury" target onConfirm(reason) /&gt;</code></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;color:var(--color-neutral-700)">Branch · default</span><button class="btn" style="min-height:48px;justify-content:flex-start;border:1px solid var(--color-text);color:var(--color-text)">❄︎ Freeze Growth</button></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;color:var(--color-neutral-700)">Agent · default</span><button class="btn" style="min-height:48px;justify-content:flex-start;border:1px solid var(--color-accent);color:var(--color-accent)">▲ Quarantine Research</button></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;color:var(--color-neutral-700)">Treasury · default</span><button class="btn" style="min-height:48px;justify-content:flex-start;background:var(--color-accent);color:#fff">■ Freeze everything</button></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;color:var(--color-neutral-700)">Submitting</span><button class="btn" disabled="{{ true }}" style="min-height:48px;justify-content:flex-start;border:1px solid var(--color-text);color:var(--color-text)">Freezing…</button></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;color:var(--color-neutral-700)">Done</span><div role="status" style="font-size:13px;display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:var(--color-neutral-200)"><strong style="font-weight:600">❄︎ Frozen Growth at 10:35</strong><a href="https://explorer.example/tx/0xe1f0" style="font-family:'Geist Mono',monospace;font-size:12px">0xe1f0…22c1 ↗</a></div></div>
+    </div>
+    <div style="max-width:460px;border-top:3px solid var(--color-accent);background:var(--color-surface);padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-lg)">
+      <span style="font-size:11px;color:var(--color-neutral-700)">Confirm step (dialog)</span>
+      <span style="font-family:'Instrument Serif',serif;font-size:30px;line-height:1">Freeze Growth?</span>
+      <span style="font-size:14px">Growth and every budget below it stop immediately, in one transaction. You can unfreeze later.</span>
+      <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:var(--color-neutral-700)">Reason (saved with the transaction)</span><textarea class="input" style="background:var(--color-bg);min-height:60px">Research hijacked by a prompt injection</textarea></label>
+      <div style="display:flex;gap:8px"><button class="btn" style="min-height:44px;background:var(--color-accent);color:#fff">Freeze</button><button class="btn btn-secondary" style="min-height:44px;color:var(--color-text)">Cancel</button></div>
+    </div>
+  </section>
+
+  <section style="padding:32px 0;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline"><h2 style="margin:0;font-size:36px">Approval card</h2><code style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">&lt;ApprovalCard approval={Approval} vendor={Vendor} onApprove onReject /&gt;</code></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px">
+      <sc-for list="{{ approvals }}" as="a" hint-placeholder-count="2">
+        <article style="border:1px solid var(--color-divider);border-top:3px solid {{ a.top }};background:var(--color-surface);padding:16px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.12em;color:var(--color-neutral-700)"><span>PAYMENT OVER LIMIT</span><span>{{ a.state }}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span><strong style="font-weight:600">Research</strong> asks to pay</span><span style="font-family:'Instrument Serif',serif;font-size:38px;line-height:1">0.010</span></div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="font-family:'Instrument Serif',serif;font-size:20px">MarketData</span><span style="font-size:11px;font-weight:600;padding:1px 7px;background:var(--color-text);color:var(--color-bg)">✓ Verified</span></div>
+          <div style="font-size:14px;padding:10px 12px;background:var(--color-bg)"><span style="color:var(--color-neutral-700)">Why it's here: </span>Over Research's 0.008 per-purchase limit by 0.002.</div>
+          <sc-if value="{{ a.pending }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:8px"><button class="btn btn-primary" style="min-height:44px">Approve once</button><button class="btn btn-secondary" style="min-height:44px;color:var(--color-text)">Reject</button></div></sc-if>
+          <sc-if value="{{ a.done }}" hint-placeholder-val="{{ false }}"><div role="status" style="font-size:14px;padding-top:8px;border-top:1px solid var(--color-divider);display:flex;flex-direction:column;gap:2px"><strong style="font-weight:600;color:var(--color-accent-700)">Approved once</strong><span>One-time permission: MarketData · exactly 0.010 · until 10:26.</span><a href="https://explorer.example/tx/0x91be" style="font-family:'Geist Mono',monospace;font-size:12px">0x91be…4410 ↗</a></div></sc-if>
+        </article>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:32px 0;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline"><h2 style="margin:0;font-size:36px">Verified badge</h2><code style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--color-neutral-700)">&lt;VerifiedBadge verified score? reason? /&gt;</code></div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+      <span style="font-size:11px;font-weight:600;padding:2px 8px;background:var(--color-text);color:var(--color-bg)">✓ Verified</span>
+      <span style="font-size:11px;font-weight:600;padding:2px 8px;background:var(--color-text);color:var(--color-bg)">✓ Verified · 92</span>
+      <span style="font-size:11px;font-weight:600;padding:1px 8px;border:1px dashed var(--color-text)">Unverified</span>
+      <span style="font-size:11px;font-weight:600;padding:1px 8px;border:1px dashed var(--color-accent);color:var(--color-accent)">Unverified · 20 · can't be paid</span>
+    </div>
+    <p style="margin:0;font-size:13px;color:var(--color-neutral-700);max-width:70ch">Meaning never rides on colour alone: verified is a filled badge with a check; unverified is dashed and spelled out. Status chips pair an icon with a word (■ Active, ❄︎ Frozen, ▲ Quarantined, ✕ Revoked, ◌ Expired, ● Used up).</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark'|'light'&quot;}}">
+class Component extends DCLogic {
+  state = { theme: null };
+  renderVals() {
+    const theme = this.state.theme ?? this.props.theme ?? 'dark';
+    const ink = 'var(--color-text)', off = 'var(--color-neutral-300)', amber = 'var(--color-accent-700)', red = 'var(--color-accent)';
+    const S = [
+      ['Active', '■', 'transparent', ink, ink, 'solid', 64, ink, '', 1],
+      ['Frozen', '❄︎', 'var(--color-neutral-200)', ink, 'var(--color-neutral-200)', 'solid', 64, 'var(--color-neutral-500)', 'Frozen by Maya at 10:35', 1],
+      ['Quarantined', '▲', 'transparent', red, red, 'solid', 64, red, 'Lookout: 3 refusals in 10 min', 1],
+      ['Revoked', '✕', 'transparent', 'var(--color-neutral-700)', 'var(--color-neutral-500)', 'dashed', 80, ink, 'Revoked by Maya: trial ended', 0.6],
+      ['Expired', '◌', 'transparent', 'var(--color-neutral-700)', 'var(--color-neutral-500)', 'dashed', 18, ink, 'Expired 24 Nov 09:00', 0.6],
+      ['Used up', '●', 'var(--color-neutral-200)', 'var(--color-neutral-800)', 'var(--color-neutral-200)', 'solid', 0, ink, 'Nothing left to spend', 1]
+    ];
+    const STG = ['Signed', 'Submitted', 'Sequenced', 'Virtual', 'Verified'];
+    const NOTES = ['instant', '~1 s', '~15 s', '~30 min', '~80 min, proven'];
+    const cells = i => STG.map((_, k) => (k <= i ? (i === 4 ? amber : ink) : off));
+    return {
+      theme, themeLabel: theme === 'dark' ? 'Day theme' : 'Night theme', toggleTheme: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }),
+      nodes: S.map(([label, icon, bg, fg, bd, line, pct, bar, reason, op]) => ({ label, icon, bg, fg, bd, line, pct: pct + '%', bar, reason, op, left: (0.05 * pct / 100).toFixed(3), edge: label === 'Active' ? amber : 'var(--color-divider)' })),
+      chips: [...STG.map((label, i) => ({ label, note: NOTES[i], cells: cells(i), bd: 'var(--color-divider)', fg: ink })), { label: 'Failed', note: 'not charged, safe to retry', cells: STG.map(() => red), bd: red, fg: red }],
+      rows: [
+        { time: '10:16', agent: 'Research', payee: 'MarketData', amount: '0.010', purpose: 'Market size report', stage: 'Sequenced', cells: cells(2), bd: 'var(--color-divider)', fg: ink, tx: '0x91be…4410', pending: false },
+        { time: '10:16', agent: 'Research', payee: 'DocParse', amount: '0.004', purpose: 'PDF to text', stage: 'Submitted', cells: cells(1), bd: 'var(--color-divider)', fg: ink, tx: '0x77c1…0b3e', pending: true },
+        { time: '09:20', agent: 'Translator', payee: 'LinguaCheck', amount: '0.006', purpose: 'Glossary check', stage: 'Verified', cells: cells(4), bd: 'var(--color-divider)', fg: ink, tx: '0x3c09…a17b', pending: false }
+      ],
+      approvals: [{ state: 'PENDING', top: amber, pending: true, done: false }, { state: 'APPROVED', top: 'var(--color-divider)', pending: false, done: true }]
+    };
+  }
+}
+</script>
+</body>
+</html>
