@@ -36,6 +36,19 @@ depth = 64
 [profile.ci.fuzz]
 runs = 1000
 
+# Phase 5 security pass: the invariant suite (I1-I7) at 100,000 runs. Opt-in only, CI keeps the default 256.
+#   FOUNDRY_PROFILE=deep forge test --match-path "test/invariant/*"
+# Inherits everything else from [profile.default], so bytecode (and the CREATE2 addresses) don't change.
+[profile.deep]
+
+[profile.deep.fuzz]
+runs = 10000
+
+[profile.deep.invariant]
+runs = 100000
+depth = 64
+fail_on_revert = false
+
 [rpc_endpoints]
 aevum = "https://rpc-test.qday.info"
 fork = "http://127.0.0.1:8555"

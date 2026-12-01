@@ -50,7 +50,8 @@ export async function POST(request: Request): Promise<Response> {
   if (r.headers?.["content-type"]) headers.set("content-type", r.headers["content-type"]);
   let upstream: Response;
   try {
-    upstream = await fetch(url, { method, headers, body: method === "POST" ? r.body : undefined, cache: "no-store", signal: AbortSignal.timeout(60_000) });
+    // redirect: "manual": an allowlisted origin must not be able to bounce the relay to a host outside the allowlist.
+    upstream = await fetch(url, { method, headers, body: method === "POST" ? r.body : undefined, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(60_000) });
   } catch {
     return fail(502, `Couldn't reach ${url.origin}.`);
   }

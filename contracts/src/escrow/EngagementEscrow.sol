@@ -117,11 +117,14 @@ contract EngagementEscrow {
     }
 
     /// @notice Return the fee to the buyer after the deadline, or immediately if the validator failed the work.
-    ///         Anyone may call; funds only ever go back to the buyer.
+    ///         Anyone may call; funds only ever go back to the buyer. Work the agreed validator has passed is never
+    ///         refundable, even after the deadline: it can only be released (Phase 5 fix, see
+    ///         docs/security/slither-phase5.md, finding QM-01).
     function refund(bytes32 id) external {
         Engagement storage e = _funded(id);
         (bool answered, uint8 response) = _validationResult(e.terms);
-        bool failed = answered && response < e.terms.minResponse;
+        if (answered && response >= e.terms.minResponse) revert NotRefundable();
+        bool failed = answered;
         if (!failed && block.timestamp <= e.terms.deadline) revert NotRefundable();
         e.status = Status.Refunded;
         uint256 amount = e.terms.amount;
