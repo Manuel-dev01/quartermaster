@@ -2,6 +2,14 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-12-01 (afternoon): Phase 5 started: docs, soak live on Aevum, security pass running
+- **Docs** (`e3b2070`): README rewrite (Mermaid diagrams, Aevum addresses, 20 curated txs, integrations, limitations), `docs/api/*` (SDK, facilitator, gateway, MCP), `docs/EVIDENCE.md`, docs index, ecosystem drafts (Discord post, 10 QDay issue drafts, npm publish plan). Drift fixes (`b6c416c`).
+- **Gaps closed** (`32b14c9`): vendor reputation from `VerifiedPayeeRegistry.scores`, revoke from the drawer (treasury UserOp / sandbox issuer), setup wizard first budget (Kernel EIP-712 signature checked on chain) + fund + first payment. Sandbox issuer funded 0.002 tQDAY [0xb38534d2…](https://explorer-test.qday.info/tx/0xb38534d226398575ab2727ebd48b881fc203a4806ff2ff70d4cec08cf7bddf19); ops +0.04 [0xa32626ab…](https://explorer-test.qday.info/tx/0xa32626ab56947b7ce21841f37ab583b80bdfaf448908bc123b574fdc54cb0916); relayer +0.3 [0xc5e55d2f…](https://explorer-test.qday.info/tx/0xc5e55d2f94c8a5cf4095e49b2b6e82c974fdf2a3322806c7d23d3d47b82af9ba).
+- **Soak** (`67e96d0`): scripted agents pay a 0.0001 tUSD8 MarketData tick through the public facilitator; fork 50/50 settled per layout (2-level 542k gas, 3-level 640k). **Live on Aevum since 15:55 UTC** (flat layout, soak-1..3 keys in the Railway vault, scoped signer token, root grants signed off-chain by qm-cfo: 0.15 tUSD8 total, 0.12/day, to 2026-12-15, run `0x25cfe271…`); first 4/4 settled. Relayer +0.45 tQDAY [0xf54f54e9…](https://explorer-test.qday.info/tx/0xf54f54e9b2139c80573160893053897a8e570252f1aee97b856c37c14c925c06); gas cap 0.6 tQDAY. Stats: `<backend>/soak/stats`.
+- **Finding:** all treasury-paid payments share the facilitator's per-payer rate limit (60/min); the soak now treats `rate_limited` as transient.
+- **Faucet:** Discord faucet is once per account (already used 19 Nov to qm-ops); the web faucet fails the bot check for the owner. qm-ops is down to ~0.08 tQDAY.
+- **Owner decisions pending:** DelegationManager/registry ownership (qm-ops EOA can pause), vendor agent-card URIs still localhost, making the repo public.
+
 ## 2026-12-01: console redesigned from Claude Design; gateway stats, lineage and kill reset; G4 re-run 14.4 s
 - **Design system + screens** from the owner's Claude Design "Lookout" exports (`designs/`): tokens/themes, shared components, `/design` gallery (`657db9a`); Landing, Try-it, Story mode, Console (overview, tree, approvals, receipts, alerts), Lab (red team, policy, setup), Directory (vendors, developers) (`374e673`).
 - **Gateway (Railway redeployed):** `GET /api/stats`, `GET /api/receipts/:id/lineage`, `POST /api/kill/reset` (treasury UserOp: cfo signs, ops relays; ~110k gas on fork), `Receipt.purposeText`, `TreeNode.breaker`. 36 unit + 15 fork tests.
