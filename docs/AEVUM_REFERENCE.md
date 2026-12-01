@@ -63,3 +63,5 @@ Re-verify any time with `bash scripts/probe-aevum.sh`.
   - Source: https://github.com/erc-8004/erc-8004-contracts
 - **QDay planned API** (match it with a shim): `createSessionKey({ smartAccount, permissions: { target, selector, valueLimit, validUntil } })`. The Payment Agent fields are `maxSinglePayment`, `maxDailySpend`, `allowedRecipients`. Webhooks are HMAC-SHA256 with the header `x-qday-signature`.
 - **QDay post-quantum, Phase 2 (2027):** ML-DSA-65 verify and hybrid ECDSA+ML-DSA-65 precompiles, called as `abi.encode(publicKey, message, signature)` → bool. Public key 1,952 bytes; signature 3,309 bytes. The address is not yet published.
+
+- **JSON-RPC batch limit: 100 calls** (cdk-erigon `--rpc.batch.limit`). A batch of 101+ returns a single error object (`batch limit 100 exceeded`) instead of an array. Split larger batches (found 2026-12-01 when the receipts service's finality poll grew past 100 pending blocks during the soak).

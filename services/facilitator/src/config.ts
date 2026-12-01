@@ -88,7 +88,8 @@ export interface Built {
 
 /** Wire RPC client, signer, ledger and facilitator from config. */
 export async function build(cfg: Config, log?: (e: Record<string, unknown> & { level: string; msg: string }) => void): Promise<Built> {
-  const client = createPublicClient({ transport: http(cfg.rpcUrl, { batch: cfg.rpcBatch, retryCount: 0, timeout: 15_000 }) }) as PublicClient;
+  // Aevum's node refuses JSON-RPC batches over 100 calls (--rpc.batch.limit); viem's default batch is 1,000.
+  const client = createPublicClient({ transport: http(cfg.rpcUrl, { batch: cfg.rpcBatch ? { batchSize: 100 } : false, retryCount: 0, timeout: 15_000 }) }) as PublicClient;
   const chainId = await client.getChainId();
   const deployment = loadDeploymentFile(cfg.deploymentsFile, chainId);
   const signer = await loadSigner(cfg, chainId);

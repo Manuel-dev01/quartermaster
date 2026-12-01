@@ -34,7 +34,17 @@ export class HttpZkevmClient implements ZkevmClient {
     this.attempts = opts.attempts ?? 3;
   }
 
+  /** Aevum's node (cdk-erigon) refuses JSON-RPC batches over 100 calls (`--rpc.batch.limit`), so larger polls are split. */
+  static readonly MAX_BATCH = 100;
+
   async batch(calls: RpcCall[]): Promise<unknown[]> {
+    if (calls.length <= HttpZkevmClient.MAX_BATCH) return this.batchOnce(calls);
+    const out: unknown[] = [];
+    for (let i = 0; i < calls.length; i += HttpZkevmClient.MAX_BATCH) out.push(...(await this.batchOnce(calls.slice(i, i + HttpZkevmClient.MAX_BATCH))));
+    return out;
+  }
+
+  private async batchOnce(calls: RpcCall[]): Promise<unknown[]> {
     const body = JSON.stringify(calls.map(([method, params], id) => ({ jsonrpc: "2.0", id, method, params })));
     let last: unknown;
     for (let i = 0; i < this.attempts; i++) {
@@ -42,7 +52,10 @@ export class HttpZkevmClient implements ZkevmClient {
         const res = await fetch(this.url, { method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(this.timeoutMs) });
         if (!res.ok) throw new RpcError(`the RPC answered HTTP ${res.status}`);
         const out = (await res.json()) as { id: number; result?: unknown; error?: { message: string } }[];
-        if (!Array.isArray(out)) throw new RpcError("the RPC didn't return a batch response");
+        if (!Array.isArray(out)) {
+          const msg = (out as { error?: { message?: string } } | null)?.error?.message;
+          throw new RpcError(msg ? `the RPC refused the batch: ${msg}` : "the RPC didn't return a batch response");
+        }
         out.sort((a, b) => a.id - b.id);
         return out.map((r) => {
           if (r.error) throw new RpcError(`the RPC rejected a call: ${r.error.message}`);
