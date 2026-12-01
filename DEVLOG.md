@@ -2,6 +2,13 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-12-01: console redesigned from Claude Design; gateway stats, lineage and kill reset; G4 re-run 14.4 s
+- **Design system + screens** from the owner's Claude Design "Lookout" exports (`designs/`): tokens/themes, shared components, `/design` gallery (`657db9a`); Landing, Try-it, Story mode, Console (overview, tree, approvals, receipts, alerts), Lab (red team, policy, setup), Directory (vendors, developers) (`374e673`).
+- **Gateway (Railway redeployed):** `GET /api/stats`, `GET /api/receipts/:id/lineage`, `POST /api/kill/reset` (treasury UserOp: cfo signs, ops relays; ~110k gas on fork), `Receipt.purposeText`, `TreeNode.breaker`. 36 unit + 15 fork tests.
+- **Railway:** service-instance settings now carry the Dockerfile path, `/livez` healthcheck and restart policy (config files deprecated from 2026-12-01; they had never been linked) (`39502c1`).
+- **G4 re-run on the live redesigned console:** landing → settled on Aevum **14.4 s**, three break-it attempts refused (`docs/evidence/G4-44005.md`).
+- **Open:** repo is private, so the developers page's clone/docs links won't work for judges until the owner makes it public; revoke from the drawer needs the granting agent's key (disabled); vendor reputation score isn't served by the API; setup wizard's first budget is described but not signed.
+
 ## 2026-11-21 (morning): GATE G4 PASSED on the public deployment (Railway + Vercel)
 - **Live:** console https://quartermaster-console.vercel.app (Vercel); backend https://backend-production-0fb17e65.up.railway.app (Railway: one service, supervisor + edge, 7 services healthy, `/healthz`).
 - **G4:** first-time visitor, phone viewport, nothing installed: landing → settled payment on Aevum in **25.7 s** ([0xcac996e8…](https://explorer-test.qday.info/tx/0xcac996e82bba56d7eae4ba371657b5424bf558f010aff1ed974d3b7d0885f387)); ShadyData, over-cap and replay all refused by the real stack. Evidence `docs/evidence/G4-44005.md` + screenshots.
