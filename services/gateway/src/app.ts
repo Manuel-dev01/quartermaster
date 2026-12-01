@@ -37,6 +37,8 @@ export interface AppDeps {
   adminTokens: string[];
   corsOrigins: string[];
   trustProxy: boolean;
+  /** Trusted proxies that each append one X-Forwarded-For entry (e.g. 2 = Railway's proxy + our edge). */
+  trustedHops?: number;
   info: InfoService;
   tree: TreeService;
   receipts: ReceiptsService;
@@ -111,7 +113,9 @@ export function createGatewayApp(d: AppDeps) {
   };
   const ipOf = (c: Context) => {
     if (d.trustProxy) {
-      const f = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+      // Never the first entry: a client can send any X-Forwarded-For it likes. Each trusted proxy appends the address
+      // it saw, so the client is `trustedHops` entries from the right (QM-03, docs/security).
+      const f = clientIpFromForwarded(c.req.header("x-forwarded-for"), d.trustedHops ?? 1);
       if (f) return f;
     }
     try {
@@ -296,4 +300,14 @@ export function createGatewayApp(d: AppDeps) {
   });
 
   return app;
+}
+
+/**
+ * The client address from an X-Forwarded-For chain when `hops` trusted proxies each appended the address they saw:
+ * the entry `hops` from the right. Entries further left are whatever the client sent and are never trusted.
+ */
+export function clientIpFromForwarded(header: string | undefined, hops: number): string | undefined {
+  const parts = (header ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  if (!parts.length) return undefined;
+  return parts[Math.max(0, parts.length - Math.max(1, hops))];
 }

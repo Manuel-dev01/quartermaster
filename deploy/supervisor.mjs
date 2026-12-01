@@ -128,7 +128,10 @@ const SERVICES = {
       QM_APPROVALS_DB: `${DATA}/approvals-${CHAIN}.sqlite`,
       QM_SANDBOX_ROOT_FILE: `${DATA}/sandbox-root-${CHAIN}.json`,
       QM_FACILITATOR_DB: `${DATA}/facilitator-${CHAIN}.sqlite`, // the gateway's observer opens it read-only
-      QM_GATEWAY_TRUST_PROXY: "1", // behind this edge: the client IP is the first X-Forwarded-For hop
+      QM_GATEWAY_TRUST_PROXY: "1",
+      // The host's proxy (Railway/Fly) and this edge each append one X-Forwarded-For entry: the client is 2 from the right.
+      // Set QM_GATEWAY_TRUSTED_HOPS=1 when nothing sits in front of the edge.
+      QM_GATEWAY_TRUSTED_HOPS: process.env.QM_GATEWAY_TRUSTED_HOPS ?? "2",
       ...(process.env.QM_PUBLIC_URL
         ? {
             QM_VENDORS_PUBLIC_URL: `${process.env.QM_PUBLIC_URL.replace(/\/$/, "")}/vendors`,

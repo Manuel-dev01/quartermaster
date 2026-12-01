@@ -186,7 +186,7 @@ reconciles with `authorizationState` and the tx receipt, and never sends a secon
 | Facilitator gas drain (payloads valid at verify that revert at settle) | Simulated before sending, with per-payer and global token buckets (`PaymentRateLimiter`) and a relayer gas alert below 0.05 tQDAY (`healthcheck.sh`). |
 | Judge sandbox abuse | One live session per address; 5 per IP per hour; 20 per minute overall; 1 tUSD8 of caps per day off-chain; 0.5 per day and 1 in total on chain; optional captcha (gateway `app.test.ts` "daily budget and per-IP limits"). |
 | Setup wizard (ops pays gas) | 5 per IP per hour and 30 per hour overall; only plans the gateway built; simulated first. |
-| Policy assistant (DeepSeek spend) | 30 per IP per hour. **QM-03:** the gateway takes the *first* `X-Forwarded-For` hop, which the client controls behind Railway plus the edge, so per-IP limits can be spoofed. The global caps still bound the sandbox and setup; the policy preview has no global cap. Fix in CHECKLIST O5. |
+| Policy assistant (DeepSeek spend) | 30 per IP per hour. **QM-03 (fixed):** the gateway takes the client address a fixed number of trusted hops from the right of `X-Forwarded-For` (Railway + the edge = 2), so a spoofed first entry is ignored. The global caps still bound the sandbox and setup; the policy preview has no global cap. Fix in CHECKLIST O5. |
 | Validator never answers an escrow | A bare 0 counts as pending, and the buyer is refunded after the deadline (`test_pendingRequestIsNotAFailingScore`). |
 | Guardian over-trips | A guardian can only stop things; only the realm can reset (`test_breaker_revokedGuardianLosesPower`, `testFuzz_breaker_onlyGuardianOrRealmCanTrip`). |
 

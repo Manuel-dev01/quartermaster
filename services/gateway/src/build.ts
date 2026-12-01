@@ -148,6 +148,7 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     adminTokens: cfg.adminTokens,
     corsOrigins: cfg.corsOrigins,
     trustProxy: cfg.trustProxy,
+    trustedHops: cfg.trustedHops,
     info,
     tree,
     receipts,

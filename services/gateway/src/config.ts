@@ -54,6 +54,7 @@ export interface GatewayConfig {
   approvalsDb?: string;
   corsOrigins: string[];
   trustProxy: boolean;
+  trustedHops: number;
   /** Broadcasting on Aevum 44005 needs QM_GATEWAY_LIVE=1 (kills, escrow funding, setup submits, runs). */
   live: boolean;
   treeCacheMs: number;
@@ -134,6 +135,7 @@ export function readGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gateway
       .map((s) => s.trim())
       .filter(Boolean),
     trustProxy: env.QM_GATEWAY_TRUST_PROXY === "1",
+    trustedHops: num(env.QM_GATEWAY_TRUSTED_HOPS, 1),
     live: env.QM_GATEWAY_LIVE === "1",
     treeCacheMs: num(env.QM_GATEWAY_TREE_CACHE_MS, 2_000),
     treeHideAfterSeconds: num(env.QM_GATEWAY_TREE_HIDE_AFTER_S, 24 * 3_600),
