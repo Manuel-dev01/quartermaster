@@ -26,6 +26,11 @@ export interface TreeDeps {
   indexerUrl?: string;
   /** CFO single-use grants from the approvals store. */
   approvalGrants?: () => ApprovalGrantFeed[];
+  /** Additive: more treasuries whose trees to follow (visitor treasuries created through the setup wizard). */
+  treasuries?: () => Address[];
+  /** Additive: who can revoke a link through the gateway, and the disableDelegation tx if the gateway sent one. */
+  revokeBy?: (delegator: Address) => "treasury" | "issuer" | null;
+  revokedTx?: (hash: Hex) => Hex | null;
   cacheMs: number;
   hideAfterSeconds: number;
   maxNodes?: number;
@@ -73,17 +78,31 @@ export class TreeService {
     return d.caveats.some((c) => isAddressEqual(c.enforcer, this.d.ctx.dep.RedeemerEnforcer));
   }
 
+  /** Every treasury the tree follows: the demo treasury first, then visitor treasuries. */
+  private treasurySet(): Address[] {
+    const out = [this.d.treasury];
+    for (const t of this.d.treasuries?.() ?? []) if (!out.some((x) => isAddressEqual(x, t))) out.push(getAddress(t));
+    return out;
+  }
+
+  /** Re-sync the registry's feeds (indexer events, approval grants) without building the tree. */
+  async syncSources(): Promise<void> {
+    await this.syncIndexer().catch((e: unknown) => this.d.log?.("tree: indexer sync skipped", { err: e instanceof Error ? e.message : String(e) }));
+    for (const g of this.d.approvalGrants?.() ?? []) this.d.registry.put(g.delegation, { kind: "approval", label: g.label, source: "approvals" });
+  }
+
   /** Pull new RedeemedDelegation events (full delegations, minus signatures) from the indexer. */
   async syncIndexer(maxPages = 10): Promise<number> {
     if (!this.d.indexerUrl) return 0;
     const key = "indexer:redeemed:afterId";
     let after = Number(this.d.registry.getKv(key) ?? 0);
     let added = 0;
+    const ts = this.treasurySet();
     for (let page = 0; page < maxPages; page++) {
       const r = await fetchJson<{ items: RedeemedEvent[]; nextAfterId: number }>("indexer", `${this.d.indexerUrl}/events?name=RedeemedDelegation&afterId=${after}&limit=500`, { timeoutMs: 5_000 });
       for (const e of r.items) {
         const root = e.args.rootDelegator;
-        if (!root || !isAddressEqual(getAddress(root), this.d.treasury) || !e.args.delegation) continue;
+        if (!root || !ts.some((t) => isAddressEqual(getAddress(root), t)) || !e.args.delegation) continue;
         let del: Delegation;
         try {
           del = delegationFromJson({ ...e.args.delegation, signature: "0x" });
@@ -109,13 +128,9 @@ export class TreeService {
   }
 
   private async build(): Promise<Tree> {
-    const { registry, labels, treasury, ctx } = this.d;
-    try {
-      await this.syncIndexer();
-    } catch (e) {
-      this.d.log?.("tree: indexer sync skipped", { err: e instanceof Error ? e.message : String(e) });
-    }
-    for (const g of this.d.approvalGrants?.() ?? []) registry.put(g.delegation, { kind: "approval", label: g.label, source: "approvals" });
+    const { registry, labels, ctx } = this.d;
+    await this.syncSources();
+    const ts = this.treasurySet();
 
     // everything that descends from our treasury, through known links
     const all = new Map(registry.all().map((e) => [e.hash.toLowerCase(), e]));
@@ -127,9 +142,12 @@ export class TreeService {
       }
       return undefined;
     };
+    const treasuryOf = new Map<string, Address>();
     const ours = [...all.values()].filter((e) => {
       const r = rootOf(e);
-      return r !== undefined && isAddressEqual(r.delegation.delegator, treasury);
+      const t = r && ts.find((x) => isAddressEqual(r.delegation.delegator, x));
+      if (t) treasuryOf.set(e.hash.toLowerCase(), t);
+      return Boolean(t);
     });
     if (!ours.length) return { updatedAt: iso(this.now()), nodes: [] };
 
@@ -192,6 +210,9 @@ export class TreeService {
         status: block?.status ?? "active",
         statusReason: block?.reason ?? null,
         breaker: block?.breaker ?? null,
+        revokeBy: this.d.revokeBy?.(getAddress(e.delegation.delegator)) ?? null,
+        revokedTx: this.d.revokedTx?.(e.hash) ?? null,
+        treasury: treasuryOf.get(e.hash.toLowerCase()),
         caveats: describeDelegation(ctx, e.delegation).map((l) => labels.annotate(l)),
         createdAt: iso(e.createdAt),
         _active: !block,

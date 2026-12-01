@@ -1,9 +1,9 @@
 /** Read routes that proxy or assemble: health, org, vendors (catalog + ERC-8004 check), alerts, settlements. */
 import { readFileSync } from "node:fs";
 import { erc20Abi, getAddress, isAddress, type Address } from "viem";
-import { checkPayeeAgent, type PayeePolicy, type QmContext } from "@quartermaster/sdk";
+import { checkPayeeAgent, payeeScore, type PayeePolicy, type QmContext } from "@quartermaster/sdk";
 import { TUSD8 } from "@quartermaster/x402-aevum";
-import type { Alert, Health, Org, Settlement, Vendor } from "@quartermaster/api";
+import type { Alert, Health, Org, Settlement, Vendor, VendorReputation } from "@quartermaster/api";
 import type { Labels } from "./labels";
 import type { SignerHub } from "./signers";
 import { HttpError, UpstreamError, fetchJson, txUrl } from "./util";
@@ -27,6 +27,8 @@ export interface InfoDeps {
   explorerTx: string | null;
   cfoAddress?: Address;
   guardianAddress?: Address;
+  /** How long a vendor's registry score is cached (default 60 s). */
+  reputationCacheMs?: number;
 }
 
 interface VendorCard {
@@ -144,7 +146,10 @@ export class InfoService {
       return Promise.all(
         cat.vendors.map(async (v): Promise<Vendor> => {
           const key = new URL(v.resource.url).pathname.split("/").filter(Boolean)[0] ?? v.name.toLowerCase();
-          const check = await checkPayeeAgent(this.d.ctx, getAddress(v.payTo), BigInt(v.agentId), this.d.payeePolicy).catch(() => ({ ok: false as const, reason: "The ERC-8004 registry couldn't be read right now." }));
+          const [check, reputation] = await Promise.all([
+            checkPayeeAgent(this.d.ctx, getAddress(v.payTo), BigInt(v.agentId), this.d.payeePolicy).catch(() => ({ ok: false as const, reason: "The ERC-8004 registry couldn't be read right now." })),
+            this.reputation(v.agentId),
+          ]);
           return {
             key,
             name: v.name,
@@ -155,10 +160,20 @@ export class InfoService {
             resourceUrl: v.resource.url,
             price: v.resource.price,
             description: v.resource.description,
+            reputation,
           };
         }),
       );
     });
+  }
+
+  /**
+   * The VerifiedPayeeRegistry's cached score for an agent (`scores(agentId)`), cached here ~60 s. null when the agent
+   * has never been scored, or when the registry can't be read (the vendors list still answers).
+   */
+  async reputation(agentId: string): Promise<VendorReputation | null> {
+    if (!/^\d+$/.test(agentId)) return null;
+    return this.memo(`rep:${agentId}`, this.d.reputationCacheMs ?? 60_000, () => payeeScore(this.d.ctx, BigInt(agentId))).catch(() => null);
   }
 
   async alerts(): Promise<Alert[]> {

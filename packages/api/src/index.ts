@@ -23,7 +23,7 @@
  *   POST /api/showcase/run                   → RunStarted     (admin; runs the scripted showcase)
  *   POST /api/redteam/run                    ← { cases?: string[] } → RunStarted (admin)
  *   GET  /api/runs/:id/events                → text/event-stream of RunEvent (SSE)
- *   GET  /api/vendors                        → Vendor[]       (catalog + ERC-8004 verification)
+ *   GET  /api/vendors                        → Vendor[]       (catalog + ERC-8004 verification; additive: reputation)
  *   POST /api/registry/delegations           ← RegisterDelegations → RegisterDelegationsResult (admin; runtimes
  *                                              that sign grants off-chain feed the live tree)
  *   GET  /api/stats?tzOffset=<minutes>       → Stats          (additive: spending today / last 7 days / by agent,
@@ -32,12 +32,16 @@
  *                                              with labels, caveats and the delegation's signature)
  *   POST /api/kill/reset                     ← ResetRequest → TxResult (additive, admin; undoes a kill switch for
  *                                              demo resets: one treasury UserOp signed by the CFO, relayed by ops)
+ *   POST /api/revoke                         ← RevokeRequest → TxResult (additive, admin; permanent disableDelegation)
  * Errors: any non-2xx answer has an ApiError body ({error, code?}); admin routes take `Authorization: Bearer <token>`.
  * Explorer links are null (never "") on chains without an explorer, such as the local fork 440050.
  * Run events (SSE) are unnamed `data: <RunEvent JSON>` events with `id: <seq>`; resume with `Last-Event-ID`.
  * Setup wizard (a visitor's own treasury; the visitor's wallet signs, our relayer submits handleOps):
  *   POST /api/setup/kernel                   ← SetupKernelRequest → SetupKernelPlan
  *   POST /api/setup/kernel/submit            ← SetupKernelSubmit → TxResult
+ *   POST /api/setup/grant/draft              ← SetupGrantDraftRequest → SetupGrantDraft (additive: first budget)
+ *   POST /api/setup/grant                    ← SetupGrantRequest → SetupGrantResult (additive; ERC-1271-checked)
+ *   GET  /api/setup/treasury/:kernel         → SetupTreasury (additive; balance for the "fund it" step)
  */
 import { z } from "zod";
 
@@ -98,6 +102,16 @@ export const TreeNode = z.object({
    * ancestor), and the quarantined agent for codes 3 and 4. Lets the console offer the matching undo.
    */
   breaker: z.object({ code: z.number().int().min(1).max(4), link: hex32, agent: address.nullable() }).nullable().optional(),
+  /**
+   * Additive. Who can revoke this link through the gateway (`POST /api/revoke`), or null when only a key the
+   * gateway doesn't hold can (an agent's own key, a visitor treasury's owner): "treasury" = a demo-treasury UserOp
+   * signed by the CFO; "issuer" = the sandbox issuer key revoking its own session. Revoking is permanent.
+   */
+  revokeBy: z.enum(["treasury", "issuer"]).nullable().optional(),
+  /** Additive. The disableDelegation tx when the gateway revoked this link. */
+  revokedTx: hex32.nullable().optional(),
+  /** Additive. The treasury this node's root grant is from (the demo treasury, or a visitor's from the setup wizard). */
+  treasury: address.optional(),
 });
 export type TreeNode = z.infer<typeof TreeNode>;
 export const Tree = z.object({ updatedAt: iso, nodes: z.array(TreeNode) });
@@ -195,6 +209,15 @@ export const ResetRequest = z.discriminatedUnion("action", [
 export type ResetRequest = z.infer<typeof ResetRequest>;
 export const ResetResult = TxResult;
 
+/**
+ * Additive. Revoke a delegation for good (`POST /api/revoke`, admin): DelegationManager.disableDelegation, sent by the
+ * delegator. For a demo-treasury grant that's a treasury UserOp (CFO signs, ops relays); for a sandbox session it's
+ * the sandbox issuer's own tx. Other delegators' keys aren't held by the gateway (see TreeNode.revokeBy).
+ */
+export const RevokeRequest = z.object({ delegationHash: hex32 });
+export type RevokeRequest = z.infer<typeof RevokeRequest>;
+export const RevokeResult = TxResult;
+
 /** Additive. Spending summary from the receipts (`GET /api/stats`). Failed and dropped payments aren't counted as spent. */
 export const SpendWindow = z.object({ spent: atomic, payments: z.number().int() });
 export const Stats = z.object({
@@ -287,6 +310,14 @@ export const RunEvent = z.object({
 });
 export type RunEvent = z.infer<typeof RunEvent>;
 
+/**
+ * Additive. The vendor's cached ERC-8004 reputation as the VerifiedPayeeRegistry holds it (`scores(agentId)`): the
+ * 0–100 score from the curated reviewers, how many reviews it counts, and when it was last refreshed (unix s).
+ * null when the registry has never scored the agent (or couldn't be read).
+ */
+export const VendorReputation = z.object({ score: z.number().int().min(0).max(100), reviews: z.number().int().nonnegative(), updatedAt: z.number().int() });
+export type VendorReputation = z.infer<typeof VendorReputation>;
+
 export const Vendor = z.object({
   key: z.string(),
   name: z.string(),
@@ -297,6 +328,8 @@ export const Vendor = z.object({
   resourceUrl: z.string(),
   price: z.string(),
   description: z.string(),
+  /** Additive: see VendorReputation. Absent from older gateways. */
+  reputation: VendorReputation.nullable().optional(),
 });
 export type Vendor = z.infer<typeof Vendor>;
 
@@ -311,6 +344,38 @@ export const SetupKernelPlan = z.object({
 });
 export type SetupKernelPlan = z.infer<typeof SetupKernelPlan>;
 export const SetupKernelSubmit = z.object({ userOp: z.record(z.string(), z.unknown()), signature: hex });
+
+/**
+ * Additive: the wizard's first budget. The gateway builds the unsigned root grant from the visitor's treasury (created
+ * by this wizard) to an agent key the browser made, with the policy's caveats; the owner's wallet signs `typedData`
+ * (eth_signTypedData_v4: Kernel v3.1's EIP-712 wrapper, domain Kernel / 0.3.1 / chainId / the treasury, over the
+ * delegation's digest); the ERC-1271 signature is 0x00 ‖ that signature.
+ */
+export const SetupGrantDraftRequest = z.object({ kernel: address, delegate: address, policy: PolicyPreview.shape.policy });
+export const KernelTypedData = z.object({
+  domain: z.object({ name: z.literal("Kernel"), version: z.literal("0.3.1"), chainId: z.number().int(), verifyingContract: address }),
+  types: z.object({ Kernel: z.array(z.object({ name: z.literal("hash"), type: z.literal("bytes32") })) }),
+  primaryType: z.literal("Kernel"),
+  message: z.object({ hash: hex32 }),
+});
+export const SetupGrantDraft = z.object({
+  kernel: address,
+  /** The delegation hash (DelegationManager's EIP-712 digest is what `typedData.message.hash` carries). */
+  delegationHash: hex32,
+  /** Delegation JSON, signature "0x" (bigint salt as a decimal string). */
+  delegation: z.record(z.string(), z.unknown()),
+  typedData: KernelTypedData,
+  /** The grant's rules in plain English (sdk describeDelegation). */
+  summary: z.array(z.string()),
+});
+export type SetupGrantDraft = z.infer<typeof SetupGrantDraft>;
+/** The signed grant (signature = 0x00 ‖ the wallet's typed-data signature); checked by ERC-1271 on the treasury. */
+export const SetupGrantRequest = z.object({ delegation: z.record(z.string(), z.unknown()), label: z.string().max(80).optional() });
+export const SetupGrantResult = z.object({ delegationHash: hex32, treasury: address, delegation: z.record(z.string(), z.unknown()) });
+export type SetupGrantResult = z.infer<typeof SetupGrantResult>;
+/** A wizard-made treasury: its tUSD8 balance (atomic) and the root grants registered for it. */
+export const SetupTreasury = z.object({ kernel: address, owner: address, balance: atomic, grants: z.array(hex32) });
+export type SetupTreasury = z.infer<typeof SetupTreasury>;
 
 /** Delegation JSON as in SandboxSession.chain (bigint salt as a decimal string). */
 export const RegisterDelegations = z.object({

@@ -1,3 +1,13 @@
 {
-  "sandbox": { "maxRedelegationCap": "50000", "ratePerMinute": 120, "burst": 20 }
+  "sandbox": {
+    "maxRedelegationCap": "50000",
+    "ratePerMinute": 120,
+    "burst": 20,
+    "tx": {
+      "allow": [{ "to": "KernelDelegationManager", "selectors": ["disableDelegation"] }],
+      "maxGas": "200000",
+      "maxGasPriceGwei": "100",
+      "maxValue": "0"
+    }
+  }
 }

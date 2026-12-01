@@ -18,3 +18,4 @@ export * from "./util";
 export * from "./stats";
 export * from "./purposes";
 export * from "./reset";
+export * from "./revoke";

@@ -225,6 +225,12 @@ export class Registry {
     this.db.prepare("UPDATE setup_plans SET tx = ?, status = ?, gas_used = ? WHERE user_op_hash = ?").run(tx, status, gasUsed, hash);
   }
 
+  /** Visitor treasuries the setup wizard created (a plan of theirs was sequenced), with their owners. */
+  setupKernels(): { kernel: Address; owner: Address }[] {
+    const rows = this.db.prepare("SELECT DISTINCT kernel, owner FROM setup_plans WHERE status = 'sequenced'").all() as { kernel: string; owner: string }[];
+    return rows.map((r) => ({ kernel: getAddress(r.kernel), owner: getAddress(r.owner) }));
+  }
+
   // ---------------------------------------------------------------- cursors
   getKv(k: string): string | undefined {
     const r = this.db.prepare("SELECT v FROM kv WHERE k = ?").get(k) as { v: string } | undefined;

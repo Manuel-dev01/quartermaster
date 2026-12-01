@@ -1,5 +1,5 @@
 /** Wires the gateway from its config (used by main.ts and the fork tests). */
-import { getAddress, type PublicClient } from "viem";
+import { getAddress, type Address, type PublicClient } from "viem";
 import { approvalsDbPath } from "../../agents/src/approvals/path.js";
 import { defaultPolicy } from "../../agents/src/runtime/org.js";
 import { createDeepSeekClient } from "@quartermaster/agents";
@@ -12,6 +12,7 @@ import { Labels } from "./labels";
 import { FacilitatorObserver } from "./observer";
 import type { ChatClient } from "./policy";
 import { PurposeBook } from "./purposes";
+import { revokeByFor, revokedTxOf } from "./revoke";
 import { ReceiptsService } from "./receipts";
 import { Registry } from "./registry";
 import { RunManager, defaultCommands, type RunsDeps } from "./runs";
@@ -59,6 +60,15 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     log({ level: "warn", msg: "approvals queue unavailable", err: e instanceof Error ? e.message : String(e) });
   }
   let tree: TreeService;
+  // the sandbox issuer (the delegate of its root grant), once the sandbox is set up; the sandbox is built below
+  const sandboxRef: { s?: SandboxService } = {};
+  const sandboxIssuer = () => {
+    try {
+      return sandboxRef.s?.loadRoot().delegation.delegate;
+    } catch {
+      return undefined;
+    }
+  };
   const approvals = store
     ? new ApprovalsService({
         ctx,
@@ -83,6 +93,9 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     treasury: cfg.treasury,
     indexerUrl: cfg.indexerUrl,
     approvalGrants: approvals ? () => approvals.grants() : undefined,
+    treasuries: () => registry.setupKernels().map((k) => k.kernel),
+    revokeBy: (delegator) => revokeByFor(delegator, cfg.treasury, sandboxIssuer()),
+    revokedTx: (hash) => revokedTxOf(registry, hash),
     cacheMs: cfg.treeCacheMs,
     hideAfterSeconds: cfg.treeHideAfterSeconds,
     log: (msg, extra) => log({ level: "warn", msg, ...extra }),
@@ -110,13 +123,17 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     guardianAddress: cfg.guardianAddress,
   });
   const reserved = () => labels.entries().map(([a]) => getAddress(a));
+  // visitor treasuries made by the setup wizard (the tree follows them too)
+  const visitorLabel = (k: Address) => labels.set(k, `Visitor treasury ${k.slice(0, 6)}…${k.slice(-4)}`);
+  for (const k of registry.setupKernels()) visitorLabel(k.kernel);
   const sandbox = new SandboxService({ ctx, treasury: cfg.treasury, registry, signers, cfg: cfg.sandbox, vendorsUrl: cfg.vendorsPublicUrl, facilitatorUrl: cfg.facilitatorPublicUrl, reserved, onIssued: () => tree.invalidate() });
+  sandboxRef.s = sandbox;
   try {
     sandbox.loadRoot(); // puts the issuer's root in the tree from the start
   } catch {
     log({ level: "warn", msg: "the judge sandbox has no root grant yet (scripts/sandbox-bootstrap.ts)" });
   }
-  const setup = new SetupService({ ctx, registry, signers, live: cfg.live, explorerTx: explorer, perIpPerHour: cfg.setupPerIpPerHour, globalPerHour: cfg.setupGlobalPerHour });
+  const setup = new SetupService({ ctx, registry, signers, live: cfg.live, explorerTx: explorer, perIpPerHour: cfg.setupPerIpPerHour, globalPerHour: cfg.setupGlobalPerHour, onGrant: (k) => (visitorLabel(k), tree.invalidate()) });
   const runs = new RunManager({
     command: o.runCommand ?? defaultCommands({ repo: REPO, env: process.env, live: cfg.live, chainId: ctx.chainId, showcaseArgs: cfg.showcaseArgs, redteamArgs: cfg.redteamArgs }),
     cooldownSeconds: cfg.runCooldownSeconds,
@@ -137,6 +154,7 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     approvals,
     killDeps: { ctx, treasury: cfg.treasury, signers, live: cfg.live, explorerTx: explorer, onDone: () => tree.invalidate() },
     resetDeps: { ctx, treasury: cfg.treasury, signers, live: cfg.live, explorerTx: explorer, onDone: () => tree.invalidate() },
+    revokeDeps: { ctx, treasury: cfg.treasury, registry, signers, live: cfg.live, explorerTx: explorer, issuer: () => sandboxIssuer(), resync: () => tree.syncSources(), onDone: () => tree.invalidate() },
     purposes,
     labels,
     policy: { llm, ctx, registry },

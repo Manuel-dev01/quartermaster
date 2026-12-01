@@ -8,6 +8,7 @@ import Link from "next/link";
 import type { Vendor } from "@quartermaster/api";
 import { Addr, CopyButton, EmptyState, ErrorState, PageHeader, Segmented, StaleNote, VerifiedBadge, reputationOf } from "@/components/qm";
 import { useOrg, useVendors } from "@/hooks";
+import { relativeTime } from "@/lib/format";
 
 type Filter = "all" | "verified" | "unverified";
 
@@ -20,6 +21,7 @@ function price3(p: string): string {
 
 function VendorCard({ v, explorer }: { v: Vendor; explorer: string | null | undefined }) {
   const score = reputationOf(v);
+  const rep = v.reputation ?? null;
   const id = `vend-${v.key}`;
   return (
     <article className="qm-vend" data-unverified={!v.verified || undefined} aria-labelledby={`${id}-h`}>
@@ -33,13 +35,21 @@ function VendorCard({ v, explorer }: { v: Vendor; explorer: string | null | unde
       <div className="qm-vend-rep">
         <div className="qm-vend-rep-row">
           <span>Reputation</span>
-          {/* The live gateway sends no score (verifiedReason is null when verified), so say what we know. */}
-          <span className="qm-num">{score !== null ? `${score} / 100` : v.verified ? "✓ clears the minimum" : "✕ below the minimum"}</span>
+          {/* The score is the payee registry's cached one (Vendor.reputation); without it, say what we know. */}
+          <span className="qm-num">
+            {score !== null ? `${score} / 100` : v.verified ? "✓ clears the minimum" : "✕ below the minimum"}
+            {score !== null && <span className="qm-muted-sm">{v.verified ? " · ✓ clears the minimum" : " · ✕ below the minimum"}</span>}
+          </span>
         </div>
         {score !== null && (
           <div className="qm-vend-meter" aria-hidden="true">
             <span style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
           </div>
+        )}
+        {rep && (
+          <span className="qm-muted-sm">
+            From {rep.reviews} trusted review{rep.reviews === 1 ? "" : "s"} · refreshed on chain <span suppressHydrationWarning>{relativeTime(rep.updatedAt)}</span>
+          </span>
         )}
         <span className="qm-muted-sm">{v.verifiedReason ?? `ERC-8004 agent ${v.agentId}: its registered wallet matches, and its reputation clears the verified-payee minimum.`}</span>
       </div>

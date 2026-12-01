@@ -232,6 +232,7 @@
 .qm-setup-plan > li { padding: 6px 0; border-top: 1px solid var(--color-divider); overflow-wrap: anywhere; }
 .qm-setup-kv { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; align-items: baseline; }
 .qm-setup-kv > span:first-child { color: var(--color-neutral-700); min-width: 120px; }
+.qm-setup-vendors { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 
 /* ---------- Vendors ---------- */
 .qm-vend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }

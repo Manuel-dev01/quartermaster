@@ -3,12 +3,15 @@
  * Setup wizard (designs/Lab Lookout.dc.html, #setup): connect a browser wallet (window.ethereum via viem) → the
  * gateway plans a Kernel v3.1 treasury for it → the wallet personal_signs the UserOp hash → our relayer submits it.
  * Every step says its state in words. A policy reviewed in the policy assistant arrives as the first budget.
+ * Then the first budget for real (useFirstBudget): the browser makes the agent key, the owner's wallet signs the root
+ * grant (eth_signTypedData_v4 over Kernel's EIP-712 wrapper), the owner funds the treasury, and the agent key pays a
+ * verified vendor from it.
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Addr, Callout, FinalityChip, Kicker, PageHeader, TxLink, WizardStep, amount3, type StepState } from "@/components/qm";
-import { useOrg, useSetupWizard } from "@/hooks";
-import { formatAtomic, shortHash } from "@/lib/format";
+import { Addr, Amount, Callout, FinalityChip, FinalityLadder, InlineError, Kicker, PageHeader, RefusalCard, TxLink, VerifiedBadge, WizardStep, amount3, reputationOf, type StepState } from "@/components/qm";
+import { useFirstBudget, useOrg, useSetupWizard, useVendors } from "@/hooks";
+import { formatAtomic, parseTusd, shortHash } from "@/lib/format";
 import { clearHandoff, loadHandoff, plainLines, type Policy, type PolicyHandoff } from "../policy/draft";
 
 type Period = "day" | "week" | "month";
@@ -29,9 +32,16 @@ function quickPolicy(agent: string, amount: string, period: Period): { policy: P
   };
 }
 
+/** The wizard's treasury, once it exists on chain. */
+const s0 = (w: { step: string; kernel: `0x${string}` | null }) => (w.step === "done" ? w.kernel : null);
+
 export default function SetupPage() {
   const w = useSetupWizard();
   const { org } = useOrg();
+  const fb = useFirstBudget(s0(w), w.owner, w.signer);
+  const vendors = useVendors();
+  const [fund, setFund] = useState("0.1");
+  const [vendorKey, setVendorKey] = useState<string | null>(null);
   const [hasWallet, setHasWallet] = useState<boolean | null>(null);
   const [handoff, setHandoff] = useState<PolicyHandoff | null>(null);
   const [withGrant, setWithGrant] = useState(true);
@@ -54,9 +64,28 @@ export default function SetupPage() {
     if (errAt === n) return "error";
     if (n === 1) return w.owner ? "done" : s === "connecting" ? "busy" : "current";
     if (n === 2) return w.plan ? "done" : !w.owner ? "waiting" : s === "planning" ? "busy" : "current";
-    if (n === 3) return w.result && s === "done" ? "done" : !w.plan ? "waiting" : s === "signing" || s === "submitting" ? "busy" : "current";
+    if (n === 3) return s === "done" ? "done" : !w.plan ? "waiting" : s === "signing" || s === "submitting" ? "busy" : "current";
     return s === "done" ? "done" : "waiting";
   };
+  const created = s === "done" && !!w.kernel;
+  const granted = fb.phase === "granted";
+  const balance = fb.treasury ? BigInt(fb.treasury.balance) : null;
+  const funded = balance !== null && balance > 0n;
+  const paid = fb.payPhase === "paid";
+  const fbState: StepState = !created ? "waiting" : granted ? "done" : fb.phase === "error" ? "error" : fb.phase === "idle" ? "current" : "busy";
+  const fundState: StepState = !granted ? "waiting" : funded ? "done" : "current";
+  const payState: StepState = !granted || !funded ? "waiting" : paid ? "done" : fb.payPhase === "failed" ? "error" : fb.payPhase === "paying" ? "busy" : "current";
+  const firstPolicy: Policy | null = grant ?? quick.policy;
+  const verified = vendors.verified;
+  const chosen = verified.find((v) => v.key === vendorKey) ?? verified[0] ?? null;
+  const fundAtomic = (() => {
+    try {
+      const v = parseTusd(fund);
+      return v > 0n ? v : null;
+    } catch {
+      return null;
+    }
+  })();
   const retry = () => {
     if (errAt === 1) void w.connect();
     else if (errAt === 2) void w.makePlan(grant ?? undefined);
@@ -90,7 +119,7 @@ export default function SetupPage() {
   return (
     <>
       <PageHeader kicker="GET STARTED" title="Set up your treasury" />
-      <p className="qm-lede">Four steps to your own treasury on testnet: a Kernel v3.1 smart account owned by your wallet, with Quartermaster&apos;s delegation rules installed. Gas is covered.</p>
+      <p className="qm-lede">Your own treasury on testnet in a few steps: a Kernel v3.1 smart account owned by your wallet, with Quartermaster&apos;s delegation rules installed, a first budget for an agent, and a first payment. Gas is covered.</p>
 
       <ol className="qm-steps">
         <WizardStep n={1} title="Connect a wallet" state={stateOf(1)}>
@@ -222,7 +251,9 @@ export default function SetupPage() {
 
         <WizardStep n={3} title="Sign and create" state={stateOf(3)}>
           <p className="qm-step-text">
-            {w.result
+            {s === "done" && !w.result
+              ? "This wallet's treasury already exists and is set up."
+              : w.result
               ? "Created. Our relayer paid the gas."
               : "Your wallet signs the operation's hash (a personal_sign message, no gas). Then our relayer submits it to Aevum."}
           </p>
@@ -256,12 +287,129 @@ export default function SetupPage() {
           {errorBox(3)}
         </WizardStep>
 
-        <WizardStep n={4} title="Done" state={stateOf(4)} tag={s === "done" ? "DONE" : undefined} last>
-          <p className="qm-step-text">{s === "done" ? "Your treasury is live. Connect an agent to start spending inside the rules." : "Your console opens with the budget tree in place."}</p>
-          {s === "done" && (
+        <WizardStep n={4} title="Sign the first budget" state={fbState}>
+          <p className="qm-step-text">
+            {granted
+              ? "Signed and registered. Your agent's key can now spend from your treasury, inside these rules."
+              : "This browser makes a key for your agent (kept in this tab only). Your wallet then signs the budget from your treasury to that key: one signature, no gas."}
+          </p>
+          {created && !granted && firstPolicy && (
+            <>
+              <ul className="qm-setup-plan" aria-label="The budget you'll sign">
+                {(fb.summary.length ? fb.summary : plainLines(firstPolicy)).map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
+              <div className="qm-row-gap">
+                <button type="button" className="btn btn-primary" disabled={fbState === "busy"} aria-busy={fbState === "busy" || undefined} onClick={() => void fb.sign(firstPolicy)}>
+                  {fb.phase === "creating-key" ? "Making the agent key…" : fb.phase === "drafting" ? "Preparing the budget…" : fb.phase === "signing" ? "Check your wallet…" : fb.phase === "registering" ? "Checking the signature…" : fb.phase === "error" ? "Try again" : "Sign the budget in your wallet"}
+                </button>
+              </div>
+              <span className="qm-muted-sm">Your wallet shows a &quot;Kernel&quot; message with one hash: that hash is this exact budget. The wallet may ask to switch to the QDay Aevum testnet first.</span>
+            </>
+          )}
+          {created && !granted && !firstPolicy && <InlineError>{quick.error ?? "Fill in the first budget in step 2."}</InlineError>}
+          {fb.phase === "error" && fb.error && (
+            <Callout tone="accent" icon="✕" title="The budget wasn't signed." live>
+              {fb.error} Nothing can spend from your treasury yet.
+            </Callout>
+          )}
+          {granted && fb.saved && (
+            <div className="qm-setup-kv">
+              <span>Agent key</span>
+              <Addr address={fb.saved.agent} explorer={org?.explorer} />
+              <span className="qm-muted-sm">
+                {fb.saved.label} · budget <span className="mono">{fb.saved.delegationHash ? shortHash(fb.saved.delegationHash) : ""}</span> ·{" "}
+                <Link href={`/console/tree${fb.saved.delegationHash ? `?node=${fb.saved.delegationHash}` : ""}`}>see it in the tree</Link>
+              </span>
+            </div>
+          )}
+        </WizardStep>
+
+        <WizardStep n={5} title="Fund your treasury" state={fundState}>
+          <p className="qm-step-text">
+            {funded ? "Funded. Budgets only cap spending; the money sits in your treasury." : "Send tUSD8 to your treasury's address. Get testnet tUSD8 from the QDay faucet: /faucet <your address> in the QDay Discord."}
+          </p>
+          {granted && w.kernel && (
+            <>
+              <div className="qm-setup-kv" role="status" aria-live="polite">
+                <span>Treasury</span>
+                <Addr address={w.kernel} explorer={org?.explorer} copy />
+                <span className="qm-muted-sm">
+                  Balance: {balance === null ? (fb.treasuryError ? "couldn't read it" : "reading…") : <Amount value={balance} />} {balance !== null && (funded ? "· ✓ funded" : "· waiting for tUSD8 (checks every 5 s)")}
+                </span>
+              </div>
+              {fb.treasuryError && <InlineError>{fb.treasuryError}</InlineError>}
+              {!funded && (
+                <div className="qm-setup-grant">
+                  <label className="field" style={{ flex: "0 1 140px" }}>
+                    <span className="field-label">Amount (tUSD8)</span>
+                    <input className="input qm-num" inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value)} aria-invalid={!fundAtomic || undefined} />
+                  </label>
+                  <button type="button" className="btn btn-secondary" disabled={!fundAtomic || fb.sendStatus === "sending"} onClick={() => fundAtomic && void fb.sendFromWallet(fundAtomic)}>
+                    {fb.sendStatus === "sending" ? "Check your wallet…" : "Send from my wallet"}
+                  </button>
+                  <a className="btn btn-ghost" href="https://faucet.qday.info" target="_blank" rel="noreferrer">
+                    QDay faucet (tQDAY) <span aria-hidden="true">↗</span>
+                  </a>
+                  {!fundAtomic && <span style={{ flexBasis: "100%", fontSize: 13 }} role="alert">✕ &quot;{fund}&quot; isn&apos;t an amount in tUSD8 above zero.</span>}
+                </div>
+              )}
+              {fb.sendStatus === "sent" && fb.sendTx && (
+                <span className="qm-row-gap qm-muted-sm" role="status">
+                  Sent from your wallet: <TxLink tx={fb.sendTx} explorerUrl={org?.explorer ? `${org.explorer}${fb.sendTx}` : null} /> {!funded && "· the balance updates when it lands."}
+                </span>
+              )}
+              {fb.sendStatus === "error" && fb.sendError && <InlineError>{fb.sendError}</InlineError>}
+            </>
+          )}
+        </WizardStep>
+
+        <WizardStep n={6} title="Make your first payment" state={payState}>
+          <p className="qm-step-text">
+            {paid ? "Paid from your own treasury, by your agent's key, inside the budget you signed." : "Your agent's key buys from a verified vendor. The payment goes through the budget's rules on chain; the facilitator pays the gas."}
+          </p>
+          {granted && funded && !paid && (
+            vendors.loading && !vendors.data ? (
+              <span className="qm-muted-sm" role="status">Loading vendors…</span>
+            ) : vendors.error && !vendors.data ? (
+              <InlineError>{vendors.error}</InlineError>
+            ) : verified.length === 0 ? (
+              <span className="qm-muted-sm">No verified vendors are available right now.</span>
+            ) : (
+              <>
+                <fieldset className="qm-setup-vendors">
+                  <legend className="field-label">Pick a verified vendor</legend>
+                  {verified.map((v) => (
+                    <label key={v.key} className="qm-row-gap" style={{ fontSize: 14, minHeight: 44 }}>
+                      <input type="radio" name="first-vendor" checked={chosen?.key === v.key} onChange={() => setVendorKey(v.key)} style={{ width: 20, height: 20 }} />
+                      <strong>{v.name}</strong> <VerifiedBadge verified={v.verified} score={reputationOf(v)} /> <span className="qm-muted-sm">{v.price} tUSD8</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <div className="qm-row-gap">
+                  <button type="button" className="btn btn-primary" disabled={!chosen || fb.payPhase === "paying"} aria-busy={fb.payPhase === "paying" || undefined} onClick={() => chosen && void fb.pay(chosen)}>
+                    {fb.payPhase === "paying" ? "Paying…" : fb.payPhase === "failed" ? "Try again" : `Pay ${chosen?.name ?? ""}`}
+                  </button>
+                </div>
+              </>
+            )
+          )}
+          {fb.payment && (
+            <>
+              <FinalityLadder stage={fb.payment.stage} steps={fb.payment.ladder} startedAt={fb.payment.startedAt} failedReason={fb.payment.reason ?? undefined} />
+              {fb.payment.tx && <TxLink tx={fb.payment.tx} explorerUrl={fb.payment.explorerUrl} copy />}
+              {fb.payPhase === "failed" && <RefusalCard reason={fb.payment.reason ?? undefined} layer={fb.payment.layer ?? undefined} code={fb.payment.code ?? undefined} />}
+            </>
+          )}
+        </WizardStep>
+
+        <WizardStep n={7} title="Done" state={paid ? "done" : "waiting"} tag={paid ? "DONE" : undefined} last>
+          <p className="qm-step-text">{paid ? "Your treasury is live, with a budget, money in it and a first receipt." : "Your console opens with the budget tree in place."}</p>
+          {(paid || s === "done") && (
             <div className="qm-row-gap">
-              <Link className="btn btn-primary" href="/console">
-                Open your console
+              <Link className="btn btn-primary" href="/console/tree">
+                Open the budget tree
               </Link>
               <Link className="btn btn-secondary" href="/console/developers">
                 Connect an agent

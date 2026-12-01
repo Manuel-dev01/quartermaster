@@ -51,7 +51,7 @@ const MOCK_PURPOSES: Record<string, string> = {
 
 export function createMockState(): MockState {
   return {
-    tree: fx.treeNodes().map((n) => ({ ...n, breaker: null })),
+    tree: fx.treeNodes().map((n) => ({ ...n, breaker: null, revokeBy: n.delegator.toLowerCase() === fx.TREASURY.toLowerCase() ? ("treasury" as const) : null, revokedTx: null })),
     receipts: fx.receipts().map((r) => ({ ...r, purposeText: MOCK_PURPOSES[r.id] ?? null })),
     approvals: fx.approvals(),
     alerts: fx.alerts(),
@@ -287,6 +287,9 @@ export function createMockHandler(state: MockState = createMockState(), o: MockO
     return new Response(stream, { headers: { "content-type": "text/event-stream", "cache-control": "no-cache" } });
   };
 
+  /** Wizard-made treasuries (kernel → owner, live after submit) and their tUSD8 balance polls. */
+  const kernels = new Map<string, { owner: string; live: boolean; polls: number }>();
+
   const kill = (k: KillRequest) => {
     const tx = randHex(32);
     if (k.action === "tripDelegation") {
@@ -351,6 +354,19 @@ export function createMockHandler(state: MockState = createMockState(), o: MockO
     if (m === "GET" && (mm = p.match(/^\/api\/receipts\/([^/]+)\/lineage$/))) {
       const r = state.receipts.find((x) => x.id === decodeURIComponent(mm![1]!));
       return r ? json(mockLineage(state, r)) : err(404, "There's no receipt with that id.");
+    }
+    if (m === "POST" && p === "/api/revoke") {
+      const b = await body<{ delegationHash?: string }>();
+      const top = state.tree.find((n) => n.id.toLowerCase() === String(b.delegationHash ?? "").toLowerCase());
+      if (!top) return err(404, "The gateway doesn't know that delegation, so it can't build the revocation. Nothing was sent.");
+      if (!top.revokeBy) return err(403, `Only the delegator (${top.delegatorLabel}) can revoke this budget, and the gateway doesn't hold that key.`);
+      if (top.status === "revoked") return err(409, "This budget is already revoked. Nothing was sent.");
+      const tx = randHex(32);
+      const ids = subtree(state.tree, top.id);
+      for (const n of state.tree)
+        if (ids.has(n.id)) (n.status = "revoked"), (n.remaining = "0"), (n.statusReason = n.id === top.id ? "This delegation has been revoked." : `Its parent link (${top.delegatorLabel} → ${top.delegateLabel}) has been revoked.`);
+      top.revokedTx = tx;
+      return json({ tx, explorerUrl: `${fx.EXPLORER}${tx}`, status: "sequenced", gasUsed: "195416" });
     }
     if (m === "POST" && p === "/api/kill/reset") {
       const r = await body<ResetRequest>();
@@ -430,6 +446,7 @@ export function createMockHandler(state: MockState = createMockState(), o: MockO
       const b = await body<{ owner?: string }>();
       if (!b.owner || !/^0x[0-9a-fA-F]{40}$/.test(b.owner)) return err(400, "Connect a wallet first: the owner address is missing.");
       const kernel = getAddress(`0x${keccak256(toHex(`kernel:${b.owner.toLowerCase()}`)).slice(26)}`);
+      if (!kernels.has(kernel.toLowerCase())) kernels.set(kernel.toLowerCase(), { owner: getAddress(b.owner), live: false, polls: 0 });
       const userOp = { sender: kernel, nonce: "0x0", initCode: "0x", callData: "0x", accountGasLimits: `0x${"0".repeat(64)}`, preVerificationGas: "0x0", gasFees: `0x${"0".repeat(64)}`, paymasterAndData: "0x", signature: "0x" };
       return json({
         kernel,
@@ -444,9 +461,55 @@ export function createMockHandler(state: MockState = createMockState(), o: MockO
         ],
       });
     }
+    if (m === "POST" && p === "/api/setup/grant/draft") {
+      const b = await body<{ kernel?: string; delegate?: string; policy?: PolicyPreview["policy"] }>();
+      const k = kernels.get(String(b.kernel ?? "").toLowerCase());
+      if (!k?.live) return err(404, `${b.kernel} isn't a treasury created by this setup wizard (or it isn't live yet). Create it first.`);
+      if (!b.delegate || !/^0x[0-9a-fA-F]{40}$/.test(b.delegate) || !b.policy) return err(400, "The request doesn't fit: kernel, delegate and policy are needed.");
+      const kernel = getAddress(b.kernel!);
+      const delegation = { delegate: getAddress(b.delegate), delegator: kernel, authority: `0x${"f".repeat(64)}`, caveats: [], salt: String(Date.now()), signature: "0x" };
+      const hash = keccak256(toHex(JSON.stringify(delegation)));
+      const pol = b.policy;
+      return json({
+        kernel,
+        delegationHash: hash,
+        delegation,
+        typedData: { domain: { name: "Kernel", version: "0.3.1", chainId: 44005, verifyingContract: kernel }, types: { Kernel: [{ name: "hash", type: "bytes32" }] }, primaryType: "Kernel", message: { hash: keccak256(toHex(`digest:${hash}`)) } },
+        summary: [
+          `${kernel} lets ${getAddress(b.delegate)} spend from this budget.`,
+          "Only tUSD8 transfers are allowed.",
+          `At most ${Number(pol.cap) / 1e6} tUSD8 in total.`,
+          ...(pol.period ? [`At most ${Number(pol.period.amount) / 1e6} tUSD8 every ${Math.round(pol.period.seconds / 86_400)} day(s).`] : []),
+          `Only ERC-8004-verified agents with reputation ≥ ${pol.minReputation} can be paid.`,
+          `A guardian of treasury ${kernel} can freeze it instantly.`,
+        ],
+      });
+    }
+    if (m === "POST" && p === "/api/setup/grant") {
+      const b = await body<{ delegation?: Record<string, unknown>; label?: string }>();
+      const d = b.delegation ?? {};
+      const k = kernels.get(String(d.delegator ?? "").toLowerCase());
+      if (!k?.live) return err(404, "That isn't a treasury created by this setup wizard.");
+      if (!/^0x00[0-9a-fA-F]{130}$/.test(String(d.signature ?? ""))) return err(400, "The signature must be 0x00 followed by the wallet's 65-byte signature (Kernel's root validator).");
+      const hash = keccak256(toHex(JSON.stringify({ ...d, signature: "0x" })));
+      const kernel = getAddress(String(d.delegator));
+      if (!state.tree.some((n) => n.id === hash))
+        state.tree.push({ id: hash, parentId: null, kind: "root", delegator: kernel, delegate: getAddress(String(d.delegate)), delegatorLabel: `Your treasury ${kernel.slice(0, 6)}…${kernel.slice(-4)}`, delegateLabel: b.label ?? "Your agent", cap: "1500000", spent: "0", remaining: "1500000", period: null, expiresAt: Math.floor(Date.now() / 1000) + 2_592_000, status: "active", statusReason: null, caveats: ["Only tUSD8 transfers are allowed."], createdAt: iso(), breaker: null, revokeBy: null, revokedTx: null, treasury: kernel });
+      return json({ delegationHash: hash, treasury: kernel, delegation: d });
+    }
+    if (m === "GET" && (mm = p.match(/^\/api\/setup\/treasury\/(0x[0-9a-fA-F]{40})$/))) {
+      const k = kernels.get(mm[1]!.toLowerCase());
+      if (!k?.live) return err(404, `${mm[1]} isn't a treasury created by this setup wizard (or it isn't live yet).`);
+      k.polls++;
+      const kernel = getAddress(mm[1]!);
+      // the mock "receives" 1 tUSD8 after a few polls, so the funding step shows both states
+      return json({ kernel, owner: k.owner, balance: k.polls > 2 ? "1000000" : "0", grants: state.tree.filter((n) => n.treasury === kernel).map((n) => n.id) });
+    }
     if (m === "POST" && p === "/api/setup/kernel/submit") {
-      const b = await body<{ signature?: string }>();
+      const b = await body<{ signature?: string; userOp?: { sender?: string } }>();
       if (!b.signature || !/^0x[0-9a-fA-F]+$/.test(b.signature)) return err(400, "The wallet's signature is missing.");
+      const k = kernels.get(String(b.userOp?.sender ?? "").toLowerCase());
+      if (k) k.live = true;
       const tx = randHex(32);
       return json({ tx, explorerUrl: `${fx.EXPLORER}${tx}`, status: "sequenced", gasUsed: "412000" });
     }

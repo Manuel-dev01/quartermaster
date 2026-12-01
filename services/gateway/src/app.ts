@@ -4,7 +4,7 @@
  *
  * Public: health, org, tree, receipts (+ CSV), approvals (read), alerts, settlements, vendors, policy preview,
  * sandbox session, setup wizard, run event streams. Admin (bearer token): approve/reject, kill, showcase/redteam runs,
- * registry feed.
+ * registry feed, revoke.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono, type Context, type Next } from "hono";
@@ -23,6 +23,7 @@ import type { PurposeBook } from "./purposes";
 import type { ReceiptsService } from "./receipts";
 import { delegationFromJson, type Registry } from "./registry";
 import { resetBreaker, type ResetDeps } from "./reset";
+import { revoke, type RevokeDeps } from "./revoke";
 import type { RunManager } from "./runs";
 import type { SandboxService } from "./sandbox";
 import type { SetupService } from "./setup";
@@ -52,6 +53,8 @@ export interface AppDeps {
   labels?: Labels;
   /** Additive: kill-switch undo (`POST /api/kill/reset`); same deps as the kill switch. */
   resetDeps?: ResetDeps;
+  /** Additive: permanent revocation (`POST /api/revoke`). */
+  revokeDeps?: RevokeDeps;
   now?: () => number;
   log?: (e: { level: string; msg: string; [k: string]: unknown }) => void;
 }
@@ -175,6 +178,12 @@ export function createGatewayApp(d: AppDeps) {
     return send(c, api.ResetResult, await resetBreaker(d.resetDeps, b));
   });
 
+  app.post("/api/revoke", admin, async (c) => {
+    const b = await body(c, api.RevokeRequest);
+    if (!d.revokeDeps) throw new HttpError(503, "Revoking isn't available on this gateway.");
+    return send(c, api.RevokeResult, await revoke(d.revokeDeps, b.delegationHash));
+  });
+
   // ---------------------------------------------------------------- policy assistant (never signs)
   app.post("/api/policy/preview", async (c) => {
     const b = await body(c, api.PolicyPreviewRequest);
@@ -199,6 +208,17 @@ export function createGatewayApp(d: AppDeps) {
     const b = await body(c, api.SetupKernelSubmit);
     return send(c, api.TxResult, await d.setup.submit(b.userOp, b.signature as `0x${string}`, ipOf(c)));
   });
+
+  // first budget for a wizard-made treasury (additive): the owner's wallet signs; the treasury checks it (ERC-1271)
+  app.post("/api/setup/grant/draft", async (c) => {
+    const b = await body(c, api.SetupGrantDraftRequest);
+    return send(c, api.SetupGrantDraft, await d.setup.draftGrant(b.kernel, b.delegate, b.policy, ipOf(c)));
+  });
+  app.post("/api/setup/grant", async (c) => {
+    const b = await body(c, api.SetupGrantRequest);
+    return send(c, api.SetupGrantResult, await d.setup.registerGrant(b.delegation, b.label, ipOf(c)));
+  });
+  app.get("/api/setup/treasury/:kernel", async (c) => send(c, api.SetupTreasury, await d.setup.treasury(c.req.param("kernel"))));
 
   // ---------------------------------------------------------------- background runs (SSE)
   const started = (c: Context, id: string) => send(c, api.RunStarted, { id, eventsUrl: `/api/runs/${id}/events` }, 202);

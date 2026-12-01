@@ -27,11 +27,11 @@ import {
   type Address,
   type Hex,
 } from "viem";
-import { breakerRegistryAbi, type QmContext } from "@quartermaster/sdk";
-import { KERNEL_ECDSA_VALIDATOR, KERNEL_V31_FACTORY } from "@quartermaster/x402-aevum";
-import type { PolicyPreview, SetupKernelPlan, TxResult } from "@quartermaster/api";
+import { breakerRegistryAbi, buildRootGrant, describeDelegation, type QmContext } from "@quartermaster/sdk";
+import { ERC1271_MAGIC, KERNEL_ECDSA_VALIDATOR, KERNEL_V31_FACTORY, TUSD8, delegationDigest, delegationHash, kernelV31TypedData } from "@quartermaster/x402-aevum";
+import type { PolicyPreview, SetupGrantDraft, SetupGrantResult, SetupKernelPlan, SetupTreasury, TxResult } from "@quartermaster/api";
 import { assertCanBroadcast } from "./chain";
-import type { Registry } from "./registry";
+import { delegationFromJson, delegationToJson, isRoot, type Registry } from "./registry";
 import type { SignerHub } from "./signers";
 import { TxError, sendTx, simulate } from "./tx";
 import { HttpError, WindowLimiter, tusd, txUrl } from "./util";
@@ -127,13 +127,22 @@ export interface SetupDeps {
   perIpPerHour: number;
   globalPerHour: number;
   now?: () => number;
+  /** Additive: called when a first-budget grant is registered (the tree refreshes). */
+  onGrant?: (kernel: Address) => void;
 }
+
+const erc1271Abi = parseAbi(["function isValidSignature(bytes32 hash, bytes signature) view returns (bytes4)"]);
+const erc20BalanceAbi = parseAbi(["function balanceOf(address) view returns (uint256)"]);
+const MIN_EXPIRY_S = 60;
+const MAX_EXPIRY_S = 365 * 86_400;
 
 export class SetupService {
   private readonly perIp: WindowLimiter;
   private readonly global: WindowLimiter;
   private readonly planIp: WindowLimiter;
+  private readonly grantIp: WindowLimiter;
   constructor(private readonly d: SetupDeps) {
+    this.grantIp = new WindowLimiter(Math.max(30, d.perIpPerHour * 10), 3_600_000, d.now);
     this.perIp = new WindowLimiter(d.perIpPerHour, 3_600_000, d.now);
     this.global = new WindowLimiter(d.globalPerHour, 3_600_000, d.now);
     this.planIp = new WindowLimiter(Math.max(30, d.perIpPerHour * 10), 3_600_000, d.now);
@@ -251,5 +260,81 @@ export class SetupService {
       this.d.registry.finishPlan(hash, null, null, null); // nothing went out: the plan may be submitted again
       throw new HttpError(502, `The setup couldn't be sent: ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+
+  // ---------------------------------------------------------------- first budget (additive)
+
+  /** A treasury this wizard created (a plan for it was sequenced), or a plain 404/409. */
+  private setupKernel(kernelIn: string): { kernel: Address; owner: Address } {
+    const kernel = getAddress(kernelIn);
+    const k = this.d.registry.setupKernels().find((x) => isAddressEqual(x.kernel, kernel));
+    if (!k) throw new HttpError(404, `${kernel} isn't a treasury created by this setup wizard (or it isn't live yet). Create it first.`);
+    return k;
+  }
+
+  /** The unsigned first grant (treasury → the browser's agent key) and the Kernel typed data the owner's wallet signs. */
+  async draftGrant(kernelIn: string, delegateIn: string, policy: PolicyPreview["policy"], ip: string): Promise<SetupGrantDraft> {
+    if (!this.grantIp.take(ip)) throw new HttpError(429, "Too many budget drafts from your network; try again later.");
+    const { ctx } = this.d;
+    const { kernel, owner } = this.setupKernel(kernelIn);
+    const delegate = getAddress(delegateIn);
+    if (isAddressEqual(delegate, kernel) || isAddressEqual(delegate, owner)) throw new HttpError(400, "The budget must go to an agent key, not to the treasury or its owner.");
+    const code = await ctx.client.getCode({ address: delegate }).catch(() => undefined);
+    if (code && code !== "0x") throw new HttpError(400, "The agent key must be a plain key made in your browser, not a contract.");
+    if (policy.payees !== "erc8004-verified") throw new HttpError(400, "The wizard only grants budgets limited to ERC-8004-verified payees; payee lists aren't supported here.");
+    const cap = BigInt(policy.cap);
+    if (cap <= 0n) throw new HttpError(400, "The budget's cap must be above zero.");
+    const seconds = Math.min(MAX_EXPIRY_S, Math.max(MIN_EXPIRY_S, Math.floor(policy.expiresInSeconds)));
+    const period = policy.period && BigInt(policy.period.amount) > 0n && policy.period.seconds > 0 ? { amount: BigInt(policy.period.amount), periodSeconds: BigInt(policy.period.seconds) } : undefined;
+    const minScore = Math.min(100, Math.max(0, Math.round(policy.minReputation)));
+    const unsigned = await buildRootGrant(ctx, {
+      treasury: kernel,
+      delegate,
+      cap,
+      expiresAt: BigInt(Math.floor(this.now() / 1000) + seconds),
+      period,
+      payeePolicy: { minScore, minCount: 1n, maxAge: 0 },
+    });
+    const digest = delegationDigest(unsigned, ctx.chainId, ctx.dep.KernelDelegationManager);
+    return {
+      kernel,
+      delegationHash: delegationHash(unsigned),
+      delegation: delegationToJson({ ...unsigned, signature: "0x" }),
+      typedData: kernelV31TypedData(digest, kernel, ctx.chainId),
+      summary: describeDelegation(ctx, unsigned),
+    };
+  }
+
+  /** Register the owner-signed first grant after checking it by ERC-1271 on the treasury. Idempotent by hash. */
+  async registerGrant(json: Record<string, unknown>, label: string | undefined, ip: string): Promise<SetupGrantResult> {
+    if (!this.grantIp.take(ip)) throw new HttpError(429, "Too many budget registrations from your network; try again later.");
+    const { ctx } = this.d;
+    let del;
+    try {
+      del = delegationFromJson(json);
+    } catch {
+      throw new HttpError(400, "The delegation needs delegate, delegator, authority, caveats, salt (decimal string) and signature.");
+    }
+    const { kernel } = this.setupKernel(del.delegator);
+    if (!isRoot(del)) throw new HttpError(400, "Only a root grant from your treasury can be registered here.");
+    if (!/^0x00[0-9a-fA-F]{130}$/.test(del.signature)) throw new HttpError(400, "The signature must be 0x00 followed by the wallet's 65-byte signature (Kernel's root validator).");
+    const digest = delegationDigest(del, ctx.chainId, ctx.dep.KernelDelegationManager);
+    const magic = await ctx.client.readContract({ address: kernel, abi: erc1271Abi, functionName: "isValidSignature", args: [digest, del.signature] }).catch(() => undefined);
+    if (!magic || magic.toLowerCase() !== ERC1271_MAGIC) throw new HttpError(403, "Your treasury doesn't accept that signature (ERC-1271): sign the budget with the wallet that owns it.");
+    const hash = this.d.registry.put(del, { kind: "root", label: label?.trim() || undefined, source: "gateway" });
+    this.d.onGrant?.(kernel);
+    return { delegationHash: hash, treasury: kernel, delegation: delegationToJson(del) };
+  }
+
+  /** Balance and registered grants of a wizard-made treasury (the "fund it" step polls this). */
+  async treasury(kernelIn: string): Promise<SetupTreasury> {
+    if (!/^0x[0-9a-fA-F]{40}$/.test(kernelIn)) throw new HttpError(400, "That isn't an address.");
+    const { kernel, owner } = this.setupKernel(kernelIn);
+    const balance = await this.d.ctx.client.readContract({ address: TUSD8.address, abi: erc20BalanceAbi, functionName: "balanceOf", args: [kernel] });
+    const grants = this.d.registry
+      .all()
+      .filter((e) => !e.parent && isAddressEqual(e.delegation.delegator, kernel))
+      .map((e) => e.hash);
+    return { kernel, owner, balance: balance.toString(), grants };
   }
 }

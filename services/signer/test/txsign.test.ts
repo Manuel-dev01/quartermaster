@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { serve } from "@hono/node-server";
 import { encodeFunctionData, getAddress, keccak256, parseAbi, parseTransaction, recoverTransactionAddress, toHex, type Address, type Hex } from "viem";
@@ -17,6 +18,9 @@ import { ENTRY_POINT_V07, checkTx, parseTxPolicy, selectorOf } from "../src/txpo
 import { SignerStore } from "../src/store";
 import { Vault } from "../src/vault";
 import { CHAIN_ID, DEPLOYMENTS, env, okBudget } from "./fixtures";
+import { delegationManagerAbi } from "@quartermaster/x402-aevum";
+
+const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "../../..");
 
 const dir = mkdtempSync(join(tmpdir(), "qm-signer-tx-"));
 const TOKEN = "test-token-tx-all-keys-0123456789";
@@ -114,6 +118,28 @@ describe("tx policies", () => {
     expect(p.ops?.tx?.maxGas).toBe(1_500_000n);
     expect(() => readPolicies({ QM_SIGNER_TX_KEYS: "guardian" }, deps)).toThrow(/agent:preset/);
     expect(() => readPolicies({ QM_SIGNER_TX_KEYS: "guardian:root" }, deps)).toThrow();
+  });
+
+  it("the sandbox issuer may only revoke (disableDelegation on the DelegationManager), from the shipped policies file", () => {
+    const dm = getAddress(DEPLOYMENTS.KernelDelegationManager as string);
+    const p = readPolicies({ QM_SIGNER_POLICIES_FILE: join(REPO_ROOT, "deploy/config/signer-policies.json") }, join(REPO_ROOT, "deployments/44005.json"));
+    const tx = p.sandbox!.tx!;
+    expect(p.sandbox!.maxRedelegationCap).toBe(50_000n);
+    expect(tx.allow).toEqual([{ to: dm, selectors: [selectorOf("disableDelegation")], label: "KernelDelegationManager" }]);
+    expect(tx).toMatchObject({ maxGas: 200_000n, maxValue: 0n });
+    expect(parseTxPolicy("issuer", DEPLOYMENTS)).toEqual(tx);
+    const disable = encodeFunctionData({ abi: delegationManagerAbi, functionName: "disableDelegation", args: [{ delegate: REALM, delegator: REALM, authority: keccak256(toHex("p")), caveats: [], salt: 1n, signature: "0x" }] });
+    expect(disable.slice(0, 10)).toBe(selectorOf("disableDelegation"));
+    const ok = { ...base(dm, disable), gasPrice: "1000000000", gas: "120000", value: "0" };
+    expect(checkTx(tx, CHAIN_ID, ok)).toMatchObject({ ok: true, target: "KernelDelegationManager" });
+    const code = (raw: unknown) => {
+      const v = checkTx(tx, CHAIN_ID, raw);
+      return v.ok ? "ok" : v.code;
+    };
+    expect(code({ ...ok, data: encodeFunctionData({ abi: parseAbi(["function enableDelegation((address delegate, address delegator, bytes32 authority, (address enforcer, bytes terms, bytes args)[] caveats, uint256 salt, bytes signature) delegation)"]), functionName: "enableDelegation", args: [{ delegate: REALM, delegator: REALM, authority: keccak256(toHex("p")), caveats: [], salt: 1n, signature: "0x" }] }) })).toBe("tx-selector-not-allowed");
+    expect(code({ ...ok, to: BREAKER })).toBe("tx-target-not-allowed");
+    expect(code({ ...ok, value: "1" })).toBe("tx-value-not-allowed");
+    expect(code({ ...ok, gas: "200001" })).toBe("tx-gas-too-high");
   });
 
   it("checkTx refuses each disallowed shape with its own code", () => {

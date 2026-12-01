@@ -4,6 +4,7 @@
  *   useStats()        GET /api/stats (polled), "today" in the viewer's time zone
  *   useLineage(id)    GET /api/receipts/:id/lineage (once per receipt)
  *   useReset()        POST /api/kill/reset (admin): undo a kill switch; idle → sending → done | error
+ *   useRevoke()       POST /api/revoke (admin): revoke a delegation for good; idle → sending → done | error
  *   useScreenPreview  ?state=loading|empty|error|stale for design review and screenshots (never changes data)
  */
 import { useCallback, useEffect, useState } from "react";
@@ -62,6 +63,41 @@ export function useReset(): {
       setResult(out);
       if (out.status === "failed") {
         setError("The treasury's reset transaction failed on chain. Nothing was unfrozen.");
+        setStatus("error");
+      } else setStatus("done");
+      return out;
+    } catch (e) {
+      setError(plainError(e));
+      setStatus("error");
+      return null;
+    }
+  }, []);
+  return { status, pending, result, error, send, clear: () => (setStatus("idle"), setPending(null), setResult(null), setError(null)) };
+}
+
+/** Revoke a delegation for good. `pending` is the delegation hash in flight or last sent. */
+export function useRevoke(): {
+  status: ResetStatus;
+  pending: string | null;
+  result: TxResult | null;
+  error: string | null;
+  send: (delegationHash: string) => Promise<TxResult | null>;
+  clear: () => void;
+} {
+  const [status, setStatus] = useState<ResetStatus>("idle");
+  const [pending, setPending] = useState<string | null>(null);
+  const [result, setResult] = useState<TxResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const send = useCallback(async (delegationHash: string) => {
+    setPending(delegationHash.toLowerCase());
+    setResult(null);
+    setError(null);
+    setStatus("sending");
+    try {
+      const out = await gateway().revoke({ delegationHash: delegationHash as `0x${string}` });
+      setResult(out);
+      if (out.status === "failed") {
+        setError("The revocation transaction failed on chain. The budget wasn't revoked.");
         setStatus("error");
       } else setStatus("done");
       return out;

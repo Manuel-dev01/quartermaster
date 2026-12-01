@@ -8,8 +8,10 @@
  *         (any step) → error, with `error` in plain language; `back()` returns to the last good state.
  */
 import { useCallback, useState } from "react";
-import { createWalletClient, custom, getAddress, type Address, type EIP1193Provider, type Hex } from "viem";
-import type { PolicyPreview, SetupKernelPlan, TxResult } from "@quartermaster/api";
+import { createWalletClient, custom, encodeFunctionData, erc20Abi, getAddress, numberToHex, type Address, type EIP1193Provider, type Hex } from "viem";
+import type { PolicyPreview, SetupGrantDraft, SetupKernelPlan, TxResult } from "@quartermaster/api";
+import { AEVUM_CHAIN_ID, AEVUM_EXPLORER_URL, AEVUM_RPC_URL, TUSD8 } from "@quartermaster/x402-aevum/browser";
+import { GatewayError } from "@/lib/api";
 import { gateway } from "@/lib/api";
 import { plainError } from "@/lib/format";
 
@@ -19,6 +21,27 @@ export type SetupStep = "idle" | "connecting" | "connected" | "planning" | "plan
 export interface WizardSigner {
   connect(): Promise<Address>;
   signHash(owner: Address, hash: Hex): Promise<Hex>;
+  /** eth_signTypedData_v4 over Kernel's EIP-712 wrapper (the first budget). Switches the wallet to the domain's chain first. */
+  signKernelTypedData?(owner: Address, typedData: SetupGrantDraft["typedData"]): Promise<Hex>;
+  /** Send tUSD8 from the owner's wallet to the treasury (a legacy transfer, which Aevum takes). Returns the tx hash. */
+  sendTusd8?(owner: Address, to: Address, amount: bigint, chainId: number): Promise<Hex>;
+}
+
+/** Ask the wallet to use `chainId` (adding Aevum if it doesn't know it). A wallet signs typed data only for its active chain. */
+async function ensureChain(eth: EIP1193Provider, chainId: number) {
+  const now = Number(await eth.request({ method: "eth_chainId" }));
+  if (now === chainId) return;
+  const hex = numberToHex(chainId);
+  try {
+    await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] });
+  } catch (e) {
+    const code = (e as { code?: number }).code;
+    if (code !== 4902 || chainId !== AEVUM_CHAIN_ID) throw new Error(`Switch your wallet to chain ${chainId} (${chainId === AEVUM_CHAIN_ID ? "QDay Aevum testnet" : "the local fork"}) and try again.`);
+    await eth.request({
+      method: "wallet_addEthereumChain",
+      params: [{ chainId: hex, chainName: "QDay Aevum testnet", nativeCurrency: { name: "tQDAY", symbol: "tQDAY", decimals: 18 }, rpcUrls: [AEVUM_RPC_URL], blockExplorerUrls: [AEVUM_EXPLORER_URL] }],
+    });
+  }
 }
 
 export function injectedSigner(): WizardSigner {
@@ -27,6 +50,7 @@ export function injectedSigner(): WizardSigner {
     if (!eth) throw new Error("No browser wallet found. Install MetaMask or Rabby, or use the judge sandbox, which needs no wallet.");
     return createWalletClient({ transport: custom(eth) });
   };
+  const eth = () => (globalThis as { ethereum?: EIP1193Provider }).ethereum!;
   return {
     async connect() {
       const [a] = await provider().requestAddresses();
@@ -34,12 +58,27 @@ export function injectedSigner(): WizardSigner {
       return getAddress(a);
     },
     signHash: (owner, hash) => provider().signMessage({ account: owner, message: { raw: hash } }),
+    async signKernelTypedData(owner, td) {
+      const w = provider();
+      await ensureChain(eth(), td.domain.chainId);
+      return w.signTypedData({ account: owner, domain: { ...td.domain, verifyingContract: td.domain.verifyingContract as Address }, types: td.types, primaryType: "Kernel", message: { hash: td.message.hash as Hex } });
+    },
+    async sendTusd8(owner, to, amount, chainId) {
+      const w = provider();
+      await ensureChain(eth(), chainId);
+      const data = encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [to, amount] });
+      return w.sendTransaction({ account: owner, chain: null, to: TUSD8.address, data, type: "legacy" });
+    },
   };
 }
 
 export interface SetupWizard {
   step: SetupStep;
   owner: Address | null;
+  /** The treasury: the plan's, or one this owner already had (the gateway answers 409 with its address). */
+  kernel: Address | null;
+  /** The signer, for the first-budget steps. */
+  signer: WizardSigner;
   plan: SetupKernelPlan | null;
   signature: Hex | null;
   result: TxResult | null;
@@ -60,6 +99,7 @@ export function useSetupWizard(signer: WizardSigner = injectedSigner()): SetupWi
   const [plan, setPlan] = useState<SetupKernelPlan | null>(null);
   const [signature, setSignature] = useState<Hex | null>(null);
   const [result, setResult] = useState<TxResult | null>(null);
+  const [existing, setExisting] = useState<Address | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ok = (s: SetupStep) => (setStep(s), setLastGood(s), setError(null));
   const fail = (prefix: string, e: unknown) => {
@@ -87,6 +127,12 @@ export function useSetupWizard(signer: WizardSigner = injectedSigner()): SetupWi
         setSignature(null);
         ok("planned");
       } catch (e) {
+        // this owner's treasury is already fully set up: carry on with it (first budget, funding, payment)
+        const k = e instanceof GatewayError && e.status === 409 ? /0x[0-9a-fA-F]{40}/.exec(e.message)?.[0] : undefined;
+        if (k && /already set up/.test(e instanceof Error ? e.message : "")) {
+          setExisting(getAddress(k));
+          return ok("done");
+        }
         fail("Couldn't prepare your treasury", e);
       }
     },
@@ -120,6 +166,8 @@ export function useSetupWizard(signer: WizardSigner = injectedSigner()): SetupWi
   return {
     step,
     owner,
+    kernel: plan?.kernel ? getAddress(plan.kernel) : existing,
+    signer,
     plan,
     signature,
     result,
@@ -129,6 +177,6 @@ export function useSetupWizard(signer: WizardSigner = injectedSigner()): SetupWi
     sign,
     submit,
     back: () => (setStep(lastGood), setError(null)),
-    reset: () => (setStep("idle"), setLastGood("idle"), setOwner(null), setPlan(null), setSignature(null), setResult(null), setError(null)),
+    reset: () => (setStep("idle"), setLastGood("idle"), setOwner(null), setPlan(null), setSignature(null), setResult(null), setExisting(null), setError(null)),
   };
 }

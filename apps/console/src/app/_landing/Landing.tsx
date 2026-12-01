@@ -280,7 +280,6 @@ export function Landing() {
                 Open the console
               </Link>
             </div>
-            <span className="lp-credit">Photographs: Unsplash (Vincent Branciforti, Thomas Grams, Robert Wiedemann)</span>
           </div>
         </section>
       </main>

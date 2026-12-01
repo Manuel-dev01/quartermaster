@@ -65,6 +65,7 @@ export function ConfirmDialog({
   busy = false,
   error,
   children,
+  confirmDisabled = false,
 }: {
   open: boolean;
   title: ReactNode;
@@ -78,6 +79,8 @@ export function ConfirmDialog({
   busy?: boolean;
   error?: string | null;
   children?: ReactNode;
+  /** Extra condition that keeps the confirm button disabled (e.g. a typed confirmation that doesn't match yet). */
+  confirmDisabled?: boolean;
 }) {
   const [text, setText] = useState(reason?.initial ?? "");
   const fieldId = useId();
@@ -94,7 +97,7 @@ export function ConfirmDialog({
       tone={tone}
       actions={
         <>
-          <button type="button" className={btn} disabled={busy || missing} onClick={() => onConfirm(text.trim())}>
+          <button type="button" className={btn} disabled={busy || missing || confirmDisabled} onClick={() => onConfirm(text.trim())}>
             {busy ? (busyLabel ?? "Sending…") : confirmLabel}
           </button>
           <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>

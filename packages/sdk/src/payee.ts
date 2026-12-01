@@ -41,6 +41,22 @@ export async function checkPayeeAgent(ctx: QmContext, payee: Address, agentId: b
   return { ok: true, agentId, wallet };
 }
 
+export interface PayeeScore {
+  /** 0–100, the registry's normalised summary of the curated reviewers' feedback. */
+  score: number;
+  /** Feedback entries the score counts. */
+  reviews: number;
+  /** Unix seconds of the last `refresh(agentId)`. */
+  updatedAt: number;
+}
+
+/** The VerifiedPayeeRegistry's cached reputation for `agentId`, or null if the agent has never been scored. */
+export async function payeeScore(ctx: QmContext, agentId: bigint): Promise<PayeeScore | null> {
+  const [score, count, updatedAt] = await ctx.client.readContract({ address: ctx.verifiedPayeeRegistry, abi: verifiedPayeeRegistryAbi, functionName: "scores", args: [agentId] });
+  if (updatedAt === 0) return null;
+  return { score: Number(score), reviews: Number(count), updatedAt: Number(updatedAt) };
+}
+
 /** The same check for an x402 requirement; the seller's `extra.erc8004AgentId` is only a hint that gets confirmed. */
 export async function checkPayee(ctx: QmContext, r: PaymentRequirements, policy: PayeePolicy = DEFAULT_PAYEE_POLICY): Promise<PayeeCheck> {
   const hint = r.extra?.erc8004AgentId;

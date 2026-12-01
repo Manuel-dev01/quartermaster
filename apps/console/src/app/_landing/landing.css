@@ -141,4 +141,3 @@
 .lp-final-inner { position: relative; padding: clamp(40px, 8vh, 96px) clamp(16px, 4vw, 48px); display: flex; flex-direction: column; gap: 24px; max-width: 1000px; }
 .lp-final h2 { font-size: clamp(52px, 8vw, 132px); line-height: 0.9; }
 .lp-final p { font-size: 17px; color: #d6cfc2; }
-.lp-credit { font-family: var(--font-mono); font-size: 11px; color: #8d877c; }

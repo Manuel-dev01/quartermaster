@@ -106,13 +106,13 @@ landing page and `/try` use `<SiteHeader>` and their own `<main>`. Keep `<main>`
 
 ## Things in the designs with no real data yet
 - **Receipt "purpose" text.** The wire has a `purpose` hash only. Rows show "tag 0x8d3f…" unless you pass `purposeText`.
-- **Verified-badge score.** There's no score field. `reputationOf()` parses it from `Vendor.verifiedReason`.
+- **Verified-badge score.** `reputationOf()` reads `Vendor.reputation.score` (the VerifiedPayeeRegistry's cached score, additive), falling back to a score in `Vendor.verifiedReason`.
 - **Approval card "Over Research's 0.008 per-purchase limit by 0.002".** We show `Approval.reason` as sent.
 - **Reject with a reason.** `useApprovals().reject(id)` takes no reason, so the reject dialog doesn't ask for one.
 - **Alerts.** `Alert.action` is only `quarantine`, `trip` or `none`. The design's separate "freeze" action maps to `trip` (❄︎ Branch frozen).
 - **Receipt detail extras.** The lineage needs per-hop signatures (`sig 0x3a7c… ✓`) and the ladder needs per-stage timestamps. A
   `Receipt` has `authorityChain` hashes only, and no stage times.
 - **Overview stats.** "Spent today" and "Spent this week" have no endpoint. Derive them from receipts or leave them out.
-- **Kill switch.** There's no unfreeze or unquarantine route, and no "revoke" (`KillRequest` has trip, quarantine and tripRealm
-  only). The drawer's "✕ Revoke" button has nothing to call.
+- **Kill switch.** Undo is `POST /api/kill/reset`; revoke is `POST /api/revoke` through `<RevokeButton>` (typed-label confirm,
+  enabled only where `TreeNode.revokeBy` is set: demo-treasury grants and sandbox sessions).
 - **Nav.** "Developers" and "Live story" have no route. "Maya · CFO" isn't in `Org` (only the `cfo` address is). The shell shows "Demo org · CFO view".

@@ -15,6 +15,7 @@ import {
   signDelegationKernel,
   type Caveat,
   type Delegation,
+  type UnsignedDelegation,
 } from "@quartermaster/x402-aevum/browser";
 import { breakerRegistryAbi } from "./abi";
 import type { QmContext } from "./context";
@@ -56,8 +57,16 @@ export interface Redelegation {
 const randomSalt = () => BigInt(bytesToHex(randomBytes(16)));
 
 export async function grantRoot(ctx: QmContext, g: RootGrant): Promise<Delegation> {
-  const d = ctx.dep;
   if (!g.owner.sign) throw new Error("The treasury owner must be able to sign raw hashes (Kernel ERC-1271).");
+  return signDelegationKernel(g.owner as Parameters<typeof signDelegationKernel>[0], await buildRootGrant(ctx, g), ctx.chainId, ctx.dep.KernelDelegationManager);
+}
+
+/**
+ * The unsigned root grant `grantRoot` would sign: for owners that can't sign raw hashes (a browser wallet signs the
+ * Kernel-wrapped digest as EIP-712 typed data instead; see `kernelV31TypedData` in @quartermaster/x402-aevum).
+ */
+export async function buildRootGrant(ctx: QmContext, g: Omit<RootGrant, "owner">): Promise<UnsignedDelegation> {
+  const d = ctx.dep;
   const policy = g.payeePolicy === undefined ? DEFAULT_PAYEE_POLICY : g.payeePolicy;
   const cav: Caveat[] = [
     caveats.allowedTargets(d.AllowedTargetsEnforcer, [TUSD8.address]),
@@ -69,12 +78,7 @@ export async function grantRoot(ctx: QmContext, g: RootGrant): Promise<Delegatio
   ];
   if (g.period) cav.push(periodCaveat(ctx, g.period, await periodStart(ctx, g.period.start)));
   if (policy) cav.push(caveats.verifiedPayeeErc8004(d.VerifiedPayeeEnforcer, ctx.verifiedPayeeRegistry, policy.minScore, policy.minCount, policy.maxAge));
-  return signDelegationKernel(
-    g.owner as Parameters<typeof signDelegationKernel>[0],
-    { delegate: g.delegate, delegator: g.treasury, authority: ROOT_AUTHORITY, caveats: cav, salt: g.salt ?? randomSalt() },
-    ctx.chainId,
-    d.KernelDelegationManager,
-  );
+  return { delegate: g.delegate, delegator: g.treasury, authority: ROOT_AUTHORITY, caveats: cav, salt: g.salt ?? randomSalt() };
 }
 
 export async function redelegate(ctx: QmContext, r: Redelegation): Promise<Delegation> {

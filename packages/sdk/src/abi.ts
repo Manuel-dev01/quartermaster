@@ -28,6 +28,7 @@ export const identityRegistryAbi = parseAbi([
 
 export const verifiedPayeeRegistryAbi = parseAbi([
   "function isVerified(address payee, uint256 agentId, uint8 minScore, uint64 minCount, uint40 maxAge) view returns (bool)",
+  "function scores(uint256 agentId) view returns (uint8 score, uint64 count, uint40 updatedAt)",
 ]);
 
 /** BreakerRegistry.check codes, in plain language. */

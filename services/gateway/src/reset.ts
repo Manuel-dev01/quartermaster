@@ -50,13 +50,18 @@ export function resetCall(ctx: QmContext, r: ResetRequest): { target: Address; v
 
 /** The unsigned treasury UserOp (Kernel execute, batch of one) for `r`. */
 export async function resetUserOp(d: Pick<ResetDeps, "ctx" | "treasury">, r: ResetRequest): Promise<UserOpJson> {
+  return treasuryUserOp(d, resetCall(d.ctx, r));
+}
+
+/** The unsigned treasury UserOp (Kernel execute, batch of one) for one call from the treasury. */
+export async function treasuryUserOp(d: Pick<ResetDeps, "ctx" | "treasury">, call: { target: Address; value: bigint; callData: Hex }): Promise<UserOpJson> {
   const { ctx } = d;
   const code = await ctx.client.getCode({ address: d.treasury });
-  if (!code || code === "0x") throw new HttpError(409, `The treasury ${d.treasury} has no code on this chain, so it can't send a reset.`);
+  if (!code || code === "0x") throw new HttpError(409, `The treasury ${d.treasury} has no code on this chain, so it can't send this transaction.`);
   const callData = encodeFunctionData({
     abi: kernelAbi,
     functionName: "execute",
-    args: [BATCH_MODE, encodeAbiParameters([{ type: "tuple[]", components: [{ name: "target", type: "address" }, { name: "value", type: "uint256" }, { name: "callData", type: "bytes" }] }], [[resetCall(ctx, r)]])],
+    args: [BATCH_MODE, encodeAbiParameters([{ type: "tuple[]", components: [{ name: "target", type: "address" }, { name: "value", type: "uint256" }, { name: "callData", type: "bytes" }] }], [[call]])],
   });
   const nonce = await ctx.client.readContract({ address: ENTRY_POINT, abi: entryPointAbi, functionName: "getNonce", args: [d.treasury, 0n] });
   return {
@@ -81,20 +86,29 @@ export async function resetUserOp(d: Pick<ResetDeps, "ctx" | "treasury">, r: Res
 const WHAT: Record<ResetRequest["action"], string> = { resetDelegation: "Unfreezing this branch", releaseAgent: "Releasing this agent", resetRealm: "Unfreezing the treasury" };
 
 export async function resetBreaker(d: ResetDeps, r: ResetRequest): Promise<TxResult> {
+  assertCanBroadcast(d.ctx.chainId, d.live, WHAT[r.action]);
+  return sendTreasuryCall(d, resetCall(d.ctx, r), WHAT[r.action]);
+}
+
+/**
+ * One call from the demo treasury: a UserOp the CFO (Kernel owner) signs and the ops key relays through handleOps.
+ * Simulated first; a broadcast that errors after signing is reported as "submitted" with its hash, never retried.
+ * `what` starts the plain-language messages ("Revoking this budget would fail: …").
+ */
+export async function sendTreasuryCall(d: ResetDeps, target: { target: Address; value: bigint; callData: Hex }, what: string): Promise<TxResult> {
   const { ctx } = d;
-  assertCanBroadcast(ctx.chainId, d.live, WHAT[r.action]);
   const [cfo, ops] = await Promise.all([d.signers.get("cfo"), d.signers.get("ops")]);
-  const op = await resetUserOp(d, r);
+  const op = await treasuryUserOp(d, target);
   const hash = await ctx.client.readContract({ address: ENTRY_POINT, abi: entryPointAbi, functionName: "getUserOpHash", args: [pack(op)] });
   let signature: Hex;
   try {
     signature = await cfo.sign({ hash });
   } catch (e) {
-    throw new HttpError(503, `The CFO key couldn't sign the reset: ${e instanceof Error ? e.message : String(e)}`);
+    throw new HttpError(503, `The CFO key couldn't sign this treasury operation: ${e instanceof Error ? e.message : String(e)}`);
   }
   const call = { to: ENTRY_POINT, data: encodeFunctionData({ abi: entryPointAbi, functionName: "handleOps", args: [[pack(op, signature)], ops.address] }) };
   const why = await simulate(ctx.client, ops.address, call, HANDLE_OPS_GAS);
-  if (why) throw new HttpError(422, `${WHAT[r.action]} would fail: ${why}. Nothing was sent.`);
+  if (why) throw new HttpError(422, `${what} would fail: ${why}. Nothing was sent.`);
   try {
     const sent = await sendTx(ctx.client, ctx.chainId, ops, call, { gas: HANDLE_OPS_GAS });
     const ev = parseEventLogs({ abi: entryPointAbi, eventName: "UserOperationEvent", logs: sent.receipt.logs }).find((e) => e.args.userOpHash.toLowerCase() === hash.toLowerCase());
@@ -103,6 +117,6 @@ export async function resetBreaker(d: ResetDeps, r: ResetRequest): Promise<TxRes
     return { tx: sent.hash, explorerUrl: txUrl(d.explorerTx, sent.hash), status: ok ? "sequenced" : "failed", gasUsed: sent.gasUsed.toString() };
   } catch (e) {
     if (e instanceof TxError && e.hash) return { tx: e.hash, explorerUrl: txUrl(d.explorerTx, e.hash), status: "submitted", gasUsed: null };
-    throw new HttpError(502, `${WHAT[r.action]} couldn't be sent: ${e instanceof Error ? e.message : String(e)}`);
+    throw new HttpError(502, `${what} couldn't be sent: ${e instanceof Error ? e.message : String(e)}`);
   }
 }

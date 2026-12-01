@@ -6,11 +6,28 @@ import { KERNEL_V31_DOMAIN } from "./constants";
 export function kernelV31WrappedHash(hash: Hex, kernel: Address, chainId: number): Hex {
   return hashTypedData({
     domain: { ...KERNEL_V31_DOMAIN, chainId, verifyingContract: kernel },
-    types: { Kernel: [{ name: "hash", type: "bytes32" }] },
+    types: { Kernel: [{ name: "hash" as const, type: "bytes32" as const }] },
     primaryType: "Kernel",
     message: { hash },
   });
 }
+
+/**
+ * The same wrapped hash as EIP-712 typed data, for wallets that can't sign raw hashes: `eth_signTypedData_v4` over this
+ * gives exactly the signature `owner.sign({hash: kernelV31WrappedHash(...)})` would. Prefix 0x00 (root validator) to get
+ * the ERC-1271 signature (`kernelV31Signature`).
+ */
+export function kernelV31TypedData(hash: Hex, kernel: Address, chainId: number) {
+  return {
+    domain: { ...KERNEL_V31_DOMAIN, chainId, verifyingContract: kernel },
+    types: { Kernel: [{ name: "hash" as const, type: "bytes32" as const }] },
+    primaryType: "Kernel" as const,
+    message: { hash },
+  };
+}
+
+/** A Kernel v3.1 ERC-1271 signature from the owner's ECDSA signature over the wrapped hash: 0x00 (root validator) ‖ sig. */
+export const kernelV31Signature = (ownerSig: Hex): Hex => concat(["0x00", ownerSig]);
 
 /** An object that can sign a raw 32-byte hash (viem `privateKeyToAccount` accounts can). */
 export type RawHashSigner = Pick<LocalAccount, "address" | "sign">;

@@ -5,11 +5,11 @@
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { decodeAbiParameters, decodeFunctionData, getAddress, keccak256, parseEther, recoverAddress, toHex, type Address, type Hex } from "viem";
+import { decodeAbiParameters, decodeFunctionData, getAddress, keccak256, parseEther, parseTransaction, recoverAddress, toHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import * as api from "@quartermaster/api";
 import { grantRoot, newEngagementTerms, redelegate, type QmContext } from "@quartermaster/sdk";
-import { delegationHash, kernelV31WrappedHash, type Delegation } from "@quartermaster/x402-aevum";
+import { delegationHash, delegationManagerAbi, kernelV31WrappedHash, type Delegation } from "@quartermaster/x402-aevum";
 import { selectorOf, type RemoteSigner } from "@quartermaster/signer";
 import { buildGateway, readGatewayConfig, bootstrapSandbox, writeSandboxRoot, delegationToJson, parseLine, toCsv, breakerResetAbi, ENTRY_POINT, entryPointAbi, kernelAbi, SANDBOX_PURPOSE } from "../src";
 import { ApprovalStore, termsToJson } from "../../agents/src/approvals/store.js";
@@ -135,6 +135,19 @@ describe("reads", () => {
     const v = await ok(z.array(api.Vendor), "GET", `${base}/vendors`);
     expect(v.map((x) => [x.key, x.verified])).toEqual([["marketdata", true], ["webresearch", true], ["translator", true], ["shadydata", false]]);
     expect(v[3]!.verifiedReason).toMatch(/verified payee set/);
+    // reputation is the registry's cached score (scores(agentId)); never scored → null
+    expect(v[0]!.reputation).toEqual({ score: 92, reviews: 3, updatedAt: 1_763_600_000 });
+    expect(v[3]!.reputation).toEqual({ score: 20, reviews: 1, updatedAt: 1_763_600_000 });
+    expect(v[2]!.reputation).toBeNull();
+  });
+
+  it("vendor reputation is cached ~60 s, and a registry failure gives null rather than an error", async () => {
+    chain.scores.set("1", { score: 50, count: 9, updatedAt: 1_763_700_000 });
+    expect(await g.info.reputation("1")).toEqual({ score: 92, reviews: 3, updatedAt: 1_763_600_000 }); // cached
+    chain.scoresDown = true;
+    expect(await g.info.reputation("7")).toBeNull();
+    chain.scoresDown = false;
+    chain.scores.set("1", { score: 92, count: 3, updatedAt: 1_763_600_000 });
   });
 
   it("GET /api/tree: registry + indexer + approvals; spent and frozen come from the chain", async () => {
@@ -534,5 +547,122 @@ describe("console additions (stats, purposes, lineage, breaker info, kill undo)"
     const bad = await req("POST", `${base}/kill/reset`, { action: "resetRealm" }, { admin: true });
     expect(bad.status).toBe(422);
     expect(String(bad.json.error)).toMatch(/Unfreezing the treasury would fail.*Nothing was sent/);
+  });
+});
+
+describe("revoke (POST /api/revoke)", () => {
+  it("the tree says who can revoke each link through the gateway", async () => {
+    const t = await ok(api.Tree, "GET", `${base}/tree`);
+    const by = (h: string) => t.nodes.find((n) => n.id.toLowerCase() === h.toLowerCase());
+    expect(by(delegationHash(root))).toMatchObject({ revokeBy: "treasury", revokedTx: null, treasury: TREASURY });
+    expect(by(delegationHash(mid))).toMatchObject({ revokeBy: null }); // growth's own key: not held by the gateway
+    const session = t.nodes.find((n) => n.revokeBy === "issuer");
+    expect(session?.delegateLabel).toMatch(/Sandbox visitor/);
+  });
+
+  it("guards: admin only, unknown hash, a delegator the gateway doesn't hold", async () => {
+    expect((await req("POST", `${base}/revoke`, { delegationHash: delegationHash(root) })).status).toBe(401);
+    expect((await req("POST", `${base}/revoke`, { delegationHash: "0x12" }, { admin: true })).status).toBe(400);
+    const unknown = await req("POST", `${base}/revoke`, { delegationHash: keccak256(toHex("nope")) }, { admin: true });
+    expect(unknown.status).toBe(404);
+    expect(String(unknown.json.error)).toMatch(/doesn't know that delegation.*Nothing was sent/);
+    const agent = await req("POST", `${base}/revoke`, { delegationHash: delegationHash(mid) }, { admin: true });
+    expect(agent.status).toBe(403);
+    expect(String(agent.json.error)).toMatch(/Only the delegator .* can revoke this budget/);
+  });
+
+  it("a treasury grant: one treasury UserOp (CFO signs, ops relays) calling DelegationManager.disableDelegation", async () => {
+    chain.code.set(TREASURY.toLowerCase(), "0x01");
+    const ops = await g.signers.get("ops");
+    const n = chain.sent.length;
+    const r = await ok(api.RevokeResult, "POST", `${base}/revoke`, { delegationHash: delegationHash(root) }, { admin: true });
+    expect(r).toMatchObject({ status: "sequenced", explorerUrl: null });
+    expect(chain.sent).toHaveLength(n + 1);
+    const sent = chain.sent.at(-1)!;
+    expect(sent).toMatchObject({ from: ops.address, to: getAddress(ENTRY_POINT) });
+    const { args: hargs } = decodeFunctionData({ abi: entryPointAbi, data: sent.data });
+    const op = (hargs![0] as unknown as Record<string, unknown>[])[0]!;
+    expect(getAddress(op.sender as string)).toBe(TREASURY);
+    const opHash = keccak256((await import("viem")).encodeAbiParameters([{ type: "address" }, { type: "uint256" }, { type: "bytes" }, { type: "bytes" }], [op.sender as Address, op.nonce as bigint, op.initCode as Hex, op.callData as Hex]));
+    expect(await recoverAddress({ hash: opHash, signature: op.signature as Hex })).toBe(cfo.address);
+    const exec = decodeFunctionData({ abi: kernelAbi, data: op.callData as Hex });
+    const [calls] = decodeAbiParameters([{ type: "tuple[]", components: [{ name: "target", type: "address" }, { name: "value", type: "uint256" }, { name: "callData", type: "bytes" }] }], exec.args![1] as Hex);
+    expect(getAddress(calls[0]!.target)).toBe(getAddress(ctx.dep.KernelDelegationManager));
+    const inner = decodeFunctionData({ abi: delegationManagerAbi, data: calls[0]!.callData });
+    expect(inner.functionName).toBe("disableDelegation");
+    expect(delegationHash(inner.args![0] as Delegation)).toBe(delegationHash(root));
+    // the chain now reports it disabled: the tree shows the node (and its subtree) revoked, with the tx
+    chain.disabled.add(delegationHash(root).toLowerCase());
+    const t = await ok(api.Tree, "GET", `${base}/tree`);
+    expect(t.nodes.find((x) => x.id === delegationHash(root))).toMatchObject({ status: "revoked", revokedTx: r.tx });
+    expect(t.nodes.find((x) => x.id === delegationHash(mid))).toMatchObject({ status: "revoked", statusReason: expect.stringMatching(/parent link/) });
+    const again = await req("POST", `${base}/revoke`, { delegationHash: delegationHash(root) }, { admin: true });
+    expect(again.status).toBe(409);
+    expect(String(again.json.error)).toMatch(/already revoked/);
+    chain.disabled.delete(delegationHash(root).toLowerCase());
+  });
+
+  it("a sandbox session: the issuer key sends disableDelegation itself (a legacy tx under its tx policy)", async () => {
+    const t = await ok(api.Tree, "GET", `${base}/tree`);
+    const s = t.nodes.find((x) => x.revokeBy === "issuer")!;
+    const issuer = await g.signers.get("issuer");
+    const r = await ok(api.RevokeResult, "POST", `${base}/revoke`, { delegationHash: s.id }, { admin: true });
+    expect(r.status).toBe("sequenced");
+    const sent = chain.sent.at(-1)!;
+    expect(sent).toMatchObject({ from: issuer.address, to: getAddress(ctx.dep.KernelDelegationManager) });
+    const inner = decodeFunctionData({ abi: delegationManagerAbi, data: sent.data });
+    expect(inner.functionName).toBe("disableDelegation");
+    expect(delegationHash(inner.args![0] as Delegation).toLowerCase()).toBe(s.id.toLowerCase());
+    expect(parseTransaction(sent.raw).type).toBe("legacy");
+    chain.revertNext = "AlreadyDisabled()";
+    const bad = await req("POST", `${base}/revoke`, { delegationHash: s.id }, { admin: true });
+    expect(bad.status).toBe(422);
+    expect(String(bad.json.error)).toMatch(/already revoked\. Nothing was sent/);
+  });
+});
+
+describe("setup wizard: first budget (POST /api/setup/grant/draft, /api/setup/grant, GET /api/setup/treasury/:kernel)", () => {
+  const owner = privateKeyToAccount(keccak256(toHex("gw-test:visitor-owner")));
+  const stranger = privateKeyToAccount(keccak256(toHex("gw-test:stranger")));
+  const agent = privateKeyToAccount(keccak256(toHex("gw-test:visitor-agent")));
+  const KERNEL = getAddress(`0x${keccak256(toHex("gw-test:visitor-kernel")).slice(26)}`);
+  const policy = { delegateLabel: "Research", cap: "1500000", period: { amount: "50000", seconds: 86_400 }, expiresInSeconds: 2_592_000, maxPerPayment: null, payees: "erc8004-verified" as const, minReputation: 70 };
+
+  it("only treasuries this wizard created (sequenced plan) can draft or register", async () => {
+    const r = await req("POST", `${base}/setup/grant/draft`, { kernel: KERNEL, delegate: agent.address, policy });
+    expect(r.status).toBe(404);
+    expect(String(r.json.error)).toMatch(/isn't a treasury created by this setup wizard/);
+    // the wizard created it: a plan for it was sequenced
+    const opHash = keccak256(toHex("gw-test:visitor-plan"));
+    g.registry.putPlan({ userOpHash: opHash, owner: owner.address, kernel: KERNEL, userOp: {}, createdAt: Date.now() });
+    g.registry.finishPlan(opHash, keccak256(toHex("gw-test:visitor-plan-tx")), "sequenced", "335899");
+    chain.kernelOwners.set(KERNEL.toLowerCase(), owner.address);
+  });
+
+  it("draft → the owner's wallet signs Kernel typed data → registered (ERC-1271), in the tree under the visitor's treasury", async () => {
+    const d = await ok(api.SetupGrantDraft, "POST", `${base}/setup/grant/draft`, { kernel: KERNEL, delegate: agent.address, policy });
+    expect(d.typedData.domain).toEqual({ name: "Kernel", version: "0.3.1", chainId: CHAIN_ID, verifyingContract: KERNEL });
+    expect(d.delegation).toMatchObject({ delegator: KERNEL, delegate: agent.address, signature: "0x" });
+    expect(d.summary.join(" ")).toMatch(/1\.5 tUSD8/);
+    // eth_signTypedData_v4 over the wrapper == a raw signature over Kernel's wrapped hash
+    const td = { ...d.typedData, domain: { ...d.typedData.domain, verifyingContract: d.typedData.domain.verifyingContract as Address }, message: { hash: d.typedData.message.hash as Hex } };
+    const sig = await owner.signTypedData(td);
+    expect(sig).toBe(await owner.sign({ hash: kernelV31WrappedHash(d.typedData.message.hash as Hex, KERNEL, CHAIN_ID) }));
+    const forged = await req("POST", `${base}/setup/grant`, { delegation: { ...d.delegation, signature: `0x00${(await stranger.signTypedData(td)).slice(2)}` } });
+    expect(forged.status).toBe(403);
+    expect((await req("POST", `${base}/setup/grant`, { delegation: { ...d.delegation, signature: sig } })).status).toBe(400); // missing 0x00
+    const r = await ok(api.SetupGrantResult, "POST", `${base}/setup/grant`, { delegation: { ...d.delegation, signature: `0x00${sig.slice(2)}` }, label: "Research (your agent)" });
+    expect(r).toMatchObject({ delegationHash: d.delegationHash, treasury: KERNEL });
+    const t = await ok(api.Tree, "GET", `${base}/tree`);
+    expect(t.nodes.find((n) => n.id === d.delegationHash)).toMatchObject({ kind: "root", treasury: KERNEL, delegateLabel: "Research (your agent)", status: "active", revokeBy: null, cap: "1500000" });
+    const tr = await ok(api.SetupTreasury, "GET", `${base}/setup/treasury/${KERNEL}`);
+    expect(tr).toMatchObject({ kernel: KERNEL, owner: owner.address, balance: "1021000", grants: [d.delegationHash] });
+  });
+
+  it("refuses payee lists, a grant to the owner, and other treasuries' grants", async () => {
+    expect((await req("POST", `${base}/setup/grant/draft`, { kernel: KERNEL, delegate: agent.address, policy: { ...policy, payees: "listed" } })).status).toBe(400);
+    expect((await req("POST", `${base}/setup/grant/draft`, { kernel: KERNEL, delegate: owner.address, policy })).status).toBe(400);
+    expect((await req("POST", `${base}/setup/grant`, { delegation: delegationToJson(root) })).status).toBe(404);
+    expect((await req("GET", `${base}/setup/treasury/${TREASURY}`)).status).toBe(404);
   });
 });

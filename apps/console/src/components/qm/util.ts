@@ -46,8 +46,13 @@ export function perText(period: TreeNode["period"]): string {
   return `per ${s} s`;
 }
 
-/** Reputation score parsed from Vendor.verifiedReason ("… reputation 92 from …"), or null. */
-export function reputationOf(v: Pick<Vendor, "verifiedReason"> | null | undefined): number | null {
+/**
+ * A vendor's 0–100 reputation: the VerifiedPayeeRegistry's cached score (`Vendor.reputation`, additive), else a score
+ * parsed from Vendor.verifiedReason ("… reputation 92 from …") for older gateways, else null.
+ */
+export function reputationOf(v: Pick<Vendor, "verifiedReason" | "reputation"> | Pick<Vendor, "verifiedReason"> | null | undefined): number | null {
+  const rep = v && "reputation" in v ? v.reputation : undefined;
+  if (rep) return rep.score;
   const m = v?.verifiedReason?.match(/reputation\s+(\d{1,3})/i);
   return m ? Number(m[1]) : null;
 }

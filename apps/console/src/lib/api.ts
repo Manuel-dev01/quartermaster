@@ -16,10 +16,14 @@ import {
   PolicyPreview,
   ReceiptsPage,
   ResetResult,
+  RevokeResult,
   RunEvent,
   RunStarted,
   SandboxSession,
+  SetupGrantDraft,
+  SetupGrantResult,
   SetupKernelPlan,
+  SetupTreasury,
   Settlement,
   Stats,
   Tree,
@@ -71,6 +75,8 @@ export interface GatewayClient {
   kill(req: KillRequest): Promise<TxResult>;
   /** Undo a kill switch (admin): one treasury UserOp, signed by the CFO, relayed by the gateway. */
   resetKill(req: ResetRequest): Promise<TxResult>;
+  /** Revoke a delegation for good (admin): DelegationManager.disableDelegation from its delegator (see TreeNode.revokeBy). */
+  revoke(req: { delegationHash: `0x${string}` }): Promise<TxResult>;
   /** Spending today / last 7 days / by agent. `tzOffset` = Date#getTimezoneOffset() so "today" is the viewer's day. */
   stats(q?: { tzOffset?: number }): Promise<z.infer<typeof Stats>>;
   /** Each hop of a receipt's authority chain, leaf first, with labels, caveats and signatures. */
@@ -86,6 +92,12 @@ export interface GatewayClient {
   vendors(): Promise<Vendor[]>;
   setupKernel(req: SetupKernelRequestT): Promise<SetupKernelPlanT>;
   setupKernelSubmit(req: { userOp: Record<string, unknown>; signature: `0x${string}` }): Promise<TxResult>;
+  /** First budget: the unsigned grant from a wizard-made treasury to the browser's agent key, plus what the wallet signs. */
+  setupGrantDraft(req: { kernel: `0x${string}`; delegate: `0x${string}`; policy: z.infer<typeof PolicyPreview>["policy"] }): Promise<z.infer<typeof SetupGrantDraft>>;
+  /** Register the owner-signed grant (checked by ERC-1271 on the treasury). */
+  setupGrant(req: { delegation: Record<string, unknown>; label?: string }): Promise<z.infer<typeof SetupGrantResult>>;
+  /** A wizard-made treasury's tUSD8 balance and registered grants. */
+  setupTreasury(kernel: string): Promise<z.infer<typeof SetupTreasury>>;
 }
 
 export interface ClientOptions {
@@ -184,6 +196,7 @@ export function createGatewayClient(o: ClientOptions = {}): GatewayClient {
     alerts: () => json(z.array(Alert), "GET", "/api/alerts"),
     kill: (req) => json(KillResult, "POST", "/api/kill", req),
     resetKill: (req) => json(ResetResult, "POST", "/api/kill/reset", req),
+    revoke: (req) => json(RevokeResult, "POST", "/api/revoke", req),
     stats: (q = {}) => json(Stats, "GET", `/api/stats${q.tzOffset !== undefined ? `?tzOffset=${Math.trunc(q.tzOffset)}` : ""}`),
     lineage: (id) => json(Lineage, "GET", `/api/receipts/${enc(id)}/lineage`),
     policyPreview: (req) => json(PolicyPreview, "POST", "/api/policy/preview", req),
@@ -196,6 +209,9 @@ export function createGatewayClient(o: ClientOptions = {}): GatewayClient {
     vendors: () => json(z.array(Vendor), "GET", "/api/vendors"),
     setupKernel: (req) => json(SetupKernelPlan, "POST", "/api/setup/kernel", req),
     setupKernelSubmit: (req) => json(TxResult, "POST", "/api/setup/kernel/submit", req),
+    setupGrantDraft: (req) => json(SetupGrantDraft, "POST", "/api/setup/grant/draft", req),
+    setupGrant: (req) => json(SetupGrantResult, "POST", "/api/setup/grant", req),
+    setupTreasury: (kernel) => json(SetupTreasury, "GET", `/api/setup/treasury/${enc(kernel)}`),
   };
 }
 

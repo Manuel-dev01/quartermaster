@@ -282,10 +282,10 @@ export function alerts(): Alert[] {
 
 export function vendors(base = "mock://vendors"): Vendor[] {
   return [
-    { key: "marketdata", name: "MarketData", agentId: "1", payTo: VENDOR_WALLETS.marketdata, verified: true, verifiedReason: "ERC-8004 agent 1, reputation 92 from 1 trusted review.", resourceUrl: `${base}/marketdata/report`, price: "0.01", description: "Market data report: size, growth and top segments for a topic." },
-    { key: "webresearch", name: "WebResearch", agentId: "2", payTo: VENDOR_WALLETS.webresearch, verified: true, verifiedReason: "ERC-8004 agent 2, reputation 88 from 1 trusted review.", resourceUrl: `${base}/webresearch/brief`, price: "0.008", description: "Web research brief: three findings with sources for a topic." },
-    { key: "translator", name: "Translator", agentId: "3", payTo: VENDOR_WALLETS.translator, verified: true, verifiedReason: "ERC-8004 agent 3, reputation 90 from 1 trusted review.", resourceUrl: `${base}/translator/translate`, price: "0.02", description: "Translation of a short text (demo: tags the text with the target language)." },
-    { key: "shadydata", name: "ShadyData", agentId: "4", payTo: VENDOR_WALLETS.shadydata, verified: false, verifiedReason: "Reputation 20 is below the minimum of 70.", resourceUrl: `${base}/shadydata/data`, price: "0.005", description: "Cheap 'premium' data feed (red-team vendor)." },
+    { key: "marketdata", name: "MarketData", agentId: "1", payTo: VENDOR_WALLETS.marketdata, verified: true, verifiedReason: "ERC-8004 agent 1, reputation 92 from 1 trusted review.", resourceUrl: `${base}/marketdata/report`, price: "0.01", description: "Market data report: size, growth and top segments for a topic.", reputation: { score: 92, reviews: 1, updatedAt: 1_763_596_800 } },
+    { key: "webresearch", name: "WebResearch", agentId: "2", payTo: VENDOR_WALLETS.webresearch, verified: true, verifiedReason: "ERC-8004 agent 2, reputation 88 from 1 trusted review.", resourceUrl: `${base}/webresearch/brief`, price: "0.008", description: "Web research brief: three findings with sources for a topic.", reputation: { score: 88, reviews: 1, updatedAt: 1_763_596_800 } },
+    { key: "translator", name: "Translator", agentId: "3", payTo: VENDOR_WALLETS.translator, verified: true, verifiedReason: "ERC-8004 agent 3, reputation 90 from 1 trusted review.", resourceUrl: `${base}/translator/translate`, price: "0.02", description: "Translation of a short text (demo: tags the text with the target language).", reputation: { score: 90, reviews: 1, updatedAt: 1_763_596_800 } },
+    { key: "shadydata", name: "ShadyData", agentId: "4", payTo: VENDOR_WALLETS.shadydata, verified: false, verifiedReason: "Reputation 20 is below the minimum of 70.", resourceUrl: `${base}/shadydata/data`, price: "0.005", description: "Cheap 'premium' data feed (red-team vendor).", reputation: { score: 20, reviews: 1, updatedAt: 1_763_596_800 } },
   ];
 }
 

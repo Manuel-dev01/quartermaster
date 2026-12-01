@@ -7,6 +7,7 @@
  * Presets (resolved against deployments/<chain>.json):
  *   guardian  BreakerRegistry: tripDelegation, quarantineAgent, tripRealm
  *   ops       EntryPoint v0.7: handleOps; EngagementEscrow: fund, release, refund
+ *   issuer    KernelDelegationManager: disableDelegation (the sandbox issuer revoking its own sessions)
  */
 import { getAddress, isAddress, isAddressEqual, parseAbi, toFunctionSelector, type AbiFunction, type AbiItem, type Address, type Hex } from "viem";
 import { z } from "zod";
@@ -60,6 +61,7 @@ const KNOWN = parseAbi([
   "function fund(Terms t, uint256 validAfter, uint256 validBefore, bytes signature)",
   "function release(bytes32 id)",
   "function refund(bytes32 id)",
+  "function disableDelegation((address delegate, address delegator, bytes32 authority, (address enforcer, bytes terms, bytes args)[] caveats, uint256 salt, bytes signature) delegation)",
 ]);
 
 /** A known function name (e.g. "quarantineAgent") or a 0x 4-byte selector → the selector. */
@@ -92,11 +94,12 @@ export const TX_PRESETS = {
     maxGasPriceGwei: "100",
     maxValue: "0",
   },
+  issuer: { allow: [{ to: "KernelDelegationManager", selectors: ["disableDelegation"] }], maxGas: "200000", maxGasPriceGwei: "100", maxValue: "0" },
 } as const;
 export type TxPreset = keyof typeof TX_PRESETS;
 
 const rawTxPolicy = z.union([
-  z.enum(["guardian", "ops"]),
+  z.enum(["guardian", "ops", "issuer"]),
   z.object({
     allow: z.array(z.object({ to: z.string(), selectors: z.array(z.string()).min(1) })).min(1),
     maxGas: z.union([z.string(), z.number()]).optional(),
@@ -105,7 +108,7 @@ const rawTxPolicy = z.union([
   }),
 ]);
 
-/** `"guardian"`, `"ops"` or `{allow:[{to, selectors}], maxGas?, maxGasPriceGwei?, maxValue?}` → a TxPolicy. */
+/** `"guardian"`, `"ops"`, `"issuer"` or `{allow:[{to, selectors}], maxGas?, maxGasPriceGwei?, maxValue?}` → a TxPolicy. */
 export function parseTxPolicy(raw: unknown, deployments: Record<string, unknown>): TxPolicy {
   const p = rawTxPolicy.parse(raw);
   const o = typeof p === "string" ? TX_PRESETS[p] : p;

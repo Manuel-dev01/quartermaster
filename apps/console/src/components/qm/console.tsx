@@ -447,3 +447,108 @@ export function UndoStopButton({
     </div>
   );
 }
+
+/** Typed-confirmation match: case, spacing and the "…" of shortened addresses don't matter ("..." works too). */
+export function confirmMatches(typed: string, label: string): boolean {
+  const norm = (s: string) => s.normalize("NFKC").replace(/…/g, "...").replace(/\s+/g, " ").trim().toLowerCase();
+  return norm(typed).length > 0 && norm(typed) === norm(label);
+}
+
+/**
+ * Revoke a budget for good (TreeNode.revokeBy). Revoking can't be undone, so the confirm step asks the user to type the
+ * delegate's label. Without `revokeBy` it stays disabled with a plain reason; without the admin token it says where
+ * to set it. After a revoke it shows the transaction (from the hook, or TreeNode.revokedTx after a reload).
+ */
+export function RevokeButton({
+  node,
+  hasToken,
+  tokenHint,
+  note,
+  onConfirm,
+  status = "idle",
+  result,
+  error,
+}: {
+  node: TreeNode;
+  hasToken: boolean;
+  /** Where to set the admin token (a link). */
+  tokenHint?: ReactNode;
+  /** Extra warning in the dialog (e.g. this is the judge sandbox's root). */
+  note?: ReactNode;
+  onConfirm: () => void | Promise<unknown>;
+  status?: "idle" | "sending" | "done" | "error";
+  result?: TxResult | null;
+  error?: string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const fieldId = useId();
+  const noteId = useId();
+  const label = node.delegateLabel;
+  const ok = confirmMatches(typed, label);
+  const tx = result?.tx ?? node.revokedTx ?? null;
+  const explorerUrl = result?.explorerUrl ?? null;
+
+  if (status === "done" || (node.status === "revoked" && tx)) {
+    return (
+      <div className="qm-undo-done" role="status">
+        <strong>
+          <span aria-hidden="true">✕ </span>Revoked for good
+        </strong>
+        <TxLink tx={tx} explorerUrl={explorerUrl} />
+        {result?.status === "submitted" && <span className="qm-muted-sm">Submitted; waiting for the block. Don&apos;t send it again.</span>}
+      </div>
+    );
+  }
+  if (node.status === "revoked") return <span className="qm-muted-sm">Already revoked: nothing under it can spend again.</span>;
+  const why = !node.revokeBy
+    ? `Revoking is permanent and must be sent by whoever granted it (${node.delegatorLabel}); this gateway doesn't hold that key. Freezing stops it now and can be undone.`
+    : !hasToken
+      ? null
+      : node.revokeBy === "treasury"
+        ? "Permanent. One treasury transaction, signed by the CFO. Freezing is the reversible stop."
+        : "Permanent. The sandbox issuer sends one transaction to revoke this session.";
+  const disabled = !node.revokeBy || !hasToken || status === "sending";
+  return (
+    <div className="qm-undo">
+      <button type="button" className="btn btn-danger-outline" disabled={disabled} aria-describedby={noteId} aria-busy={status === "sending" || undefined} onClick={() => (setTyped(""), setOpen(true))}>
+        {status === "sending" ? (
+          "Revoking…"
+        ) : (
+          <>
+            <span aria-hidden="true">✕ </span>Revoke
+          </>
+        )}
+      </button>
+      <span id={noteId} className="qm-muted-sm">
+        {why ?? <>Revoking needs the demo org&apos;s admin token. {tokenHint}</>}
+      </span>
+      {status === "error" && error && <InlineError>{error}</InlineError>}
+      <ConfirmDialog
+        open={open}
+        tone="accent"
+        title={`Revoke ${label} for good?`}
+        body={`${label} and every budget below it stop forever. Unlike a freeze, this can't be undone: you'd have to grant a new budget. Settled payments stay settled.`}
+        confirmLabel="Revoke for good"
+        onCancel={() => setOpen(false)}
+        onConfirm={() => {
+          if (!ok) return;
+          setOpen(false);
+          void onConfirm();
+        }}
+        confirmDisabled={!ok}
+      >
+        {note && <p className="qm-dialog-body">{note}</p>}
+        <div className="field">
+          <label className="field-label" htmlFor={fieldId}>
+            Type <strong className="mono">{label}</strong> to confirm
+          </label>
+          <input id={fieldId} className="input" value={typed} autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} aria-invalid={typed.length > 0 && !ok ? true : undefined} style={{ background: "var(--color-bg)" }} />
+          <span className="field-hint" aria-live="polite">
+            {typed.length === 0 ? "The Revoke button unlocks when the name matches." : ok ? "✓ Matches." : "✕ Doesn't match yet."}
+          </span>
+        </div>
+      </ConfirmDialog>
+    </div>
+  );
+}

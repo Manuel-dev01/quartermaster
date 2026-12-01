@@ -16,12 +16,13 @@ import {
   KillSwitchButton,
   LoadingState,
   PageHeader,
+  RevokeButton,
   StaleNote,
   TreeTiers,
   UndoStopButton,
   topFrozen,
 } from "@/components/qm";
-import { sameReset, useKill, useReceipts, useReset, useScreenPreview, useTree } from "@/hooks";
+import { sameReset, useAdminToken, useKill, useOrg, useReceipts, useReset, useRevoke, useScreenPreview, useTree } from "@/hooks";
 
 /** The undo that matches what blocks `n` (from the gateway's breaker info), or null. */
 function undoFor(n: TreeNode, byId: Map<string, TreeNode>): { req: ResetRequest; label: string; title: string; body: string } | { goTo: TreeNode } | null {
@@ -48,6 +49,9 @@ export default function TreePage() {
   const receipts = useReceipts({ pageSize: 50 });
   const kill = useKill();
   const reset = useReset();
+  const revoke = useRevoke();
+  const { token } = useAdminToken();
+  const { org } = useOrg();
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [auto, setAuto] = useState(false);
 
@@ -85,6 +89,13 @@ export default function TreePage() {
     const u = undoFor(node, t.byId);
     const freeze: KillRequest = { action: "tripDelegation", delegationHash: node.id as `0x${string}`, reason: "" };
     const alive = node.status === "active";
+    // a budget from a visitor's own treasury (setup wizard): the demo org's guardian and CFO have no say over it
+    if (node.treasury && org && node.treasury.toLowerCase() !== org.treasury.toLowerCase())
+      return (
+        <p className="qm-muted-sm">
+          This budget belongs to a visitor&apos;s own treasury ({node.delegatorLabel}). Its owner&apos;s wallet is its guardian and the only key that can freeze or revoke it; the demo org&apos;s switches don&apos;t apply.
+        </p>
+      );
     return (
       <>
         {alive && <KillSwitchButton scope="branch" target={node.delegateLabel} onConfirm={(reason) => kill.send({ ...freeze, reason }, { node: node.delegateLabel })} {...killState(freeze)} />}
@@ -105,12 +116,14 @@ export default function TreePage() {
             </button>
           </p>
         )}
-        <button type="button" className="btn btn-secondary" disabled aria-describedby="qm-revoke-note">
-          <span aria-hidden="true">✕ </span>Revoke
-        </button>
-        <span id="qm-revoke-note" className="qm-muted-sm">
-          Revoking is permanent and must be signed by whoever granted it ({node.delegatorLabel}), from the agent runtime or the CLI. Freezing stops it now and can be undone.
-        </span>
+        <RevokeButton
+          node={node}
+          hasToken={Boolean(token)}
+          tokenHint={<Link href="/console/redteam">Set it on the Red-team lab page.</Link>}
+          note={/sandbox issuer/i.test(node.delegateLabel) && node.kind === "root" ? "This is the judge sandbox's root grant: revoking it ends every sandbox session for good, and the sandbox needs a new bootstrap." : undefined}
+          onConfirm={() => revoke.send(node.id)}
+          {...(revoke.pending === node.id.toLowerCase() ? { status: revoke.status, result: revoke.result, error: revoke.error } : {})}
+        />
         <Link className="btn btn-primary" href={`/console/policy?parent=${node.id}`}>
           Give a narrower budget <span aria-hidden="true">→</span>
         </Link>

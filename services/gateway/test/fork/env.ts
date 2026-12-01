@@ -4,13 +4,13 @@
  * the vault; ops and sandbox generated), and the gateway on :4520. Skips with a reason when anything is missing.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { createPublicClient, createTestClient, http, type Address, type PublicClient } from "viem";
 import { createContext, type QmContext } from "@quartermaster/sdk";
-import { SignerStore, Vault, budgetFrom, createSignerApp, delegationVerifier, discoverRedeemer, parseTxPolicy, remoteSigner } from "@quartermaster/signer";
+import { SignerStore, Vault, budgetFrom, createSignerApp, delegationVerifier, discoverRedeemer, parsePolicies, parseTxPolicy, remoteSigner } from "@quartermaster/signer";
 import { buildGateway, readGatewayConfig } from "../../src";
 import { DEPLOYMENTS, REPO } from "../helpers";
 
@@ -72,7 +72,8 @@ export async function startForkStack() {
     policies: {
       guardian: { tx: parseTxPolicy("guardian", DEPLOYMENTS) },
       ops: { tx: parseTxPolicy("ops", DEPLOYMENTS) },
-      sandbox: { maxRedelegationCap: 50_000n, ratePerMinute: 120, burst: 20 },
+      // the shipped policy file: redelegation caps plus the revoke-only tx policy
+      sandbox: parsePolicies(JSON.parse(readFileSync(resolve(REPO, "deploy/config/signer-policies.json"), "utf8")), DEPLOYMENTS).sandbox!,
     },
     budgetOf: budgetFrom(ctx),
     verifyDelegation: delegationVerifier(ctx),

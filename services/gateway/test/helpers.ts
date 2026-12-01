@@ -57,6 +57,13 @@ export class FakeChain {
   disabled = new Set<string>();
   breaker = new Map<string, number>();
   verified = new Set<string>(["1", "2", "3"]);
+  /** VerifiedPayeeRegistry.scores(agentId) (unset = never scored). */
+  scores = new Map<string, { score: number; count: number; updatedAt: number }>([
+    ["1", { score: 92, count: 3, updatedAt: 1_763_600_000 }],
+    ["2", { score: 88, count: 2, updatedAt: 1_763_600_000 }],
+    ["4", { score: 20, count: 1, updatedAt: 1_763_600_000 }],
+  ]);
+  scoresDown = false;
   engagements = new Map<string, number>();
   authUsed = new Set<string>();
   sent: { raw: Hex; to: Address; data: Hex; from: Address }[] = [];
@@ -64,6 +71,8 @@ export class FakeChain {
   code = new Map<string, Hex>();
   /** ERC-1271 owner of the treasury (raw-hash signer of the Kernel-wrapped hash). */
   treasuryOwner?: Address;
+  /** Visitor (wizard-made) Kernels → their ECDSA owners, for ERC-1271. */
+  kernelOwners = new Map<string, Address>();
   revertNext?: string;
   receipts = new Map<string, unknown>();
   block = 1_000n;
@@ -86,6 +95,11 @@ export class FakeChain {
           if (!v) throw new Error("unknown agent");
           return getAddress(v.wallet);
         }
+        case "scores": {
+          const sc = self.scores.get(String(a[0]));
+          if (self.scoresDown) throw new Error("registry down");
+          return sc ? [sc.score, BigInt(sc.count), sc.updatedAt] : [0, 0n, 0];
+        }
         case "isVerified":
           return self.verified.has(String(a[1]));
         case "isGuardian":
@@ -101,10 +115,11 @@ export class FakeChain {
           return keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }, { type: "bytes" }, { type: "bytes" }], [op.sender as Address, op.nonce as bigint, op.initCode as Hex, op.callData as Hex]));
         }
         case "isValidSignature": {
-          if (!self.treasuryOwner || !isAddressEqual(address, TREASURY)) return "0xffffffff";
+          const owner = isAddressEqual(address, TREASURY) ? self.treasuryOwner : self.kernelOwners.get(address.toLowerCase());
+          if (!owner) return "0xffffffff";
           const [hash, sig] = a as [Hex, Hex];
-          const r = await recoverAddress({ hash: kernelV31WrappedHash(hash, TREASURY, CHAIN_ID), signature: `0x${sig.slice(4)}` }).catch(() => undefined);
-          return r && isAddressEqual(r, self.treasuryOwner) ? ERC1271_MAGIC : "0xffffffff";
+          const r = await recoverAddress({ hash: kernelV31WrappedHash(hash, getAddress(address), CHAIN_ID), signature: `0x${sig.slice(4)}` }).catch(() => undefined);
+          return r && isAddressEqual(r, owner) ? ERC1271_MAGIC : "0xffffffff";
         }
         case "getEngagement":
           return [{}, self.engagements.get(String(a[0]).toLowerCase()) ?? 0];
@@ -190,7 +205,7 @@ export async function startSigner(ctx: QmContext, o: { cfoKey?: Hex } = {}) {
     policies: {
       guardian: { tx: parseTxPolicy("guardian", DEPLOYMENTS), burst: 50, ratePerMinute: 600 },
       ops: { tx: parseTxPolicy("ops", DEPLOYMENTS), burst: 50, ratePerMinute: 600 },
-      sandbox: { burst: 50, ratePerMinute: 600, maxRedelegationCap: 50_000n },
+      sandbox: { burst: 50, ratePerMinute: 600, maxRedelegationCap: 50_000n, tx: parseTxPolicy("issuer", DEPLOYMENTS) },
       cfo: { burst: 100, ratePerMinute: 600 },
     },
     budgetOf: async () => ({ links: [], remaining: 10n ** 12n, spendable: true }),
