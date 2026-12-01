@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Grant, redelegate, revoke and pay from Quartermaster budgets; x402 client, receipts and CDK finality; QDay createSessionKey() shim.",
+  "description": "Grant, redelegate, revoke and pay from Quartermaster budgets on QDay Aevum: payee checks, budgets, x402 payments from delegations, escrowed hiring and CFO approvals.",
   "exports": {
     ".": "./src/index.ts",
     "./browser": "./src/browser.ts"

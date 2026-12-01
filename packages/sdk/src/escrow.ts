@@ -380,5 +380,12 @@ export async function canFileValidation(ctx: QmContext, agentId: bigint, operato
 /** A small, self-describing deliverable URI (data: JSON) and its hash. */
 export function deliverableUri(content: unknown): { uri: string; hash: Hex } {
   const json = JSON.stringify(content, (_k, v) => (typeof v === "bigint" ? v.toString() : v));
-  return { uri: `data:application/json;base64,${Buffer.from(json, "utf8").toString("base64")}`, hash: keccak256(toHex(json)) };
+  return { uri: `data:application/json;base64,${utf8ToBase64(json)}`, hash: keccak256(toHex(json)) };
+}
+
+/** UTF-8 → base64 without Node's Buffer, so this module also works from the browser entry. */
+function utf8ToBase64(text: string): string {
+  let bin = "";
+  for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
+  return btoa(bin);
 }
