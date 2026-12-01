@@ -367,6 +367,12 @@ docker run --rm -v qm-aevum_signer-data:/data -v "$PWD/deploy/secrets/vault:/in:
 On a Linux host, the container user (uid 1000) must be able to read `deploy/secrets`: `sudo chown -R 1000:1000 deploy/secrets`.
 
 ## 11. Railway
+> **As deployed (2026-11-21):** service `backend` in project `quartermaster`. Railway never linked a `railway.json` to the
+> service, and config files are deprecated from 2026-12-01, so the settings live on the service instance itself:
+> `dockerfilePath deploy/Dockerfile` (also `RAILWAY_DOCKERFILE_PATH`), `healthcheckPath /livez` (timeout 300 s),
+> `restartPolicyType ON_FAILURE` (max 10). Set them with `railway api` (`serviceInstanceUpdate`) or in the dashboard.
+> Paths in `railway variable set` need `MSYS_NO_PATHCONV=1` under Git Bash. Secrets go in with `railway variable set NAME --stdin`.
+> Cache mounts in `deploy/Dockerfile` carry the `s/<service-id>-` prefix Railway requires.
 This is the same `all` image: the Dockerfile's last stage is the default.
 1. Create a project and an empty service, then connect the repo.
 2. Under Settings → Config-as-code, set the path to `deploy/railway.json`.
