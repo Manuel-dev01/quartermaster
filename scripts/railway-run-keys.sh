@@ -11,6 +11,7 @@
 # qm-guardian (already on Railway as the watchtower key) and qm-ops (red-team runs top up gas from it).
 # Then it redeploys once. Undo: delete those variables in Railway and redeploy.
 set -euo pipefail
+export MSYS_NO_PATHCONV=1 # Git Bash on Windows would rewrite /run/qm-secrets into a Windows path
 cd "$(dirname "$0")/.."
 command -v railway >/dev/null || { echo "Install the Railway CLI and run 'railway login' first." >&2; exit 1; }
 KEYS=(qm-cfo qm-agent-growth qm-agent-research qm-agent-translator qm-guardian qm-ops)

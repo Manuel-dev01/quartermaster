@@ -20,7 +20,9 @@ export async function fetchCatalog(vendorsUrl: string, f: typeof fetch = fetch):
   const res = await f(`${vendorsUrl.replace(/\/$/, "")}/`);
   if (!res.ok) throw new Error(`The vendors catalog at ${vendorsUrl} answered HTTP ${res.status}.`);
   const parsed = CatalogFile.parse(await res.json());
-  return parsed.vendors.map((v) => ({ ...v, key: new URL(v.resource.url).pathname.split("/")[1] ?? v.name.toLowerCase() }));
+  // The vendor's segment is the one just before the resource: `/marketdata/report` locally, `/vendors/marketdata/report`
+  // behind the hosted edge proxy (where the first segment is the proxy prefix and would match no vendor).
+  return parsed.vendors.map((v) => ({ ...v, key: new URL(v.resource.url).pathname.split("/").filter(Boolean).at(-2) ?? v.name.toLowerCase() }));
 }
 
 const norm = (u: URL) => `${u.protocol}//${u.host.toLowerCase()}${u.pathname.replace(/\/+$/, "")}`;
