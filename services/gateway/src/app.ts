@@ -46,6 +46,11 @@ export interface AppDeps {
   killDeps: KillDeps;
   policy: PolicyDeps;
   policyPerIpPerHour: number;
+  /**
+   * Showcase runs anyone may start without the admin token (judges on the hosted demo): at most `perDay` per UTC day
+   * across everyone and `perIpPerDay` per client IP. Off when absent. The admin token bypasses both.
+   */
+  publicShowcase?: { perDay: number; perIpPerDay: number };
   sandbox: SandboxService;
   setup: SetupService;
   runs: RunManager;
@@ -232,7 +237,25 @@ export function createGatewayApp(d: AppDeps) {
 
   // ---------------------------------------------------------------- background runs (SSE)
   const started = (c: Context, id: string) => send(c, api.RunStarted, { id, eventsUrl: `/api/runs/${id}/events` }, 202);
-  app.post("/api/showcase/run", admin, async (c) => {
+  const isAdmin = (c: Context) => {
+    const m = /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "");
+    return m ? admins.some((a) => timingSafeEqual(a, digest(m[1]!))) : false;
+  };
+  const publicDay = new WindowLimiter(d.publicShowcase?.perDay ?? 0, 86_400_000);
+  const publicIp = new WindowLimiter(d.publicShowcase?.perIpPerDay ?? 0, 86_400_000);
+  app.post("/api/showcase/run", async (c) => {
+    if (!isAdmin(c)) {
+      if (!d.publicShowcase) {
+        if (!admins.length) throw new HttpError(503, "Admin actions are off: this gateway has no admin token (QM_GATEWAY_ADMIN_TOKEN_FILE).");
+        throw new HttpError(401, "This action needs the gateway's admin token.");
+      }
+      // A run spends real testnet tUSD8 from the demo treasury: everyone shares a small daily allowance.
+      assertCanBroadcast(d.chainId, d.live, "The showcase");
+      d.runs.assertCanStart(); // busy or cooling down: answer that without using up a slot
+      // per-IP first, so one network's refusals don't eat into everyone's daily allowance
+      if (!publicIp.take(ipOf(c))) throw new HttpError(429, "You've started today's live runs from this network already. The recorded run shows the same flow.", { retryAfter: 3_600 });
+      if (!publicDay.take("all")) throw new HttpError(429, "Today's public live runs are used up. The recorded run above is the same flow on Aevum; they reset 24 hours after the first one.", { retryAfter: 3_600 });
+    }
     assertCanBroadcast(d.chainId, d.live, "The showcase");
     return started(c, d.runs.start("showcase").id);
   });

@@ -70,6 +70,8 @@ export interface GatewayConfig {
   labels: Record<string, string>;
   deepseekApiKey?: string;
   policyPerIpPerHour: number;
+  /** QM_GATEWAY_PUBLIC_SHOWCASE=1: anyone may start a showcase run (capped per day and per IP). */
+  publicShowcase?: { perDay: number; perIpPerDay: number };
   setupPerIpPerHour: number;
   setupGlobalPerHour: number;
   explorerTx: string;
@@ -159,6 +161,7 @@ export function readGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gateway
     labels: env.QM_GATEWAY_LABELS ? (JSON.parse(env.QM_GATEWAY_LABELS) as Record<string, string>) : {},
     deepseekApiKey: env.DEEPSEEK_API_KEY,
     policyPerIpPerHour: num(env.QM_GATEWAY_POLICY_IP_PER_HOUR, 30),
+    publicShowcase: env.QM_GATEWAY_PUBLIC_SHOWCASE === "1" ? { perDay: num(env.QM_GATEWAY_PUBLIC_SHOWCASE_PER_DAY, 8), perIpPerDay: num(env.QM_GATEWAY_PUBLIC_SHOWCASE_PER_IP, 2) } : undefined,
     setupPerIpPerHour: num(env.QM_GATEWAY_SETUP_IP_PER_HOUR, 5),
     setupGlobalPerHour: num(env.QM_GATEWAY_SETUP_GLOBAL_PER_HOUR, 30),
     explorerTx: env.QM_EXPLORER_TX ?? "https://explorer-test.qday.info/tx/",

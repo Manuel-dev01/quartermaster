@@ -43,6 +43,8 @@ export default function StoryPage() {
   const [b, setB] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [asking, setAsking] = useState(false);
+  // Why the last "Run it live" couldn't start (shown over the recording): daily cap used up, run busy, token needed.
+  const [startError, setStartError] = useState<string | null>(null);
   const tokenRef = useRef<HTMLInputElement>(null);
   const curRef = useRef<HTMLLIElement>(null);
 
@@ -149,20 +151,29 @@ export default function StoryPage() {
     log.scrollTo({ top: li.offsetTop - log.clientHeight / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [b]);
 
+  // Try without a token first: the hosted demo lets anyone start a few live runs a day. Ask for the token only when the
+  // gateway says it's needed (see the effect below).
   const startLive = (e?: FormEvent) => {
     e?.preventDefault();
     const v = tokenRef.current?.value.trim();
     if (v) setToken(v);
-    if (!mock && !v && !token) {
-      tokenRef.current?.focus();
-      return;
-    }
+    setStartError(null);
     setAsking(false);
     setMode("live");
     setB(0);
     setPlaying(true);
     void run.start();
   };
+  useEffect(() => {
+    if (mode !== "live" || run.status !== "error" || run.events.length > 0) return;
+    // the run never started: back to the recording, and say why
+    setMode("recorded");
+    setPlaying(false);
+    setB(Math.min(readBeat(), total - 1));
+    setStartError(run.error);
+    if (/admin token/i.test(run.error ?? "")) setAsking(true);
+  }, [mode, run.status, run.events.length, run.error, total]);
+
   const backToRecording = () => {
     run.stop();
     setMode("recorded");
@@ -242,7 +253,7 @@ export default function StoryPage() {
           </span>
           {mode === "recorded" ? (
             !asking && (
-              <button type="button" className="btn btn-secondary" onClick={() => setAsking(true)}>
+              <button type="button" className="btn btn-secondary" onClick={() => startLive()}>
                 Run it live
               </button>
             )
@@ -252,6 +263,7 @@ export default function StoryPage() {
             </button>
           )}
           {mode === "live" && run.error && <InlineError>{run.error}</InlineError>}
+          {mode === "recorded" && startError && <InlineError>{startError}</InlineError>}
           {asking && mode === "recorded" && (
             <form className="st-token" onSubmit={startLive}>
               <label className="field">

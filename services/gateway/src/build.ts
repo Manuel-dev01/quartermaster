@@ -160,6 +160,7 @@ export async function buildGateway(cfg: GatewayConfig, o: BuildOptions = {}) {
     labels,
     policy: { llm, ctx, registry },
     policyPerIpPerHour: cfg.policyPerIpPerHour,
+    publicShowcase: cfg.publicShowcase,
     sandbox,
     setup,
     runs,

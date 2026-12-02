@@ -100,10 +100,15 @@ export class RunManager {
     return undefined;
   }
 
-  start(kind: RunKind, o: { cases?: string[] } = {}): { id: string } {
+  /** Throws the same 409 / 429 that start() would (one run at a time, cooldown), without starting anything. */
+  assertCanStart(): void {
     if (this.current && !this.current.done) throw new HttpError(409, `A ${this.current.kind} run is already going (${this.current.id}); one at a time.`, { runId: this.current.id });
     const wait = this.lastEndedAt + this.d.cooldownSeconds * 1000 - this.now();
     if (wait > 0) throw new HttpError(429, `The last run just finished; try again in ${Math.ceil(wait / 1000)} s.`, { retryAfter: Math.ceil(wait / 1000) });
+  }
+
+  start(kind: RunKind, o: { cases?: string[] } = {}): { id: string } {
+    this.assertCanStart();
     for (const c of o.cases ?? []) if (!/^[a-z0-9-]{1,40}$/.test(c)) throw new HttpError(400, `"${c}" isn't a red-team case id.`);
     const cmd = this.d.command(kind, o);
     const run: Run = { id: `run-${kind}-${randomBytes(4).toString("hex")}`, kind, events: [], done: false, emitter: new EventEmitter(), startedAt: this.now() };
