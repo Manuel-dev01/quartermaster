@@ -171,7 +171,8 @@ export default function StoryPage() {
     setPlaying(false);
     setB(Math.min(readBeat(), total - 1));
     setStartError(run.error);
-    if (/admin token/i.test(run.error ?? "")) setAsking(true);
+    // a token helps when one is required, and also when the public cap is used up (the admin token bypasses it)
+    if (/admin token|used up|from this network/i.test(run.error ?? "")) setAsking(true);
   }, [mode, run.status, run.events.length, run.error, total]);
 
   const backToRecording = () => {
@@ -278,7 +279,7 @@ export default function StoryPage() {
               </button>
               <span className="st-token-hint">
                 The token stays in this tab only (sessionStorage). A live run takes about three minutes, calls the model and pays real testnet tUSD8 on
-                Aevum. Without a token, this page replays the recorded run.
+                Aevum. The admin token also lifts the daily cap on public live runs.
               </span>
             </form>
           )}
