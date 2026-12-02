@@ -70,6 +70,12 @@ company. And when a prompt injection turns an agent against its owner, nothing o
 - **Red team:** 7 of 7 attack cases blocked on Aevum, each with a reverted transaction: injection, lookalike payee,
   over-delegation, runaway loop, replay, expired grant, revoked ancestor.
 - **First-time visitor:** from the landing page to a settled payment on Aevum in **14.4 s**, with no wallet and no gas.
+- **Every path has run on Aevum:**
+  - x402 `eip3009` payments from both an EOA and the Kernel treasury (ERC-1271);
+  - escrow release by validation, by buyer accept and by refund after the deadline;
+  - ERC-8004 feedback that carries proof of payment;
+  - one-UserOp treasury setup from a fresh wallet;
+  - a realm-wide freeze.
 - **Soak:** **TODO** settled micro-payments over **TODO** hours, **TODO**% success, about 542k gas each, **TODO**
   ZK-verified ([soak report](https://github.com/Manuel-dev01/quartermaster/blob/main/docs/evidence/soak-44005.md)).
 - **Tests and security:**

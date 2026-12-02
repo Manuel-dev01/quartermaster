@@ -1,0 +1,240 @@
+{
+  "chainId": 44005,
+  "explorer": "https://explorer-test.qday.info/tx/",
+  "rows": [
+    {
+      "item": "eip3009-eoa",
+      "tx": "0xb6fc40280fca476e975d6b7873a3704b21386c3e59a9d6d4158fa0a0ebc210dc",
+      "block": 4685383,
+      "gasUsed": "86572",
+      "from": "0x1dD58Fb4531b58DC4C84b7bEB2F4F693eEBF5ACD",
+      "to": "0x456569838f1d43009A91ebA4263147Afd7233483",
+      "proves": "x402 exact/eip3009 from an EOA payer: facilitator settled transferWithAuthorization to the vendor's 402 payTo",
+      "status": "success",
+      "extra": {
+        "resource": "https://backend-production-0fb17e65.up.railway.app/vendors/marketdata/tick?symbol=QDAY",
+        "payer": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+        "payTo": "0xfD0f2b2D6F0396Ac8D2551bCA376C211f19d4c29",
+        "amount": "100",
+        "nonce": "0x9f57673f948ce7fec33f7690eaba498fd5db1c0884be366f54fc772da39d2c27",
+        "authorizationUsed": true,
+        "vendorStatus": 200,
+        "vendorBody": "{\"vendor\":\"MarketData\",\"symbol\":\"QDAY\",\"seq\":\"0\",\"price\":84.4687,\"volume\":151696,\"method\":\"synthetic demo data (deterministic from symbol and seq)\"}",
+        "settlementId": "eip3009:0xa476C4993ece89A951430bCbAff4f81cf51EaBD7:0x9f57673f948ce7fec33f7690eaba498fd5db1c0884be366f54fc772da39d2c27",
+        "explorer": "https://explorer-test.qday.info/tx/0xb6fc40280fca476e975d6b7873a3704b21386c3e59a9d6d4158fa0a0ebc210dc"
+      },
+      "at": "2026-12-02T12:30:52.614Z"
+    },
+    {
+      "item": "eip3009-kernel",
+      "tx": "0x463ba0e3424a92bcad312047a4614d2fa4fda7bfa3611f3d5d0a1a4ff91c1699",
+      "block": 4685560,
+      "gasUsed": "104974",
+      "from": "0x1dD58Fb4531b58DC4C84b7bEB2F4F693eEBF5ACD",
+      "to": "0x456569838f1d43009A91ebA4263147Afd7233483",
+      "proves": "x402 exact/eip3009 from the Kernel v3.1 treasury: ERC-1271 (0x00||ECDSA over Kernel-wrapped digest) via tUSD8's bytes-signature overload",
+      "status": "success",
+      "extra": {
+        "resource": "https://backend-production-0fb17e65.up.railway.app/vendors/marketdata/tick?symbol=QDAY",
+        "payer": "0xC19314F353a846E5E3332c69B596CC7731295A68",
+        "payTo": "0xfD0f2b2D6F0396Ac8D2551bCA376C211f19d4c29",
+        "amount": "100",
+        "nonce": "0xc3e06b05c27cf74a70307cd7b17dfea265d3bbf0ad69d6b8fece75d2346e3fa8",
+        "authorizationUsed": true,
+        "vendorStatus": 200,
+        "vendorBody": "{\"vendor\":\"MarketData\",\"symbol\":\"QDAY\",\"seq\":\"0\",\"price\":84.4687,\"volume\":151696,\"method\":\"synthetic demo data (deterministic from symbol and seq)\"}",
+        "settlementId": "eip3009:0xC19314F353a846E5E3332c69B596CC7731295A68:0xc3e06b05c27cf74a70307cd7b17dfea265d3bbf0ad69d6b8fece75d2346e3fa8",
+        "explorer": "https://explorer-test.qday.info/tx/0x463ba0e3424a92bcad312047a4614d2fa4fda7bfa3611f3d5d0a1a4ff91c1699"
+      },
+      "at": "2026-12-02T12:33:51.888Z"
+    },
+    {
+      "item": "escrow-accept-fund",
+      "tx": "0x3deb2f95d164a7f1292a3695ce9e2a343be9823825829fe087b3a5b8539afc1d",
+      "block": 4686097,
+      "gasUsed": "361336",
+      "from": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+      "to": "0x96A44Cc7fe66200B4FD4B4aF9D872D84D0012fb5",
+      "proves": "EngagementEscrow.fund: the treasury's ERC-1271 receiveWithAuthorization pulls 0.001 tUSD8 into escrow (nonce = engagementId)",
+      "status": "success",
+      "extra": {
+        "engagementId": "0x65050025ed4beb4aa27e4223ffdf37254d1953de68f54b902efdb53f9da86a5b",
+        "terms": {
+          "buyer": "0xC19314F353a846E5E3332c69B596CC7731295A68",
+          "payee": "0x04B54F92113a40ED45CD3A6D6107aB033D0A3Ea7",
+          "providerAgentId": "3",
+          "amount": "1000",
+          "deadline": "1796218966",
+          "validator": "0xb1489730875fB2B2830187cB2e679561885580F1",
+          "requestHash": "0x8e01c184bf0e4c7442205f75220ba5f366a94120ebde0b5b0f0ad2a459f304b9",
+          "minResponse": 80,
+          "salt": "0x0d3f979238043190a690f81c48da34c2813f4a89207641e8b76983a72adf009e"
+        }
+      },
+      "at": "2026-12-02T12:42:55.563Z"
+    },
+    {
+      "item": "escrow-accept",
+      "tx": "0x156153da8840c3b8e973d816b7b9ea123295d5f8962472b918079b0d8c366202",
+      "block": 4686106,
+      "gasUsed": "149968",
+      "from": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+      "to": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+      "proves": "EngagementEscrow.accept by the buyer: a CFO-signed treasury UserOp (handleOps relayed by ops) released the fee to the provider",
+      "status": "success",
+      "extra": {
+        "engagementId": "0x65050025ed4beb4aa27e4223ffdf37254d1953de68f54b902efdb53f9da86a5b",
+        "userOpHash": "0x0d452c8963456b4d32eefb900b3fc114f84956af27033cd27d33dc16349bef63"
+      },
+      "at": "2026-12-02T12:43:04.013Z"
+    },
+    {
+      "item": "escrow-refund-fund",
+      "tx": "0x388d009dc014d56cfd01d8c482aa3065acc9a2d604468da8c5dd45b8b15fe7c7",
+      "block": 4686149,
+      "gasUsed": "361348",
+      "from": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+      "to": "0x96A44Cc7fe66200B4FD4B4aF9D872D84D0012fb5",
+      "proves": "EngagementEscrow.fund: the treasury's ERC-1271 receiveWithAuthorization pulls 0.001 tUSD8 into escrow (nonce = engagementId)",
+      "status": "success",
+      "extra": {
+        "engagementId": "0x5487dd0701680dc4db5237761fe3e4dcf3e46e067f9a1794617b8cf9d47d75a9",
+        "terms": {
+          "buyer": "0xC19314F353a846E5E3332c69B596CC7731295A68",
+          "payee": "0x04B54F92113a40ED45CD3A6D6107aB033D0A3Ea7",
+          "providerAgentId": "3",
+          "amount": "1000",
+          "deadline": "1796215507",
+          "validator": "0xb1489730875fB2B2830187cB2e679561885580F1",
+          "requestHash": "0x6d1f502c946f50320f21d499c2f6cf72e2ab9c56fffb66bc1519e9533cc594d5",
+          "minResponse": 80,
+          "salt": "0x35849da6654da061f69e558c67d07a47d2dce961233f70d4775f89557891a244"
+        }
+      },
+      "at": "2026-12-02T12:43:48.792Z"
+    },
+    {
+      "item": "escrow-refund",
+      "tx": "0x34c4331260832124f44b2800f92546de74a5f12b094d61bad715c02c25cf4f77",
+      "block": 4686242,
+      "gasUsed": "104201",
+      "from": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+      "to": "0x96A44Cc7fe66200B4FD4B4aF9D872D84D0012fb5",
+      "proves": "EngagementEscrow.refund after the deadline passed with no validator answer: the fee went back to the treasury (I7 funded = released + refunded + held)",
+      "status": "success",
+      "extra": {
+        "engagementId": "0x5487dd0701680dc4db5237761fe3e4dcf3e46e067f9a1794617b8cf9d47d75a9"
+      },
+      "at": "2026-12-02T12:45:23.619Z"
+    },
+    {
+      "item": "erc8004-feedback",
+      "tx": "0x59ed4256791585312ebb700f562a01ed4570c070ac943f5522e1fec7018fd6b4",
+      "block": 4689566,
+      "gasUsed": "322478",
+      "from": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+      "to": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+      "proves": "ERC-8004 giveFeedback from the paying treasury (UserOp) with a feedbackURI carrying proofOfPayment (settlement tx) and the EIP-712 receipt; feedbackHash = keccak256(file)",
+      "status": "success",
+      "extra": {
+        "agentId": "1",
+        "client": "0xC19314F353a846E5E3332c69B596CC7731295A68",
+        "feedbackIndex": "1",
+        "paymentTx": "0x463ba0e3424a92bcad312047a4614d2fa4fda7bfa3611f3d5d0a1a4ff91c1699",
+        "receiptId": "0x34d7d0ad088e47634cb08b920a8e1420ebc669b47fd9a394dee68dbcf5d0e657",
+        "feedbackHash": "0x392172f7e6694f4b9dd5674138c8c5ff32bd569a2bef94e9ddfedc216ab101a7",
+        "feedbackFile": {
+          "agentRegistry": "eip155:44005:0x333Af68776cC483b461C13F76C61E757c912BE66",
+          "agentId": 1,
+          "clientAddress": "eip155:44005:0xC19314F353a846E5E3332c69B596CC7731295A68",
+          "createdAt": "2026-12-02T13:41:18.364Z",
+          "value": 90,
+          "valueDecimals": 0,
+          "tag1": "quality",
+          "tag2": "x402-eip3009",
+          "endpoint": "https://backend-production-0fb17e65.up.railway.app/vendors/marketdata/tick?symbol=QDAY",
+          "proofOfPayment": {
+            "fromAddress": "0xC19314F353a846E5E3332c69B596CC7731295A68",
+            "toAddress": "0xfD0f2b2D6F0396Ac8D2551bCA376C211f19d4c29",
+            "chainId": "44005",
+            "txHash": "0x463ba0e3424a92bcad312047a4614d2fa4fda7bfa3611f3d5d0a1a4ff91c1699"
+          },
+          "receipt": {
+            "id": "0x34d7d0ad088e47634cb08b920a8e1420ebc669b47fd9a394dee68dbcf5d0e657",
+            "signature": "0x7f53a799c3d2c5cde76123b5faa29034d983660bf17ec27e84b3de7b46d9bb27195167c5db5b2afe865f7445c2423cd0f1673eb4696dfd4eaf3c246e943e7b981c",
+            "block": "4685560",
+            "amount": "100",
+            "explorer": "https://explorer-test.qday.info/tx/0x463ba0e3424a92bcad312047a4614d2fa4fda7bfa3611f3d5d0a1a4ff91c1699"
+          }
+        },
+        "userOpHash": "0x072c9c54dd81f6b7feb5c96b4150760ecd70e3811372d0e23d15f1da91151d9d"
+      },
+      "at": "2026-12-02T13:41:36.202Z"
+    },
+    {
+      "item": "setup-wizard",
+      "tx": "0x1c71431b261fcf786896ff97c46ef045c00ba574d495393717349d2146c57ef5",
+      "block": 4689649,
+      "gasUsed": "332186",
+      "from": "0xdaDB5BC359DCBE591Bb7bB64831625f97fD272D0",
+      "to": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+      "proves": "Setup wizard on Aevum: a fresh wallet's Kernel v3.1 treasury created in one UserOp (deploy + DelegationManager executor + owner as realm guardian), relayed by the live gateway",
+      "status": "success",
+      "extra": {
+        "owner": "0x4Ac83Bfa6D1f3d1D74c8777Fc80C1308c171340D",
+        "kernel": "0x16D7630703e837fc1195EddAf36786FD8BAE87dB",
+        "userOpHash": "0x58d4ae76e68a6540ad953d9e95a2f09346b44363df51eca58b206cd99d48a97c",
+        "gatewayStatus": "sequenced",
+        "deployed": true
+      },
+      "at": "2026-12-02T13:42:57.003Z"
+    },
+    {
+      "item": "realm-set-guardian",
+      "tx": "0x9ea67210a4e37130752a53914b65cf7a6cb0bb9cd3d1757f4b5bae9dd476e67a",
+      "block": 4689721,
+      "gasUsed": "132806",
+      "from": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+      "to": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+      "proves": "Throwaway realm appoints the guardian key (BreakerRegistry.setGuardian from the realm, UserOp)",
+      "status": "success",
+      "extra": {
+        "realm": "0x16D7630703e837fc1195EddAf36786FD8BAE87dB",
+        "guardian": "0xb1489730875fB2B2830187cB2e679561885580F1",
+        "userOpHash": "0xcfb8c758acff96d51d8f97d381010d6450707eaa2c01c28fbcaab05ae9237c61"
+      },
+      "at": "2026-12-02T13:44:08.043Z"
+    },
+    {
+      "item": "realm-trip",
+      "tx": "0x4fb96e1231e673784af0b8d21c3843c5700b8ea52e144f5f393afa13b96214be",
+      "block": 4689725,
+      "gasUsed": "50432",
+      "from": "0xb1489730875fB2B2830187cB2e679561885580F1",
+      "to": "0x6CB3A2d7E9F05584Bf0aF3136fA714a023D23f70",
+      "proves": "BreakerRegistry.tripRealm by the guardian key: one tx freezes every budget of the (throwaway) realm; check() returns 1",
+      "status": "success",
+      "extra": {
+        "realm": "0x16D7630703e837fc1195EddAf36786FD8BAE87dB",
+        "guardian": "0xb1489730875fB2B2830187cB2e679561885580F1",
+        "checkAfter": 1
+      },
+      "at": "2026-12-02T13:44:12.526Z"
+    },
+    {
+      "item": "realm-reset",
+      "tx": "0x5d487e081d99fcbfbd3a0e8e66dab3e8efeb79489ed7b6fdf8c8db645c2c651b",
+      "block": 4689731,
+      "gasUsed": "109119",
+      "from": "0xa476C4993ece89A951430bCbAff4f81cf51EaBD7",
+      "to": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+      "proves": "Only the realm can resume: resetRealm() from the throwaway Kernel (UserOp) clears the freeze",
+      "status": "success",
+      "extra": {
+        "realm": "0x16D7630703e837fc1195EddAf36786FD8BAE87dB",
+        "userOpHash": "0x0b3b4ff2cd116e574419940ba3a8bcff4dc5c3e4eed7f97ed8ba5133c4d646bc"
+      },
+      "at": "2026-12-02T13:44:18.778Z"
+    }
+  ]
+}
