@@ -90,9 +90,11 @@ The target is 5 clean runs of the chosen format, each within 3:30–4:30.
 |---|---|---|---|---|---|---|
 | 1 | 2 Dec | B (hosted, `curl` + SSE) | 53 s run | READY | Attempt 1: the keystore path was mangled by Git Bash. Attempt 2: the agents' catalog was empty behind the `/vendors` prefix. Attempt 3: **PASS**, 12/12 checks. Attempt 2's escrow (0.03) is refunded after its deadline | Yes (`bde98df` and Railway variables) |
 | 2 | 2 Dec | B, judge path (**Run it live** on the hosted /story, headless Chrome) | 55 s | READY | Nothing: all 13 beats followed live, "Live run finished · every check passed.", no page errors | n/a |
-| 3 | | | | | | |
-| 4 | | | | | | |
-| 5 | | | | | | |
+| 3 | 2–3 Dec | B, judge path (**Run it live** on the hosted /story, public; after a backend restart (fresh public counters)) | 73 s | READY | Nothing: 13/13 beats, every check passed, 7 tx links, no page errors | n/a |
+| 4 | 2–3 Dec | B, judge path (**Run it live** on the hosted /story, public; public slot 2) | 61 s | READY | Nothing: 13/13 beats, every check passed, 7 tx links, no page errors | n/a |
+| 5 | 2–3 Dec | B, judge path (**Run it live** on the hosted /story, public; after another restart) | 55 s | READY | Nothing: 13/13 beats, every check passed, 7 tx links, no page errors | n/a |
+
+**On-stage fallback checked (3 Dec):** the cap-used-up answer showed the token box, the admin token typed into it started the run, and it passed in 52 s.
 
 ### Format B without the hosted stack (last resort)
 

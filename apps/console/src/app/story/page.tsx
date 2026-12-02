@@ -278,7 +278,7 @@ export default function StoryPage() {
                 Cancel
               </button>
               <span className="st-token-hint">
-                The token stays in this tab only (sessionStorage). A live run takes about three minutes, calls the model and pays real testnet tUSD8 on
+                The token stays in this tab only (sessionStorage). A live run takes about a minute, calls the model and pays real testnet tUSD8 on
                 Aevum. The admin token also lifts the daily cap on public live runs.
               </span>
             </form>
