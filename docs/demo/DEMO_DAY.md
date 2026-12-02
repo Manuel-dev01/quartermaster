@@ -13,13 +13,22 @@ The video script ([VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)) is the spine. The recordin
 
 | | **A. Safe (default)** | **B. Live agents (optional)** |
 |---|---|---|
-| **What's live** | Try it: a sandbox payment and the three break-it attempts. Explorer links. | The same, plus the whole showcase (Growth → Research → hire Translator → attack → freeze), run from your laptop against Aevum |
-| **Spine** | Story page, recorded run (real Aevum txs from 20 Nov) | A terminal running the showcase, with the hosted Receipts and Alerts pages updating live |
-| **Risk** | Low: only the sandbox path, proven at both widths on 2 Dec | Medium: an LLM (DeepSeek), about 170 s of runtime, and more moving parts |
+| **What's live** | Try it: a sandbox payment and the three break-it attempts. Explorer links. | The same, plus the whole showcase (Growth → Research → hire Translator → attack → freeze), started with **Run it live** on /story |
+| **Spine** | Story page, recorded run (real Aevum txs from 20 Nov) | Story page in live mode: the beats follow the hosted run as it happens |
+| **Risk** | Low: only the sandbox path, proven at both widths on 2 Dec | Medium: an LLM (DeepSeek) and more moving parts. A run takes about 1 minute (53 s on 2 Dec) |
 | **Cost per run** | about 0.01–0.04 tUSD8 | about 0.07 tUSD8 + about $0.01 of DeepSeek |
 | **Use it if** | always | all 5 rehearsals pass and the pre-demo preflight is green |
 
-The hosted "Run it live" button on /story can't run the showcase. The showcase signs with the local qm-* keys (CFO, Growth, Research, Translator), and those stay off Railway by your decision. So B runs from your laptop.
+Both formats run entirely on the hosted stack, so nothing depends on this laptop.
+
+**Run it live** is open to anyone, so judges can use it too, within a cap:
+- 8 runs a day across everyone, and 2 per network. Your admin token bypasses the cap; type it into the token box on /story.
+- One run at a time, with a 2-minute cooldown between runs.
+- The caps reset when the backend restarts.
+
+If it can't start (busy, cooling down, or the cap is used up), the page stays on the recording and says why.
+
+**Plan for the length.** A hosted run took 53 s on 2 Dec. The beats arrive faster than you can narrate them, so let the run finish, then step back through the beats with ← and →. The page keeps the run, and every beat has its tx link.
 
 ## 2. The live script (format A, about 4 min)
 
@@ -36,7 +45,7 @@ Same beats as the video, with these differences:
 | 3:30 | Receipts | Lineage plus finality chips. "1,050 payments over 26 hours, unattended." |
 | 3:50 | Developers, then the Landing page | Public facilitator, registries, MCP. "Every agent needs a Q." |
 
-For format B, replace 0:45–2:40 with the terminal running the showcase (start it at 0:30; it takes about 170 s). Alternate between the terminal and the hosted Receipts and Alerts pages; payments and the freeze appear there within seconds.
+For format B, press **Run it live** on /story at 0:20, right after the hook. The run takes about a minute; let it finish while you explain the problem. Then step through its beats with → in place of the recorded ones: same narration, real transactions made a minute ago. Open the Receipts tab to show the new payments arriving.
 
 ## 3. Timeline
 
@@ -57,7 +66,8 @@ For format B, replace 0:45–2:40 with the terminal running the showcase (start 
 | Try it takes more than 15 s to get a budget, or a payment hangs more than 20 s | Say "Aevum's RPC is having a moment", switch to the recording at the same beat, and carry on. Don't debug live. |
 | The console doesn't load | Switch to the recording. (Afterwards: `vercel ls` and redeploy if needed.) |
 | A payment fails with a reason | Read the reason out loud. It's plain language and it names the layer, which is itself the point of the product. Then pay again. |
-| Format B: the showcase stalls (more than 30 s with no new line) | Ctrl-C, then "here's the same run recorded on Aevum", and switch to Story at the matching beat. |
+| Format B: the live run stalls (more than 30 s with no new beat) | Say "here's the same run recorded on Aevum", press **Back to the recording**, and go to the matching beat. |
+| Format B: **Run it live** says the cap is used up or a run is going | Type the admin token into the box on /story (it bypasses the cap; a running run still has to finish). Or present format A. |
 | The internet drops | Switch to the MP4 on the laptop (also kept on a USB stick). |
 
 ## 5. Keeping it funded
@@ -78,24 +88,18 @@ The target is 5 clean runs of the chosen format, each within 3:30–4:30.
 
 | # | Date | Format | Time | Preflight | What went wrong | Fixed? |
 |---|---|---|---|---|---|---|
-| 1 | | | | | | |
-| 2 | | | | | | |
+| 1 | 2 Dec | B (hosted, `curl` + SSE) | 53 s run | READY | Attempt 1: the keystore path was mangled by Git Bash. Attempt 2: the agents' catalog was empty behind the `/vendors` prefix. Attempt 3: **PASS**, 12/12 checks. Attempt 2's escrow (0.03) is refunded after its deadline | Yes (`bde98df` and Railway variables) |
+| 2 | 2 Dec | B, judge path (**Run it live** on the hosted /story, headless Chrome) | 55 s | READY | Nothing: all 13 beats followed live, "Live run finished · every check passed.", no page errors | n/a |
 | 3 | | | | | | |
 | 4 | | | | | | |
 | 5 | | | | | | |
 
-### Format B: how to run the showcase from your laptop
+### Format B without the hosted stack (last resort)
+
+If Railway is down but Aevum is up, the same showcase can run from this laptop with its local keystores:
 
 ```bash
-# from the repo root; uses .env (DEEPSEEK_API_KEY) and the local qm-* keystores
-QM_ALLOW_AEVUM=1 \
-QM_RPC_URL=https://rpc-test.qday.info \
-QM_FACILITATOR_URL=https://backend-production-0fb17e65.up.railway.app/facilitator \
-QM_VENDORS_URL=https://backend-production-0fb17e65.up.railway.app/vendors \
-QM_SHOWCASE_EVIDENCE_DIR=./tmp/rehearsals \
-pnpm --filter @quartermaster/agents showcase
+QM_ALLOW_AEVUM=1 QM_RPC_URL=https://rpc-test.qday.info QM_FACILITATOR_URL=<a facilitator> QM_VENDORS_URL=<a vendors base> QM_SHOWCASE_EVIDENCE_DIR=./tmp/rehearsals pnpm --filter @quartermaster/agents showcase
 ```
 
-`QM_SHOWCASE_EVIDENCE_DIR` keeps rehearsal output out of `docs/evidence/`, so the judged evidence stays as submitted.
-
-**Not yet verified:** this path hasn't been rehearsed against the hosted services. Rehearsal 1 is the test. Until it passes, use format A.
+This needs a facilitator and vendors running somewhere. Without the hosted backend, that means the local stack (`scripts/demo-up.sh aevum`). The recording is the simpler fallback.

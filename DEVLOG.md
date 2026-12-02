@@ -2,6 +2,25 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-12-02 (late): Demo Day prep; the live showcase runs on the hosted stack, open to judges
+- **Prep:**
+  - `docs/demo/DEMO_DAY.md`: formats A and B, the live script, timeline, on-stage fallbacks, funding table and rehearsal log.
+  - `scripts/demo-preflight.mjs`: read-only, 12 checks, READY.
+  - `.github/workflows/uptime.yml`: the preflight every 30 min; the first run is green.
+  - Treasury top-up from qm-ops: 2 tUSD8 ([0x3edb3cc3…](https://explorer-test.qday.info/tx/0x3edb3cc32485d9dfd97f181e03d3b96a5cff3042c7d73a6ec6280a80d849273c)). The treasury now holds 2.79 tUSD8.
+- **No laptop needed (owner decision: "judges should be able to run the product whether we're there or not"):**
+  - Run keys on Railway as file secrets: qm-cfo (already in the vault), growth, research, translator, guardian and ops. `qm-keys.sh` reads them through `QM_KEYSTORE_DIR`.
+  - Public showcase runs: `QM_GATEWAY_PUBLIC_SHOWCASE=1`, 8 per day and 2 per IP, admin bypass. Story's **Run it live** tries without a token and falls back to the recording with the reason. The red-team suite stays admin-only.
+- **Fixed along the way:**
+  - The agents' vendor catalog had the same first-segment bug as the gateway: behind `/vendors` it was empty, so the model guessed URLs.
+  - Git Bash rewrote `/run/qm-secrets` into a Windows path when setting the Railway variable.
+  - Hosted runs write their evidence to `/data/showcase-evidence`.
+- **Rehearsals on Aevum:**
+  - Rehearsal 1 (API): PASS, 12/12 checks, 53 s. WebResearch [0x572d81f2…](https://explorer-test.qday.info/tx/0x572d81f239), CFO-approved MarketData, Translator; escrow fund → validation 95 → release; attack reverted; watchtower trip; Freeze Growth.
+  - Rehearsal 2 (the judge path in a browser): PASS, 55 s, all 13 beats.
+  - The failed attempt before the catalog fix left a 0.03 escrow (`0x25fed1d3…`, deadline 00:27 UTC 3 Dec). A refund back to the treasury is queued for after the deadline.
+- **Next:** rehearsals 3–5 closer to the day; record the video; submit.
+
 ## 2026-12-02 (night): full audit and browser sweep; fixes deployed
 - **Method:**
   - Browser sweep with Playwright on the live site: 13 screens at 1440 and 390 px; every button clicked; console errors, failed requests, overflow and screenshots recorded.
