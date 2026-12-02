@@ -2,6 +2,26 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-12-02 (night): full audit and browser sweep; fixes deployed
+- **Method:**
+  - Browser sweep with Playwright on the live site: 13 screens at 1440 and 390 px; every button clicked; console errors, failed requests, overflow and screenshots recorded.
+  - End-to-end /try runs at both widths.
+  - Four auditors (correctness and API contract, UX/state and mobile, resilience, content) produced 28 findings.
+  - Two independent skeptics tried to refute each one: 12 were confirmed by both, 11 contested, 3 refuted by both (the copy is verbatim from the approved designs). One overlapped another finding.
+- **Worst bug: the sandbox paid the wrong vendor.** `/api/vendors` keyed every vendor as `vendors` (the edge proxy prefix), so Buy on WebResearch or Translator paid MarketData. This is fixed and re-checked live: each Buy now pays the vendor clicked.
+- **Other fixes:**
+  - Developers snippets pointed at 404 URLs.
+  - The tree drawer said "no payments" next to a non-zero spend, and the story showed "Sequenced" for verified payments. The new receipts filters `delegation=` and `tx=` fix both.
+  - Sandbox edge cases: Start over mid-load, a transient resume failure, the remaining figure after a reload, expiry during a payment.
+  - Setup "Start over" didn't reset steps 5–7; policy now honours `?parent=`; dialogs no longer close on a click in their own padding; the overview no longer shows false zeros; payee labels; 390 px overflow from alert addresses.
+  - Bounded waits everywhere (console, payment rail, vendor→facilitator, edge proxy) and an accurate guardian timeout message.
+  - The missing favicon (a 404 on every page).
+- **Deploys:**
+  - Railway `3971f9c0` (backend).
+  - Vercel: the console twice. The second deploy was only the icon, which the re-sweep found.
+- **Result:** the final sweep found 0 issues across 26 screen loads, and /try passed end to end at both widths. Tests: console 33, gateway 46, watchtower 13, x402 47, vendors 6, signer 54.
+- **Next:** owner tasks as before (video, admin-token revoke/reset, npm/Discord/QDay issues).
+
 ## 2026-12-02 (evening): G5 passed (soak 1,050 payments, invariants at 100k runs); Phase 6 kit
 - **Gate G5 passed.**
   - Docs are complete.
