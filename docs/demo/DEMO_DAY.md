@@ -1,0 +1,101 @@
+# Demo Day runbook (Tue 15 Dec, 06:00 UTC / 07:00 WAT)
+
+The top 5 present live for 3–5 minutes, and winners are announced the same day. This page covers:
+- what to show;
+- what to check, and when;
+- what to do when something breaks.
+
+The video script ([VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)) is the spine. The recording ([RECORDING.md](RECORDING.md)) is the backup.
+
+**Preflight:** `node scripts/demo-preflight.mjs` checks everything below in about 20 seconds. It prints `READY` or what's wrong, in plain words, and it never spends funds. The [Uptime workflow](../../.github/workflows/uptime.yml) runs the same check every 30 minutes from 11 to 15 Dec, and GitHub emails you if it fails.
+
+## 1. Pick the format
+
+| | **A. Safe (default)** | **B. Live agents (optional)** |
+|---|---|---|
+| **What's live** | Try it: a sandbox payment and the three break-it attempts. Explorer links. | The same, plus the whole showcase (Growth → Research → hire Translator → attack → freeze), run from your laptop against Aevum |
+| **Spine** | Story page, recorded run (real Aevum txs from 20 Nov) | A terminal running the showcase, with the hosted Receipts and Alerts pages updating live |
+| **Risk** | Low: only the sandbox path, proven at both widths on 2 Dec | Medium: an LLM (DeepSeek), about 170 s of runtime, and more moving parts |
+| **Cost per run** | about 0.01–0.04 tUSD8 | about 0.07 tUSD8 + about $0.01 of DeepSeek |
+| **Use it if** | always | all 5 rehearsals pass and the pre-demo preflight is green |
+
+The hosted "Run it live" button on /story can't run the showcase. The showcase signs with the local qm-* keys (CFO, Growth, Research, Translator), and those stay off Railway by your decision. So B runs from your laptop.
+
+## 2. The live script (format A, about 4 min)
+
+Same beats as the video, with these differences:
+
+| Time | Screen | Say / do |
+|---|---|---|
+| 0:00 | Landing | The hook: an AI wallet lost about $150,000 to a hidden prompt. "It's an org chart for money." |
+| 0:20 | Story, beats 1–2 | Maya grants Growth, Growth narrows it for Research. One signature each, free. |
+| 0:45 | Story, beats 3–8 (step with →) | Research pays from its slice. The over-limit purchase goes to Maya for a single-use approval. Growth hires the Translator from another company, with escrow, validation and the fee released. |
+| 1:45 | Story, beats 9–10, then the explorer tab | The injected address. The chain refuses it: point at the reverted tx. |
+| 2:15 | Story, beats 11–12 | The watchtower quarantines Research. Freeze Growth: one tx stops the whole subtree. |
+| 2:40 | **Try it, live** | "Don't trust our recording." Get a budget, buy MarketData (about 7 s), then press all three break-it buttons. Each is refused, with the reason and the layer that stopped it. |
+| 3:30 | Receipts | Lineage plus finality chips. "1,050 payments over 26 hours, unattended." |
+| 3:50 | Developers, then the Landing page | Public facilitator, registries, MCP. "Every agent needs a Q." |
+
+For format B, replace 0:45–2:40 with the terminal running the showcase (start it at 0:30; it takes about 170 s). Alternate between the terminal and the hosted Receipts and Alerts pages; payments and the freeze appear there within seconds.
+
+## 3. Timeline
+
+| When | Do |
+|---|---|
+| **By 10 Dec 18:00 UTC** | Submit (docs/SUBMISSION.md). Record the backup video. |
+| **11 Dec** | Make sure the Uptime workflow is enabled and has run green (Actions tab). Set notifications for failed workflows to email. |
+| **12–14 Dec (judging)** | Check email for Uptime failures once or twice a day. Run the preflight after any deploy. **No deploys unless something is broken.** |
+| **13 or 14 Dec** | 5 rehearsals of the format you picked, timed, and logged below. Top up anything the preflight warns about. |
+| **15 Dec, T-60 min** | Preflight `READY`. Do one sandbox payment as a warm-up, so the first one of the day isn't on stage. |
+| **T-15 min** | Open the tabs in order (VIDEO_SCRIPT.md has the list). Story on beat 1. Close everything else. Notifications off. |
+| **T-5 min** | Preflight once more. Keep the backup MP4 open in a player, paused at 0:00. |
+
+## 4. When something breaks on stage
+
+| Symptom | Do this, right away |
+|---|---|
+| Try it takes more than 15 s to get a budget, or a payment hangs more than 20 s | Say "Aevum's RPC is having a moment", switch to the recording at the same beat, and carry on. Don't debug live. |
+| The console doesn't load | Switch to the recording. (Afterwards: `vercel ls` and redeploy if needed.) |
+| A payment fails with a reason | Read the reason out loud. It's plain language and it names the layer, which is itself the point of the product. Then pay again. |
+| Format B: the showcase stalls (more than 30 s with no new line) | Ctrl-C, then "here's the same run recorded on Aevum", and switch to Story at the matching beat. |
+| The internet drops | Switch to the MP4 on the laptop (also kept on a USB stick). |
+
+## 5. Keeping it funded
+
+The preflight thresholds (FAIL / WARN):
+
+| Thing | Needs | If low |
+|---|---|---|
+| **Relayer gas** `0x1dD5…ACD` | FAIL below 0.03 tQDAY, WARN below 0.1 | Claim tQDAY from the QDay faucet **straight to the relayer address** (the faucet won't pay qm-ops again) |
+| **Treasury tUSD8** `0xC193…5A68` | FAIL below 0.15, WARN below 0.5 | `cast send 0x4565…3483 "transfer(address,uint256)" 0xC19314F353a846E5E3332c69B596CC7731295A68 <atomic> --legacy --gas-price 1gwei --rpc-url https://rpc-test.qday.info --keystore .secrets/keystores/qm-ops --password-file .secrets/qm-ops.pw` (qm-ops holds about 3.75 tUSD8; `<atomic>` = tUSD8 × 10⁶) |
+| **Sandbox lifetime cap** (the issuer's root grant: 1 tUSD8 total, 0.5 per day) | FAIL below 0.1 left, WARN below 0.3 | Sign a new issuer grant (`pnpm --filter @quartermaster/gateway sandbox:bootstrap`, CFO key), update `QM_FILE_SANDBOX_ROOT_JSON_B64` on Railway, then redeploy |
+| **Guardian gas** / **ops gas** | 0.001 / 0.002 tQDAY | Send a little tQDAY from qm-ops or the faucet |
+| **Frozen branches** | none on screen | After a format-B run, Growth stays frozen (by design). That's fine, but reset it from the tree with the admin token if it would confuse the story |
+
+## 6. Rehearsal log
+
+The target is 5 clean runs of the chosen format, each within 3:30–4:30.
+
+| # | Date | Format | Time | Preflight | What went wrong | Fixed? |
+|---|---|---|---|---|---|---|
+| 1 | | | | | | |
+| 2 | | | | | | |
+| 3 | | | | | | |
+| 4 | | | | | | |
+| 5 | | | | | | |
+
+### Format B: how to run the showcase from your laptop
+
+```bash
+# from the repo root; uses .env (DEEPSEEK_API_KEY) and the local qm-* keystores
+QM_ALLOW_AEVUM=1 \
+QM_RPC_URL=https://rpc-test.qday.info \
+QM_FACILITATOR_URL=https://backend-production-0fb17e65.up.railway.app/facilitator \
+QM_VENDORS_URL=https://backend-production-0fb17e65.up.railway.app/vendors \
+QM_SHOWCASE_EVIDENCE_DIR=./tmp/rehearsals \
+pnpm --filter @quartermaster/agents showcase
+```
+
+`QM_SHOWCASE_EVIDENCE_DIR` keeps rehearsal output out of `docs/evidence/`, so the judged evidence stays as submitted.
+
+**Not yet verified:** this path hasn't been rehearsed against the hosted services. Rehearsal 1 is the test. Until it passes, use format A.

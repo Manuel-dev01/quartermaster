@@ -77,3 +77,6 @@ apps/console/dev/screenshots/screens/
 
 # soak bootstrap output and local stores
 services/soak/data/
+
+# showcase rehearsals (QM_SHOWCASE_EVIDENCE_DIR=./tmp/rehearsals)
+tmp/

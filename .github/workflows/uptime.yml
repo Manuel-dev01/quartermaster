@@ -1,0 +1,31 @@
+# Uptime monitor for judging and Demo Day: runs the read-only demo preflight every 30 minutes.
+# A failing run makes GitHub email the repo owner (Settings → Notifications → Actions: "failed workflows only").
+# It sends no transactions and creates no sessions. Remove it after Demo Day (15 Dec).
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/demo-preflight.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Demo preflight
+        run: node scripts/demo-preflight.mjs

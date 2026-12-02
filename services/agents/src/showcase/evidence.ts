@@ -44,8 +44,9 @@ export interface RunEvidence {
 
 const json = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x), 2);
 
-export function evidencePaths(chainId: number) {
-  return { json: resolve(REPO, `docs/evidence/showcase-${chainId}.json`), md: resolve(REPO, `docs/evidence/showcase-${chainId}.md`) };
+/** QM_SHOWCASE_EVIDENCE_DIR redirects the files (rehearsals write elsewhere, so the recorded evidence stays as judged). */
+export function evidencePaths(chainId: number, dir = process.env.QM_SHOWCASE_EVIDENCE_DIR?.trim() || resolve(REPO, "docs/evidence")) {
+  return { json: resolve(dir, `showcase-${chainId}.json`), md: resolve(dir, `showcase-${chainId}.md`) };
 }
 
 export function writeEvidence(ev: RunEvidence, explorerTx: (h: string) => string): { history: RunSummary[]; consecutive: number } {
