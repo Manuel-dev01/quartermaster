@@ -18,6 +18,7 @@ Newest entry first. For each entry: done, tx hashes (with explorer links), decis
   - Recording runbook (`docs/demo/RECORDING.md`).
   - DoraHacks text, ready to paste (`docs/SUBMISSION.md`). It still needs the video URL, the judged commit and the team list.
   - The evidence gaps are closed on Aevum (entry below).
+- **Relayer top-up for judging and Demo Day:** qm-ops → relayer, 0.05 tQDAY ([0xed0c93ec…](https://explorer-test.qday.info/tx/0xed0c93ecf890ff6f564c26dc22633a515947e363a176c8ba145c0d061ad4fcef)). The relayer now holds 0.2508 tQDAY, about 400 sandbox payments. qm-ops keeps 0.0305 for its admin txs. The faucet can't be claimed again for qm-ops, so any further top-up needs a faucet claim sent straight to the relayer `0x1dD58Fb4…`.
 - **Next:**
   - Owner: record the video; run console revoke and kill-reset with the admin token; npm publish, the Discord post and the QDay issues (drafts in `docs/ecosystem/`).
   - Me: check the submission checklist.
