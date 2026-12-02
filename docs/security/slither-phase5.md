@@ -73,5 +73,5 @@ Nothing else depends on the escrow's address. The Phase 1 contracts are unchange
 | Check | Result |
 |---|---|
 | Unit, fuzz and invariant suite, local (`forge test --no-match-path 'test/fork/*'`) | **66/66** (37 unit + fuzz, 7 invariant, ERC-8004 integration, Checkout) |
-| Invariants I1–I7 at **100,000 runs** × depth 64 (`FOUNDRY_PROFILE=deep forge test --match-path "test/invariant/*"`) | See CHECKLIST.md C3 (results are filled in when the run finishes) |
+| Invariants I1–I7 at **100,000 runs** × depth 64 (`FOUNDRY_PROFILE=deep forge test --match-path "test/invariant/*"`) | **7/7 PASS**: 100,000 runs, 6.4M calls each, 0 failures (CHECKLIST.md C3) |
 | Shanghai opcode check (`tools/check-shanghai.mjs`) | `contracts/out`: 78 bytecode blobs from 64 source files are Shanghai-safe. `contracts/out/erc8004`: 36 blobs from 38 files are Shanghai-safe. |

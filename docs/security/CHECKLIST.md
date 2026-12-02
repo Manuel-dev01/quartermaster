@@ -18,7 +18,7 @@ Related documents:
 |---|---|---|---|
 | C1 | Slither on `contracts/src` | **PASS**: 6 results, all accepted as in Phase 1; no medium or high finding open | [slither-phase5.md](slither-phase5.md) |
 | C2 | Unit, fuzz, invariant and integration suite (local) | **PASS**: 66/66 | `cd contracts && forge test --no-match-path 'test/fork/*'` |
-| C3 | Invariants I1–I7 at 100,000 runs × depth 64 | **RUNNING** (started 2026-12-01 15:17 UTC). The earlier attempt was stopped at the usage pause with no failures. The default 256 runs pass, 7/7. | `FOUNDRY_PROFILE=deep forge test --match-path "test/invariant/*"` (`[profile.deep]` in `contracts/foundry.toml`; CI unchanged) |
+| C3 | Invariants I1–I7 at 100,000 runs × depth 64 | **PASS**: 7/7 (I1, I2+I6, I3, I4, I5 in the delegation suite; I7 in the escrow suite), 100,000 runs and 6.4M calls each, 0 reverts, 0 failures. Wall time 4 h 31 min (finished 2026-12-02). | `FOUNDRY_PROFILE=deep forge test --match-path "test/invariant/*"` (`[profile.deep]` in `contracts/foundry.toml`; CI unchanged) |
 | C4 | Shanghai opcode check, our bytecode and third-party | **PASS**: 78 blobs / 64 files and 36 blobs / 38 files | `tools/check-shanghai.mjs` (same invocations as `.github/workflows/ci.yml`) |
 | C5 | Manual review: QM-01 escrow refund of passed work (Medium) | **PASS*** in source, with tests. **OPEN (lead):** the live escrow `0x96A4…12fb5` keeps the old behaviour until it's redeployed. The recommendation is to document it and not redeploy before judging. | `test_QM01_passedWorkIsNeverRefundable_evenAfterDeadline`, `testFuzz_QM01_refundRule` |
 | C6 | Manual review: QM-02 quarantine bypass with a stolen key (Low, design) | **PASS*** documented; tripping the parent link stops it | `test_QM02_compromisedKey_quarantineBypassed_tripParentLinkStops` |
@@ -47,7 +47,7 @@ Related documents:
 ## Result
 
 **G5 security checklist: PASS with open items. Nothing Critical or High is open in our code.**
-- C3 is still running.
+- C3 passed: I1–I7 hold at 100,000 runs × depth 64.
 - These items need the lead:
   - O13: the cross-spawn override before the npm publish.
   - QM-04: the payee binding on the leaf (needs a deploy). Acceptable to leave documented for the hackathon.
