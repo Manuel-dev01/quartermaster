@@ -76,8 +76,8 @@ company. And when a prompt injection turns an agent against its owner, nothing o
   - ERC-8004 feedback that carries proof of payment;
   - one-UserOp treasury setup from a fresh wallet;
   - a realm-wide freeze.
-- **Soak:** **1,010** settled micro-payments over 25 hours, unattended, 98.25% success, 0 reverted transactions, about
-  542k gas each; 957 already ZK-verified at the snapshot ([soak report](https://github.com/Manuel-dev01/quartermaster/blob/main/docs/evidence/soak-44005.md)).
+- **Soak:** **1,050** settled micro-payments over 26 hours, unattended, 98.31% success, 0 reverted transactions, about
+  542k gas each; 1,007 already ZK-verified when the run stopped ([soak report](https://github.com/Manuel-dev01/quartermaster/blob/main/docs/evidence/soak-44005.md)).
 - **Tests and security:**
   - 66 contract tests;
   - invariants I1–I7 hold at 100,000 runs (6.4M calls each);

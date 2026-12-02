@@ -5,88 +5,89 @@
   "lead": null,
   "mode": "flat",
   "resource": "https://backend-production-0fb17e65.up.railway.app/vendors/marketdata/tick",
-  "state": "running",
-  "generatedAt": "2026-12-02T16:59:12.592Z",
+  "state": "done",
+  "stateReason": "Reached the target: 1050 payments settled (max 1050).",
+  "generatedAt": "2026-12-02T18:22:36.041Z",
   "window": {
     "firstAt": "2026-12-01T15:55:08.619Z",
-    "lastAt": "2026-12-02T16:57:28.649Z",
-    "hours": 25.04
+    "lastAt": "2026-12-02T17:52:56.011Z",
+    "hours": 25.96
   },
   "counts": {
-    "attempts": 1028,
-    "settled": 1010,
+    "attempts": 1068,
+    "settled": 1050,
     "settledViaReconcile": 1,
     "refused": 1,
     "failed": 17,
     "abandoned": 0,
     "unresolved": 0
   },
-  "successRate": 98.25,
-  "ratePerHour": 40.3,
+  "successRate": 98.31,
+  "ratePerHour": 40.4,
   "latencyMs": {
-    "n": 1009,
-    "p50": 5608,
+    "n": 1049,
+    "p50": 5626,
     "p95": 15291,
     "max": 219499,
-    "mean": 8484
+    "mean": 8441
   },
   "gas": {
-    "receipts": 1010,
-    "total": "547706823",
-    "perPayment": 542283,
+    "receipts": 1050,
+    "total": "569384295",
+    "perPayment": 542270,
     "avgGasPriceGwei": 1,
-    "tqdaySpent": "0.547706823",
+    "tqdaySpent": "0.569384295",
     "reverted": 0
   },
   "tusd8": {
-    "spentAtomic": "101000",
-    "spent": "0.101",
+    "spentAtomic": "105000",
+    "spent": "0.105",
     "avgPriceAtomic": "100"
   },
   "relayer": {
     "address": "0x1dD58Fb4531b58DC4C84b7bEB2F4F693eEBF5ACD",
     "firstWei": "770381311000000000",
-    "latestWei": "222482942000000000",
-    "latest": "0.222482942",
-    "minWei": "222482942000000000",
-    "latestAt": "2026-12-02T16:57:56.773Z",
-    "samples": 300
+    "latestWei": "200805470000000000",
+    "latest": "0.20080547",
+    "minWei": "200805470000000000",
+    "latestAt": "2026-12-02T18:21:59.591Z",
+    "samples": 318
   },
   "finality": {
-    "verified": 957,
-    "virtual": 22,
-    "sequenced": 31
+    "verified": 1007,
+    "virtual": 40,
+    "sequenced": 3
   },
   "agents": [
     {
       "name": "soak-1",
       "address": "0x3179e5DCc64e2DD0FcE1613706868623a5Ef6Bb4",
       "link": "0xbc03402b2f9bb38151cb870be2a928c7e37d8b37bf2759083e2c15b25a7557d4",
-      "settled": 336,
+      "settled": 349,
       "refused": 0,
       "failed": 7,
       "unresolved": 0,
-      "spentAtomic": "33600"
+      "spentAtomic": "34900"
     },
     {
       "name": "soak-2",
       "address": "0xC5d76E4710F5b20C0DD99292fdDc270075215Cd5",
       "link": "0x3538b5e4b2afec9c035d2f20d297ebe6babdb685cffe47a55cfaef05bf269a0a",
-      "settled": 337,
+      "settled": 350,
       "refused": 1,
       "failed": 5,
       "unresolved": 0,
-      "spentAtomic": "33700"
+      "spentAtomic": "35000"
     },
     {
       "name": "soak-3",
       "address": "0x7af110E6451670F4616c89061deC11f2800dFC54",
       "link": "0x1a58322dc15bd73d817c314b607b2a8cd9b40c167f70f0823e19d871a7176821",
-      "settled": 337,
+      "settled": 351,
       "refused": 0,
       "failed": 5,
       "unresolved": 0,
-      "spentAtomic": "33700"
+      "spentAtomic": "35100"
     }
   ],
   "reasons": [
@@ -128,94 +129,94 @@
       "finality": "verified"
     },
     {
-      "id": 115,
-      "at": "2026-12-01T18:38:38.626Z",
-      "agent": "soak-1",
-      "tx": "0xfc650444cf13df3e25f7a1a8dc3da829e2669c73d7013840176ace2f0a5384f7",
-      "url": "https://explorer-test.qday.info/tx/0xfc650444cf13df3e25f7a1a8dc3da829e2669c73d7013840176ace2f0a5384f7",
+      "id": 120,
+      "at": "2026-12-01T18:45:40.956Z",
+      "agent": "soak-3",
+      "tx": "0xcbc3305e6db5d6e9965dfd645df3bfe5497c35f9398e79f3bb277bea4b9b449e",
+      "url": "https://explorer-test.qday.info/tx/0xcbc3305e6db5d6e9965dfd645df3bfe5497c35f9398e79f3bb277bea4b9b449e",
       "gasUsed": "541953",
-      "latencyMs": 9457,
+      "latencyMs": 6282,
       "finality": "verified"
     },
     {
-      "id": 227,
-      "at": "2026-12-01T21:25:54.627Z",
+      "id": 236,
+      "at": "2026-12-01T21:38:08.902Z",
       "agent": "soak-2",
-      "tx": "0xa15f0d5778f5998e85ed0e9ad2fc27d97f99512a0c965251393d49ef5add4835",
-      "url": "https://explorer-test.qday.info/tx/0xa15f0d5778f5998e85ed0e9ad2fc27d97f99512a0c965251393d49ef5add4835",
-      "gasUsed": "541917",
-      "latencyMs": 6452,
+      "tx": "0xa014c4bd0a37f026bbd4aa8f59b26e3963de33fefce3f76042831926d4028864",
+      "url": "https://explorer-test.qday.info/tx/0xa014c4bd0a37f026bbd4aa8f59b26e3963de33fefce3f76042831926d4028864",
+      "gasUsed": "541905",
+      "latencyMs": 5269,
       "finality": "verified"
     },
     {
-      "id": 339,
-      "at": "2026-12-02T00:11:24.064Z",
-      "agent": "soak-3",
-      "tx": "0x4faeb52fd856e4f7d335200623e89428f486e452e5a73195a32af228b10bc744",
-      "url": "https://explorer-test.qday.info/tx/0x4faeb52fd856e4f7d335200623e89428f486e452e5a73195a32af228b10bc744",
-      "gasUsed": "541917",
-      "latencyMs": 8526,
+      "id": 353,
+      "at": "2026-12-02T00:31:48.432Z",
+      "agent": "soak-2",
+      "tx": "0x31a1a1f6ef1776db88803b3ca304f449ff57077f00b3f4772a1758aedf5c4769",
+      "url": "https://explorer-test.qday.info/tx/0x31a1a1f6ef1776db88803b3ca304f449ff57077f00b3f4772a1758aedf5c4769",
+      "gasUsed": "541893",
+      "latencyMs": 6722,
       "finality": "verified"
     },
     {
-      "id": 451,
-      "at": "2026-12-02T02:54:19.464Z",
+      "id": 469,
+      "at": "2026-12-02T03:21:04.316Z",
       "agent": "soak-1",
-      "tx": "0x6ef8527d3eb5e1c0ddcb43702bc9382499605304143a9c459aab73ae6a4c88b8",
-      "url": "https://explorer-test.qday.info/tx/0x6ef8527d3eb5e1c0ddcb43702bc9382499605304143a9c459aab73ae6a4c88b8",
-      "gasUsed": "541953",
-      "latencyMs": 5968,
-      "finality": "verified"
-    },
-    {
-      "id": 564,
-      "at": "2026-12-02T05:34:59.161Z",
-      "agent": "soak-3",
-      "tx": "0xc6fdc90362ec75e5f68317c6aa7d2f4519e16969c6a49a1afdf7b44b0293f9ac",
-      "url": "https://explorer-test.qday.info/tx/0xc6fdc90362ec75e5f68317c6aa7d2f4519e16969c6a49a1afdf7b44b0293f9ac",
+      "tx": "0x288491029d8457ee13970b2ad6ab7294b4f2ca1b5a9174ee61bd9bc5bc2aa2d6",
+      "url": "https://explorer-test.qday.info/tx/0x288491029d8457ee13970b2ad6ab7294b4f2ca1b5a9174ee61bd9bc5bc2aa2d6",
       "gasUsed": "541929",
-      "latencyMs": 4979,
+      "latencyMs": 5002,
       "finality": "verified"
     },
     {
-      "id": 678,
-      "at": "2026-12-02T08:20:34.145Z",
+      "id": 587,
+      "at": "2026-12-02T06:07:28.524Z",
+      "agent": "soak-2",
+      "tx": "0x63b533e45ac060015bb2c7764ebdd18d933304d5ff63e2b26fcb1eef36bf1aef",
+      "url": "https://explorer-test.qday.info/tx/0x63b533e45ac060015bb2c7764ebdd18d933304d5ff63e2b26fcb1eef36bf1aef",
+      "gasUsed": "541893",
+      "latencyMs": 5271,
+      "finality": "verified"
+    },
+    {
+      "id": 705,
+      "at": "2026-12-02T09:00:27.624Z",
       "agent": "soak-3",
-      "tx": "0x4eca2b13f6225be8d233162f9e066ed6080f3f6bbbf94f2279b2828df7f5d9b9",
-      "url": "https://explorer-test.qday.info/tx/0x4eca2b13f6225be8d233162f9e066ed6080f3f6bbbf94f2279b2828df7f5d9b9",
-      "gasUsed": "541953",
-      "latencyMs": 4202,
+      "tx": "0x6b640a443be0909c124b9331580b668b14c244b39e75e45633cb0c46a8e8094f",
+      "url": "https://explorer-test.qday.info/tx/0x6b640a443be0909c124b9331580b668b14c244b39e75e45633cb0c46a8e8094f",
+      "gasUsed": "541929",
+      "latencyMs": 5139,
       "finality": "verified"
     },
     {
-      "id": 794,
-      "at": "2026-12-02T11:12:17.645Z",
-      "agent": "soak-2",
-      "tx": "0x460df75427ab10f1a369290fc0342c8261e54c38d879e248b55911fc2568822b",
-      "url": "https://explorer-test.qday.info/tx/0x460df75427ab10f1a369290fc0342c8261e54c38d879e248b55911fc2568822b",
-      "gasUsed": "541917",
-      "latencyMs": 4465,
+      "id": 826,
+      "at": "2026-12-02T11:58:03.377Z",
+      "agent": "soak-1",
+      "tx": "0x72cdb43a20a2ce4a6079f09419a86e59932c78dfcbc3fb8d345fa2db9863c459",
+      "url": "https://explorer-test.qday.info/tx/0x72cdb43a20a2ce4a6079f09419a86e59932c78dfcbc3fb8d345fa2db9863c459",
+      "gasUsed": "541905",
+      "latencyMs": 4796,
       "finality": "verified"
     },
     {
-      "id": 914,
-      "at": "2026-12-02T14:13:02.217Z",
+      "id": 950,
+      "at": "2026-12-02T15:03:58.110Z",
       "agent": "soak-2",
-      "tx": "0x17c476f3552231b4a240a1c7a86b2b20adb93bed72914980354affdc275d6c93",
-      "url": "https://explorer-test.qday.info/tx/0x17c476f3552231b4a240a1c7a86b2b20adb93bed72914980354affdc275d6c93",
+      "tx": "0xe56b2873b50512cf1bc17706b523f4a9e763ea1de6e822fefe1453e9ed80b11e",
+      "url": "https://explorer-test.qday.info/tx/0xe56b2873b50512cf1bc17706b523f4a9e763ea1de6e822fefe1453e9ed80b11e",
       "gasUsed": "541917",
-      "latencyMs": 59624,
+      "latencyMs": 136719,
       "finality": "verified"
     },
     {
-      "id": 1028,
-      "at": "2026-12-02T16:57:28.649Z",
-      "agent": "soak-2",
-      "tx": "0x4309073ad185dbfaa9eb0f36bd769ecf27ebbc5b90a6277c67c085fc08030ac2",
-      "url": "https://explorer-test.qday.info/tx/0x4309073ad185dbfaa9eb0f36bd769ecf27ebbc5b90a6277c67c085fc08030ac2",
-      "gasUsed": "541917",
-      "latencyMs": 4836,
-      "finality": null
+      "id": 1068,
+      "at": "2026-12-02T17:52:56.011Z",
+      "agent": "soak-3",
+      "tx": "0x874e9f3a14d0041cac1df8c59dea85828047de3d823cebf3ea02b8a0a2de2824",
+      "url": "https://explorer-test.qday.info/tx/0x874e9f3a14d0041cac1df8c59dea85828047de3d823cebf3ea02b8a0a2de2824",
+      "gasUsed": "541929",
+      "latencyMs": 4981,
+      "finality": "sequenced"
     }
   ]
 }

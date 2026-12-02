@@ -213,21 +213,21 @@ Aevum, the typecheck and the console build.
 
 ## 8. Soak stats
 
-**PASS: 1,010 real micro-payments settled on Aevum** (G5 target ≥ 1,000). Full report:
-[`evidence/soak-44005.md`](evidence/soak-44005.md) (raw: [`soak-44005.json`](evidence/soak-44005.json)), snapshot of
-2026-12-02 16:59 UTC; the run keeps going until 1,050.
+**PASS: 1,050 real micro-payments settled on Aevum** (G5 target ≥ 1,000). Full report:
+[`evidence/soak-44005.md`](evidence/soak-44005.md) (raw: [`soak-44005.json`](evidence/soak-44005.json)), final, run
+stopped at its 1,050 target on 2026-12-02 17:53 UTC.
 
 | Metric | Value |
 |---|---|
-| Window (UTC) | 2026-12-01 15:55 → 2026-12-02 16:57 (25.0 h), unattended on the public deployment |
-| Settled payments on Aevum | **1,010** of 1,028 attempts (**98.25 %**), 40.3 per hour |
+| Window (UTC) | 2026-12-01 15:55 → 2026-12-02 17:53 (26.0 h), unattended on the public deployment |
+| Settled payments on Aevum | **1,050** of 1,068 attempts (**98.31 %**), 40.4 per hour |
 | Distinct paying agents / chains | 3 scripted agents (`soak-1..3`), each paying through its own treasury → agent → single-use leaf chain |
 | Refused attempts (by reason) | 1: "There's no ERC-8004 agent 1" (a registry read that failed during an RPC hiccup; nothing was sent) |
 | Failed attempts | 17, none of which moved money: 12 signer timeouts or restarts (6 during the 1 Dec redeploys; the rest were slow chain reads, now reported as such), 4 RPC timeouts, 1 signer refusal while it couldn't read the budget |
 | Reverted settlement txs | **0** |
 | p50 / p95 settle latency | 5.6 s / 15.3 s (client side, request → settled) |
-| Payments reaching ZK-verified | 957 at the snapshot (the rest were virtual or sequenced, on their way) |
-| tUSD8 moved / tQDAY spent on gas | 0.101 tUSD8 (0.0001 each) / 0.548 tQDAY (542,283 gas per payment at 1 gwei) |
+| Payments reaching ZK-verified | 1,007 when the run stopped (40 virtual, 3 sequenced, on their way) |
+| tUSD8 moved / tQDAY spent on gas | 0.105 tUSD8 (0.0001 each) / 0.569 tQDAY (542,270 gas per payment at 1 gwei) |
 | Facilitator errors and retries (no double-pays) | Outcomes that were unknown were reconciled against the facilitator's ledger, never re-sent; 1 payment was confirmed this way. Every settled payment has exactly one tx |
 
 ## 9. Evidence still missing

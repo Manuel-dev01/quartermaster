@@ -66,7 +66,7 @@ and one transaction cuts off a branch.
 
 What it costs on Aevum today (measured, see [`docs/EVIDENCE.md`](docs/EVIDENCE.md)): a 3-level delegated payment is
 **~630k gas (≈ 0.00063 tQDAY)**, a branch freeze is **~51k gas**, and a judge goes from the landing page to a settled
-payment in **14.4 s**. An unattended 25-hour soak settled **1,010 micro-payments** on Aevum (98.25 %, 0 reverted txs;
+payment in **14.4 s**. An unattended 26-hour soak settled **1,050 micro-payments** on Aevum (98.31 %, 0 reverted txs;
 [report](docs/evidence/soak-44005.md)).
 
 ## 2. 90-second quickstart
@@ -505,7 +505,7 @@ Live gates on Aevum: [G1](docs/evidence/G1-44005.md) (grant → redelegate → p
 [G3 showcase](docs/evidence/showcase-44005.md) (two consecutive unattended passes, 12/12 checks) and
 [red team](docs/evidence/redteam-44005.md) (7/7 blocked with reverted txs; cases 8–9 on the
 [fork](docs/evidence/redteam-440050.md)), [G4](docs/evidence/G4-44005.md) (landing → settled in 14.4 s),
-[soak](docs/evidence/soak-44005.md) (1,010 payments in 25 h; invariants I1–I7 also hold at 100,000 runs, [checklist](docs/security/CHECKLIST.md)).
+[soak](docs/evidence/soak-44005.md) (1,050 payments in 26 h; invariants I1–I7 also hold at 100,000 runs, [checklist](docs/security/CHECKLIST.md)).
 
 ## 13. Roadmap
 
