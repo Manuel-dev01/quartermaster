@@ -142,7 +142,13 @@ export function createGatewayApp(d: AppDeps) {
   app.get("/api/tree", async (c) => send(c, api.Tree, await d.tree.get()));
   app.get("/api/receipts", async (c) => {
     const limit = Number(c.req.query("limit") ?? 50);
-    return send(c, api.ReceiptsPage, await d.receipts.page(Number.isFinite(limit) ? limit : 50, c.req.query("cursor") ?? undefined));
+    const hex = (v: string | undefined) => (v && /^0x[0-9a-fA-F]{64}$/.test(v) ? v : undefined);
+    const delegation = c.req.query("delegation");
+    if (delegation !== undefined && !hex(delegation)) throw new HttpError(400, "delegation must be a 32-byte hex hash (0x + 64 hex digits).");
+    const txParam = c.req.query("tx");
+    const tx = txParam === undefined ? undefined : txParam.split(",").map((t) => t.trim()).filter(Boolean);
+    if (tx && (tx.length === 0 || tx.length > 50 || tx.some((t) => !hex(t)))) throw new HttpError(400, "tx must be 1 to 50 comma-separated tx hashes (0x + 64 hex digits).");
+    return send(c, api.ReceiptsPage, await d.receipts.page(Number.isFinite(limit) ? limit : 50, c.req.query("cursor") ?? undefined, { delegation, tx }));
   });
   app.get("/api/receipts/:id/lineage", async (c) => {
     const id = c.req.param("id");

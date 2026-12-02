@@ -321,6 +321,7 @@ button.qm-node:hover { border-color: var(--color-neutral-600); }
   font-size: 14px;
   align-items: baseline;
 }
+.qm-alert-text { min-width: 0; overflow-wrap: anywhere; } /* alert text carries full 42-char addresses */
 .qm-alert-text strong { font-weight: 600; }
 .qm-alert-act { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .qm-alert-label { font-size: 12px; font-weight: 600; color: var(--color-accent); white-space: nowrap; }

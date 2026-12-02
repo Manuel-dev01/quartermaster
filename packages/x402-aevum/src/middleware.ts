@@ -126,13 +126,16 @@ export function paywall(o: PaywallOptions): MiddlewareHandler {
   const emit = (stage: string, key?: string, detail?: unknown) => o.onEvent?.({ stage, key, detail });
   let supported: Promise<SupportedResponse> | undefined;
 
+  // Bounded waits on the facilitator: a stalled one answers 503 / 500 / "pending" instead of holding the buyer's
+  // request open. Settle gets the longest (it waits for the receipt); its timeout lands in the safe pending path below.
+  const LIMIT_MS: Record<string, number> = { "/supported": 10_000, "/verify": 20_000, "/settle": 60_000 };
   const post = async <T>(path: string, body: unknown, schema: { parse: (v: unknown) => T }): Promise<T> => {
-    const res = await f(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const res = await f(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(LIMIT_MS[path] ?? 30_000) });
     return schema.parse(await res.json());
   };
 
   const getSupported = (): Promise<SupportedResponse> => {
-    supported ??= f(`${base}/supported`)
+    supported ??= f(`${base}/supported`, { signal: AbortSignal.timeout(LIMIT_MS["/supported"]!) })
       .then(async (r) => supportedResponseSchema.parse(await r.json()))
       .catch((e) => {
         supported = undefined; // try again on the next request

@@ -234,7 +234,8 @@ export async function startUpstreams(state: { receiptsUp: boolean; alerts: unkno
         name: AGENTS[k]!.name,
         agentId: String(AGENTS[k]!.agentId),
         payTo: AGENTS[k]!.wallet,
-        resource: { url: `http://vendors.local/${k}/x`, method: "GET", price: "0.01", asset: "tUSD8", description: `${k} resource` },
+        // behind a path prefix, as on the hosted backend (edge proxy: /vendors/<vendor>/<resource>)
+        resource: { url: `http://vendors.local/vendors/${k}/x`, method: "GET", price: "0.01", asset: "tUSD8", description: `${k} resource` },
       })),
     }),
   );

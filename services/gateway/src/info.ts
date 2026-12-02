@@ -145,7 +145,9 @@ export class InfoService {
       const cat = await fetchJson<{ vendors: VendorCard[] }>("vendors service", `${this.d.vendorsUrl}/`);
       return Promise.all(
         cat.vendors.map(async (v): Promise<Vendor> => {
-          const key = new URL(v.resource.url).pathname.split("/").filter(Boolean)[0] ?? v.name.toLowerCase();
+          // The vendor's segment is the one just before the resource (`/marketdata/report` locally,
+          // `/vendors/marketdata/report` behind the edge proxy); the first segment would be the proxy prefix.
+          const key = new URL(v.resource.url).pathname.split("/").filter(Boolean).at(-2) ?? v.name.toLowerCase();
           const [check, reputation] = await Promise.all([
             checkPayeeAgent(this.d.ctx, getAddress(v.payTo), BigInt(v.agentId), this.d.payeePolicy).catch(() => ({ ok: false as const, reason: "The ERC-8004 registry couldn't be read right now." })),
             this.reputation(v.agentId),

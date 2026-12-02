@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { KillRequest, ResetRequest, TreeNode } from "@quartermaster/api";
+import type { KillRequest, Receipt, ResetRequest, TreeNode } from "@quartermaster/api";
 import {
   Banner,
   BudgetDrawer,
@@ -23,6 +23,7 @@ import {
   topFrozen,
 } from "@/components/qm";
 import { sameReset, useAdminToken, useKill, useOrg, useReceipts, useReset, useRevoke, useScreenPreview, useTree } from "@/hooks";
+import { gateway } from "@/lib/api";
 
 /** The undo that matches what blocks `n` (from the gateway's breaker info), or null. */
 function undoFor(n: TreeNode, byId: Map<string, TreeNode>): { req: ResetRequest; label: string; title: string; body: string } | { goTo: TreeNode } | null {
@@ -76,7 +77,29 @@ export default function TreePage() {
   };
   const n = t.selected;
   const kids = useMemo(() => (n ? t.nodes.filter((c) => c.parentId === n.id) : []), [n, t.nodes]);
-  const payments = useMemo(() => (n ? receipts.items.filter((r) => r.authorityChain.some((h) => h.toLowerCase() === n.id.toLowerCase())) : []), [n, receipts.items]);
+  // This budget's own payments, filtered by the gateway (the newest-50 page alone misses budgets that paid earlier);
+  // until that answers, or if it can't, fall back to what the latest page holds.
+  const [own, setOwn] = useState<{ id: string; items: Receipt[] } | null>(null);
+  const nid = n?.id;
+  useEffect(() => {
+    if (!nid) return;
+    let live = true;
+    const load = () =>
+      gateway()
+        .receipts({ delegation: nid, limit: 4 })
+        .then((p) => live && setOwn({ id: nid, items: p.items }))
+        .catch(() => {});
+    void load();
+    const t = setInterval(load, 15_000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [nid]);
+  const payments = useMemo(
+    () => (n ? (own?.id === n.id ? own.items : receipts.items.filter((r) => r.authorityChain.some((h) => h.toLowerCase() === n.id.toLowerCase()))) : []),
+    [n, own, receipts.items],
+  );
   const frozen = topFrozen(t.nodes);
 
   const loading = preview === "loading" || (t.loading && !t.data);

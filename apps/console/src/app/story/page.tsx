@@ -53,7 +53,26 @@ export default function StoryPage() {
   const total = beats.length;
   const cur = beats[Math.min(b, total - 1)]!;
   const state = useMemo(() => stateAt(events, cur.event?.seq ?? 0), [events, cur]);
-  const stages = useMemo(() => new Map(receipts.items.filter((r) => r.tx).map((r) => [r.tx!.toLowerCase(), r.stage] as const)), [receipts.items]);
+  // The run's own payments, looked up by tx (the newest-50 page doesn't reach the recorded 20 Nov run any more).
+  const runTxs = useMemo(() => [...new Set(events.map((e) => e.tx?.toLowerCase()).filter((t): t is string => !!t && /^0x[0-9a-f]{64}$/.test(t)))].slice(0, 50), [events]);
+  const txKey = runTxs.join(",");
+  const [byTx, setByTx] = useState<Map<string, FinalityStage>>(new Map());
+  useEffect(() => {
+    if (!txKey || mock) return;
+    let live = true;
+    const load = () =>
+      gateway()
+        .receipts({ tx: txKey.split(","), limit: 50 })
+        .then((p) => live && setByTx(new Map(p.items.filter((r) => r.tx).map((r) => [r.tx!.toLowerCase(), r.stage] as const))))
+        .catch(() => {});
+    void load();
+    const t = setInterval(load, 30_000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [txKey, mock]);
+  const stages = useMemo(() => new Map([...receipts.items.filter((r) => r.tx).map((r) => [r.tx!.toLowerCase(), r.stage] as const), ...byTx]), [receipts.items, byTx]);
   const stageOf = (tx: string | null): FinalityStage | null => (tx ? (stages.get(tx.toLowerCase()) ?? null) : null);
 
   // Remember where the recorded replay was.

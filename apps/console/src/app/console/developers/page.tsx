@@ -51,7 +51,13 @@ export default function DevelopersPage() {
   const e: Endpoints = useMemo(() => {
     let vend = "https://<vendors-host>";
     try {
-      if (vendors[0]) vend = new URL(vendors[0].resourceUrl).origin;
+      if (vendors[0]) {
+        // resourceUrl is <vendors base>/<vendor>/<resource>; the base keeps any proxy prefix (e.g. /vendors on the
+        // hosted backend), so drop only the last two segments.
+        const u = new URL(vendors[0].resourceUrl);
+        const base = u.pathname.split("/").filter(Boolean).slice(0, -2).join("/");
+        vend = base ? `${u.origin}/${base}` : u.origin;
+      }
     } catch {
       /* mock:// or a bad URL: keep the placeholder */
     }

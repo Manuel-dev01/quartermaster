@@ -68,7 +68,21 @@ export function useFirstBudget(kernel: Address | null, owner: Address | null, si
 
   // resume this tab's saved grant for this treasury
   useEffect(() => {
-    if (!kernel) return;
+    if (!kernel) {
+      // the wizard was started over (or has no treasury yet): steps 5-7 start over with it
+      setPhase("idle");
+      setError(null);
+      setSaved(null);
+      setSummary([]);
+      setTreasury(null);
+      setTreasuryError(null);
+      setSendStatus("idle");
+      setSendTx(null);
+      setSendError(null);
+      setPayPhase("idle");
+      setPayment(null);
+      return;
+    }
     const s = loadFirstBudget(kernel);
     if (s?.delegation) {
       setSaved(s);

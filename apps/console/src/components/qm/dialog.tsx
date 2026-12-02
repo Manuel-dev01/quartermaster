@@ -34,7 +34,12 @@ export function Dialog({ open, onClose, title, children, actions, tone = "amber"
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        // A click on the <dialog> itself is either the backdrop or the dialog's own padding/gaps: close only when it
+        // lands outside the dialog's box (the backdrop), so a stray click in the padding doesn't lose typed text.
+        if (e.target !== e.currentTarget) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (!inside) onClose();
       }}
     >
       {open && (

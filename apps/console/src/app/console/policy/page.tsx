@@ -63,6 +63,22 @@ export default function PolicyPage() {
   }, [r]);
 
   const parents = useMemo(() => tree.nodes.filter((n) => n.status === "active" && n.kind !== "leaf" && n.kind !== "approval"), [tree.nodes]);
+
+  // "Give a narrower budget" in the tree links here with ?parent=<delegation hash>: preselect that budget once the tree
+  // has loaded (only if it can still grant: active and not a leaf).
+  const [parentFromUrl, setParentFromUrl] = useState(false);
+  useEffect(() => {
+    if (parentFromUrl || !parents.length) return;
+    setParentFromUrl(true);
+    let want: string | null = null;
+    try {
+      want = new URLSearchParams(window.location.search).get("parent");
+    } catch {
+      want = null;
+    }
+    const hit = want ? parents.find((n) => n.id.toLowerCase() === want!.toLowerCase()) : undefined;
+    if (hit) setParentId(hit.id);
+  }, [parentFromUrl, parents]);
   const parent: TreeNode | null = parentId ? (tree.byId.get(parentId) ?? null) : null;
   const parentName = parent ? parent.delegateLabel : "your new treasury";
 

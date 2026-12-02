@@ -65,7 +65,8 @@ export interface GatewayClient {
   health(): Promise<Health>;
   org(): Promise<Org>;
   tree(): Promise<Tree>;
-  receipts(q?: { limit?: number; cursor?: string | null }): Promise<ReceiptsPage>;
+  /** `delegation`: only payments under that budget; `tx`: only those tx hashes (both server-side filters). */
+  receipts(q?: { limit?: number; cursor?: string | null; delegation?: string; tx?: string[] }): Promise<ReceiptsPage>;
   receiptsCsv(): Promise<string>;
   approvals(): Promise<Approval[]>;
   approve(id: string, body?: { signature?: `0x${string}` }): Promise<ApproveResultT>;
@@ -138,9 +139,15 @@ export function createGatewayClient(o: ClientOptions = {}): GatewayClient {
 
   async function request(method: "GET" | "POST", path: string, body?: unknown): Promise<Response> {
     let res: Response;
+    // Never wait forever: a stalled answer would leave a screen on its spinner (polls skip while one is in flight).
+    // POSTs get longer, since some wait for a transaction (sandbox session, setup, kill switches).
+    const limitMs = method === "GET" ? 30_000 : 150_000;
     try {
-      res = await f(url(path), { method, headers: headers(body !== undefined), body: body === undefined ? undefined : JSON.stringify(body) });
-    } catch {
+      res = await f(url(path), { method, headers: headers(body !== undefined), body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(limitMs) });
+    } catch (e) {
+      const name = (e as { name?: string } | null)?.name;
+      if (name === "TimeoutError" || name === "AbortError")
+        throw new GatewayError(`The gateway didn't answer within ${limitMs / 1000} s. Try again in a moment.`, { status: 0, route: path });
       throw new GatewayError(`Couldn't reach the gateway at ${baseUrl}. Is it running?`, { status: 0, route: path });
     }
     if (!res.ok) {
@@ -186,6 +193,8 @@ export function createGatewayClient(o: ClientOptions = {}): GatewayClient {
       const p = new URLSearchParams();
       if (q.limit) p.set("limit", String(q.limit));
       if (q.cursor) p.set("cursor", q.cursor);
+      if (q.delegation) p.set("delegation", q.delegation);
+      if (q.tx?.length) p.set("tx", q.tx.join(","));
       const s = p.toString();
       return json(ReceiptsPage, "GET", `/api/receipts${s ? `?${s}` : ""}`);
     },

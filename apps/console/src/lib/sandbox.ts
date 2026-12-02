@@ -15,7 +15,7 @@ import type { FinalityStage, Org, SandboxSession, Vendor } from "@quartermaster/
 import { describeDelegation, type QmContext } from "@quartermaster/sdk/browser";
 import { parseDeployment } from "@quartermaster/x402-aevum/browser";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import type { GatewayClient } from "./api";
+import { GatewayError, type GatewayClient } from "./api";
 import { STORAGE } from "./config";
 import { formatTusd, plainError, stageIndex } from "./format";
 import { createLiveRail, createSimulatedRail, parseDelegation, type Layer, type SandboxRail } from "./rails";
@@ -150,6 +150,8 @@ export class SandboxController {
   private org: Org | null = null;
   private key: Stored | null = null;
   private seq = 0;
+  /** Bumped by reset(): async work started before a reset checks it and stops quietly. */
+  private gen = 0;
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private readonly d: Required<Pick<SandboxDeps, "pollMs" | "finalityTimeoutMs">> & SandboxDeps;
 
@@ -218,19 +220,28 @@ export class SandboxController {
       saved = null;
     }
     if (!saved?.privateKey) return false;
+    const gen = this.gen;
     this.key = saved;
     this.set({ address: saved.address, phase: "requesting-session" });
     try {
       const session = await this.d.gateway.getSandboxSession(saved.address);
+      if (gen !== this.gen) return false;
       if (session.expiresAt * 1000 <= this.now()) {
         this.set({ phase: "expired", session, error: "Your sandbox session has expired. Start a new one." });
         return false;
       }
-      await this.afterSession(session);
-      return true;
-    } catch {
-      this.forget();
-      this.set({ ...this.initial() });
+      await this.afterSession(session, gen);
+      return gen === this.gen;
+    } catch (e) {
+      if (gen !== this.gen) return false;
+      // Only a gateway that no longer knows this key means the session is gone. A network blip, a 429 or a 5xx keeps
+      // the key, so reloading the page resumes the same session and its budget.
+      if (e instanceof GatewayError && (e.status === 404 || e.status === 410)) {
+        this.forget();
+        this.set({ ...this.initial() });
+      } else {
+        this.set({ phase: "error", error: `Couldn't resume your sandbox session: ${plainError(e)} Reload the page to try again; your session is kept.` });
+      }
       return false;
     }
   }
@@ -239,6 +250,7 @@ export class SandboxController {
   async start(): Promise<void> {
     if (!["idle", "expired", "error"].includes(this.state.phase)) return;
     const t0 = this.now();
+    const gen = this.gen;
     this.set({ ...this.initial(), phase: "creating-key", timing: { ...freshTiming(), startedAt: t0 } });
     try {
       const privateKey = generatePrivateKey();
@@ -251,16 +263,21 @@ export class SandboxController {
       }
       this.set((s) => ({ address, phase: "requesting-session", timing: { ...s.timing, keyAt: this.now() } }));
       const session = await this.d.gateway.createSandboxSession({ address });
+      if (gen !== this.gen) return;
       this.set((s) => ({ timing: { ...s.timing, sessionAt: this.now() } }));
-      await this.afterSession(session);
+      await this.afterSession(session, gen);
     } catch (e) {
+      if (gen !== this.gen) return; // "Start over" was pressed while this was loading
       this.set({ phase: "error", error: `Couldn't start the sandbox: ${plainError(e)}` });
     }
   }
 
-  private async afterSession(session: SandboxSession) {
-    this.set({ session, phase: "loading-vendors", remaining: session.remaining ?? session.cap });
+  private async afterSession(session: SandboxSession, gen = this.gen) {
+    const remaining = session.remaining ?? session.cap;
+    const spent = BigInt(session.cap) > BigInt(remaining) ? (BigInt(session.cap) - BigInt(remaining)).toString() : "0";
+    this.set({ session, phase: "loading-vendors", remaining, spent });
     const [org, vendors] = await Promise.all([this.d.gateway.org(), this.d.gateway.vendors()]);
+    if (gen !== this.gen || !this.key) return;
     this.org = org;
     const account = privateKeyToAccount(this.key!.privateKey);
     this.rail = this.d.gateway.mock
@@ -341,21 +358,24 @@ export class SandboxController {
     if (!out.ok) {
       step("failed", out.reason);
       update({ status: "failed", stage: "failed", reason: out.reason, layer: out.layer });
-      this.set({ phase: "payment-failed" });
+      this.set((s) => (s.phase === "expired" ? {} : { phase: "payment-failed" }));
       return this.state.payments.find((p) => p.id === id) ?? null;
     }
     const at = this.now();
     step("sequenced", "In a block (about 1 s on Aevum). The vendor delivered.");
     update({ status: "settled", tx: out.tx, explorerUrl: out.explorerUrl, settlementId: out.settlementId, delivered: out.body, amount: out.amount, sequencedAt: at });
     this.set((s) => {
-      const spent = (BigInt(s.spent) + BigInt(out.amount)).toString();
+      // Count down from what the gateway said was left (it includes payments made before a reload), not from the cap.
       const cap = BigInt(s.session?.cap ?? "0");
+      const before = BigInt(s.remaining ?? s.session?.cap ?? "0");
+      const left = before > BigInt(out.amount) ? before - BigInt(out.amount) : 0n;
+      const spent = (cap > left ? cap - left : 0n).toString();
       const first = s.timing.firstSequencedAt === null;
       const pageStart = this.d.pageStart ?? (typeof performance !== "undefined" ? performance.timeOrigin : null);
       return {
-        phase: "paid",
+        ...(s.phase === "expired" ? {} : { phase: "paid" as const }),
         spent,
-        remaining: (cap > BigInt(spent) ? cap - BigInt(spent) : 0n).toString(),
+        remaining: left.toString(),
         timing: first
           ? { ...s.timing, firstSequencedAt: at, clickToSettledMs: s.timing.startedAt ? at - s.timing.startedAt : null, pageToSettledMs: pageStart ? Math.round(at - pageStart) : null }
           : s.timing,
@@ -441,6 +461,7 @@ export class SandboxController {
 
   /** Throw the key away and start over. */
   reset() {
+    this.gen++;
     this.dispose();
     this.forget();
     this.rail = null;

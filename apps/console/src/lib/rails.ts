@@ -27,7 +27,7 @@ import {
   type QmSettleExtension,
 } from "@quartermaster/x402-aevum/browser";
 import { getAddress, type Address, type Hex, type LocalAccount } from "viem";
-import { explorerTx } from "./format";
+import { explorerTx, plainError } from "./format";
 import type { Transport } from "./transport";
 
 export type Layer = "browser" | "vendor" | "facilitator" | "chain";
@@ -149,7 +149,8 @@ export function createLiveRail(o: LiveRailOptions): SandboxRail {
         v.resourceUrl,
         {},
         {
-          fetch: o.transport.fetch,
+          // each request gets 60 s at most, so a stalled vendor or facilitator can't hold the page forever
+          fetch: (input, init) => o.transport.fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(60_000) }),
           pendingRetries: 30,
           pendingDelayMs: 2_000,
           pay: async (pr) => {
@@ -169,8 +170,14 @@ export function createLiveRail(o: LiveRailOptions): SandboxRail {
           },
         },
       );
-    } catch {
-      return { ok: false, kind: "error", reason: `Couldn't reach ${v.name} at ${new URL(v.resourceUrl).origin}.`, layer: "vendor" };
+    } catch (e) {
+      const name = (e as { name?: string } | null)?.name;
+      // After the signed payment went out, the outcome is unknown, not failed: don't invite a second payment.
+      if (header)
+        return { ok: false, kind: "error", reason: `${name === "TimeoutError" ? `${v.name} took too long to answer` : `The connection to ${v.name} dropped`} after your payment was sent. It may still settle: check the receipts before paying again.`, layer: "vendor" };
+      if (name === "TimeoutError") return { ok: false, kind: "error", reason: `${v.name} didn't answer within 60 s. Nothing was paid; try again.`, layer: "vendor" };
+      if (e instanceof TypeError) return { ok: false, kind: "error", reason: `Couldn't reach ${v.name} at ${new URL(v.resourceUrl).origin}. Nothing was paid.`, layer: "vendor" };
+      return { ok: false, kind: "error", reason: `The payment couldn't be prepared: ${plainError(e)}`, layer: "browser" };
     } finally {
       lastMode = o.transport.modeFor(v.resourceUrl);
     }

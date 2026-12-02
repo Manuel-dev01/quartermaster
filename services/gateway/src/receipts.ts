@@ -152,9 +152,17 @@ export class ReceiptsService {
     return out;
   }
 
-  /** Newest first; `cursor` is the seq to continue below. */
-  async page(limit = 50, cursor?: string): Promise<ReceiptsPage> {
-    const { rows } = await this.load();
+  /**
+   * Newest first; `cursor` is the seq to continue below. Optional filters: `delegation` keeps receipts whose authority
+   * chain contains that delegation hash (a budget's payments), `tx` keeps receipts with one of those tx hashes.
+   */
+  async page(limit = 50, cursor?: string, filter: { delegation?: string; tx?: string[] } = {}): Promise<ReceiptsPage> {
+    const { rows: all } = await this.load();
+    const del = filter.delegation?.toLowerCase();
+    const txs = filter.tx?.length ? new Set(filter.tx.map((t) => t.toLowerCase())) : null;
+    const rows = all.filter(
+      (r) => (!del || r.receipt.authorityChain.some((h) => h.toLowerCase() === del)) && (!txs || (r.receipt.tx !== null && txs.has(r.receipt.tx.toLowerCase()))),
+    );
     const lim = Math.max(1, Math.min(500, limit));
     const below = cursor && /^\d+$/.test(cursor) ? Number(cursor) : Infinity;
     const items = rows.filter((r) => r.seq < below).slice(0, lim);

@@ -189,6 +189,12 @@ describe("reads", () => {
     expect(p1.cursor).toBe("2");
     const p2 = await ok(api.ReceiptsPage, "GET", `${base}/receipts?limit=2&cursor=${p1.cursor}`);
     expect(p2).toMatchObject({ items: [{ id: "r1", stage: "verified" }], cursor: null });
+    // filters: a budget's payments (delegation in the chain) and specific txs; bad hashes are a 400
+    expect((await ok(api.ReceiptsPage, "GET", `${base}/receipts?delegation=${tx(8)}`)).items.map((r) => r.id)).toEqual(["r3", "r2", "r1"]);
+    expect((await ok(api.ReceiptsPage, "GET", `${base}/receipts?delegation=${tx(9)}`)).items).toEqual([]);
+    expect((await ok(api.ReceiptsPage, "GET", `${base}/receipts?tx=${tx(1)},${tx(3)}`)).items.map((r) => r.id)).toEqual(["r3", "r1"]);
+    expect((await req("GET", `${base}/receipts?delegation=0x12`)).status).toBe(400);
+    expect((await req("GET", `${base}/receipts?tx=nope`)).status).toBe(400);
     const csv = await req("GET", `${base}/receipts/export.csv`);
     expect(csv.headers.get("content-type")).toMatch(/text\/csv/);
     expect(csv.text).toContain("r1,verified");

@@ -92,7 +92,11 @@ export default function ConsoleOverview() {
                     : "Counting…"
               }
             />
-            <Stat label="Active agents" value={String(activeAgents)} note={stopped ? `${stopped} quarantined or frozen` : "None stopped"} noteTone={stopped ? "accent" : "muted"} />
+            {tree.data ? (
+              <Stat label="Active agents" value={String(activeAgents)} note={stopped ? `${stopped} quarantined or frozen` : "None stopped"} noteTone={stopped ? "accent" : "muted"} />
+            ) : (
+              <Stat label="Active agents" value="–" note={tree.error ? "Couldn't load the budgets" : "Counting…"} noteTone={tree.error ? "accent" : "muted"} />
+            )}
             <Stat
               label="Pending approvals"
               value={String(pending.length)}

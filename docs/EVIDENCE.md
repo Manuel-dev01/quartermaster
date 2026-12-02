@@ -28,7 +28,7 @@ Status as of **2026-12-02**.
 | Vendors catalog | https://backend-production-0fb17e65.up.railway.app/vendors/ | 4 vendors; each resource answers 402 |
 | Gateway API | https://backend-production-0fb17e65.up.railway.app/api/health | [reference](api/gateway.md) |
 | Stack health | https://backend-production-0fb17e65.up.railway.app/healthz | 7 services healthy (checked 2026-12-01) |
-| Repository | https://github.com/Manuel-dev01/quartermaster | **Private at the time of writing**: make it public before submitting |
+| Repository | https://github.com/Manuel-dev01/quartermaster | Public, MIT (checked 2026-12-02) |
 | Demo video | _to add_ | |
 | Commit judged | _to add at submission_ (HEAD while writing: `32b14c9`) | |
 
@@ -240,7 +240,7 @@ a broadcast from the owner's keystores.
 | **A UserOp landed by QDay's bundler** | Our UserOps are relayed with direct `handleOps` because the bundler rejects or doesn't bundle them | Re-test `spikes/S1-kernel-userop` after QDay answers the [issue](ecosystem/qday-issues.md) |
 | **Kill reset and revoke from the console on Aevum** | `POST /api/kill/reset` and `POST /api/revoke` are fork-tested only. The on-chain primitives are on Aevum (G1 #6 `disableDelegation`; #28 `resetRealm`) | Both routes need the gateway admin token, so the owner runs them. (1) Open the console's admin view with the token, or `curl -X POST <backend>/api/kill -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d '{"action":"tripDelegation","delegationHash":"<a sandbox session>","reason":"evidence"}'`, then `POST /api/kill/reset` with `{"action":"resetDelegation","delegationHash":"<same>"}`. (2) `POST /api/revoke` with `{"delegationHash":"<a judge-sandbox session>"}` (issuer-signed, not the live demo grants). Pick a sandbox branch, never the soak's chain. Then add both tx hashes to §3 |
 | **MCP hand test** | PLAN asks for a session in Claude Desktop and Claude Code | Record one `pay_x402` from Claude Code against Aevum or the fork |
-| **Demo video, public repo, judged commit** | Required by DoraHacks | Owner |
+| **Demo video, judged commit** | Required by DoraHacks | Owner |
 
 ## Admin hand-off and agent cards (2026-12-01)
 | What | Tx |

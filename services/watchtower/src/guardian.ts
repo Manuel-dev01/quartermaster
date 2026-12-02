@@ -73,6 +73,7 @@ export class Guardian {
     const short = reason.length > 160 ? `${reason.slice(0, 157)}...` : reason;
     const call = s.type === "agent" ? breakerCalls.quarantineAgent(ctx, s.realm, s.agent, short) : breakerCalls.tripDelegation(ctx, s.realm, s.delegationHash, short);
     let txHash: Hex | undefined;
+    let submitted = false;
     try {
       const [nonce, gasPrice, est] = await Promise.all([
         this.client.getTransactionCount({ address: this.address, blockTag: "pending" }),
@@ -86,6 +87,7 @@ export class Guardian {
       onStage?.("signed", txHash);
       const sent = await this.client.sendRawTransaction({ serializedTransaction: raw });
       txHash = sent;
+      submitted = true;
       onStage?.("submitted", sent);
       const r = await this.client.waitForTransactionReceipt({ hash: sent, timeout: this.o.receiptTimeoutMs ?? 60_000, pollingInterval: 1_000 });
       if (r.status !== "success") return fail("The guardian transaction was mined but reverted.", sent);
@@ -93,6 +95,10 @@ export class Guardian {
       return { status: "sequenced", action, txHash: sent, blockNumber: r.blockNumber, gasUsed: r.gasUsed };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      // Once the node accepted the tx, a failure here is only the wait for its receipt: say so, so nobody sends a
+      // second guardian tx for a stop that may already be in effect.
+      if (submitted)
+        return fail(`The guardian transaction ${txHash} was sent but its confirmation didn't arrive in time. It may still land: check it on the explorer before trying again.`, txHash);
       return fail(/would revert/.test(msg) ? msg : `The guardian transaction didn't go through: ${msg.split("\n")[0]}`, txHash);
     }
   }

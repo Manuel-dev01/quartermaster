@@ -347,8 +347,11 @@ export function createMockHandler(state: MockState = createMockState(), o: MockO
     if (m === "GET" && p === "/api/receipts") {
       const limit = Math.min(200, Math.max(1, Number(u.searchParams.get("limit") ?? "50") || 50));
       const start = Number(u.searchParams.get("cursor") ?? "0") || 0;
-      const items = state.receipts.slice(start, start + limit);
-      return json({ items, cursor: start + limit < state.receipts.length ? String(start + limit) : null });
+      const del = u.searchParams.get("delegation")?.toLowerCase();
+      const txs = u.searchParams.get("tx")?.toLowerCase().split(",");
+      const rows = state.receipts.filter((r) => (!del || r.authorityChain.some((h) => h.toLowerCase() === del)) && (!txs || (r.tx !== null && txs.includes(r.tx.toLowerCase()))));
+      const items = rows.slice(start, start + limit);
+      return json({ items, cursor: start + limit < rows.length ? String(start + limit) : null });
     }
     if (m === "GET" && p === "/api/stats") return json(mockStats(state, Number(u.searchParams.get("tzOffset") ?? "0") || 0));
     if (m === "GET" && (mm = p.match(/^\/api\/receipts\/([^/]+)\/lineage$/))) {

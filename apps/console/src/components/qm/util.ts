@@ -57,8 +57,8 @@ export function reputationOf(v: Pick<Vendor, "verifiedReason" | "reputation"> | 
   return m ? Number(m[1]) : null;
 }
 
-/** "MarketData (agent 1)" → "MarketData". Payee labels from the gateway carry the ERC-8004 id in brackets. */
-export const payeeName = (label: string): string => label.replace(/\s*\((agent \d+|external)\)\s*$/i, "");
+/** "MarketData (ERC-8004 #1)" / "MarketData (agent 1)" → "MarketData". Payee labels carry the ERC-8004 id in brackets. */
+export const payeeName = (label: string): string => label.replace(/\s*\((agent \d+|ERC-8004 #\d+|external)\)\s*$/i, "");
 
 export interface RefusalCopy {
   /** One short sentence for the big heading, e.g. "This payee isn't verified." */

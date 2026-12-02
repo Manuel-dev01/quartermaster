@@ -404,12 +404,21 @@ function proxy(req, res, route, cors) {
       ur.pipe(res);
     },
   );
-  up.setTimeout(0);
+  up.setTimeout(0); // streams (SSE) may stay open for long; only the wait for the first byte is bounded below
+  // No answer at all within 3 minutes (longer than any route's own transaction wait): give up with the 502 below.
+  const firstByte = setTimeout(() => up.destroy(new Error("upstream didn't answer")), 180_000);
+  up.on("response", () => clearTimeout(firstByte));
   up.on("error", () => {
+    clearTimeout(firstByte);
     if (!res.headersSent) sendJson(res, 502, { error: `The ${route.service} service isn't answering right now. Nothing was charged by this request; try again in a moment.` }, cors);
     else res.destroy();
   });
   req.on("aborted", () => up.destroy());
+  // The browser went away (closed tab, abandoned event stream): close the upstream too instead of leaking it.
+  res.on("close", () => {
+    clearTimeout(firstByte);
+    if (!res.writableFinished) up.destroy();
+  });
   req.pipe(up);
 }
 
