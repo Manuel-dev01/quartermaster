@@ -203,10 +203,9 @@ handoff.
 | `@quartermaster/console` | 28 | 0 | G4 on the live site |
 | **TypeScript total** | **345** | **29** | |
 
-Contracts: **62 passing** on the last recorded count (Phase 2 handoff), including invariants I1–I7 at 256 runs × 16,384
-calls each. Re-run green on 2026-12-01 (`forge test --no-match-path 'test/fork/*'`, exit 0, every suite ok), but that
-working tree already held the security pass's new, uncommitted tests, so take the final count from the security
-report. The security pass also runs the invariants at 100,000 runs ([`docs/security/`](security/)).
+Contracts: **66 passing** (Phase 5 security pass: 37 unit + fuzz, 7 invariant, ERC-8004 integration, Checkout), with
+invariants I1–I7 at 256 runs × 16,384 calls each in CI. The deep profile runs them at **100,000 runs × depth 64**
+(6.4M calls each): 7/7 pass, 0 failures, 4 h 31 min ([`docs/security/CHECKLIST.md`](security/CHECKLIST.md) C3).
 
 CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs gitleaks, both Foundry builds, the Shanghai opcode
 check on our bytecode and the third-party bytecode we deploy, the unit tests, the spike builds, fork tests against
@@ -214,20 +213,22 @@ Aevum, the typecheck and the console build.
 
 ## 8. Soak stats
 
-_Placeholder: the soak runner is being built by another agent (PLAN §8 Phase 5 target: ≥ 1,000 real micro-payments on
-Aevum)._ Fill in when it finishes:
+**PASS: 1,010 real micro-payments settled on Aevum** (G5 target ≥ 1,000). Full report:
+[`evidence/soak-44005.md`](evidence/soak-44005.md) (raw: [`soak-44005.json`](evidence/soak-44005.json)), snapshot of
+2026-12-02 16:59 UTC; the run keeps going until 1,050.
 
 | Metric | Value |
 |---|---|
-| Window (UTC) | |
-| Settled payments on Aevum | |
-| Distinct paying agents / chains | |
-| Refused attempts (by reason) | |
-| Reverted attack txs | |
-| p50 / p95 settle latency | |
-| Payments reaching ZK-verified | |
-| tUSD8 moved / tQDAY spent on gas | |
-| Facilitator errors and retries (no double-pays) | |
+| Window (UTC) | 2026-12-01 15:55 → 2026-12-02 16:57 (25.0 h), unattended on the public deployment |
+| Settled payments on Aevum | **1,010** of 1,028 attempts (**98.25 %**), 40.3 per hour |
+| Distinct paying agents / chains | 3 scripted agents (`soak-1..3`), each paying through its own treasury → agent → single-use leaf chain |
+| Refused attempts (by reason) | 1: "There's no ERC-8004 agent 1" (a registry read that failed during an RPC hiccup; nothing was sent) |
+| Failed attempts | 17, none of which moved money: 12 signer timeouts or restarts (6 during the 1 Dec redeploys; the rest were slow chain reads, now reported as such), 4 RPC timeouts, 1 signer refusal while it couldn't read the budget |
+| Reverted settlement txs | **0** |
+| p50 / p95 settle latency | 5.6 s / 15.3 s (client side, request → settled) |
+| Payments reaching ZK-verified | 957 at the snapshot (the rest were virtual or sequenced, on their way) |
+| tUSD8 moved / tQDAY spent on gas | 0.101 tUSD8 (0.0001 each) / 0.548 tQDAY (542,283 gas per payment at 1 gwei) |
+| Facilitator errors and retries (no double-pays) | Outcomes that were unknown were reconciled against the facilitator's ledger, never re-sent; 1 payment was confirmed this way. Every settled payment has exactly one tx |
 
 ## 9. Evidence still missing
 
@@ -238,7 +239,6 @@ a broadcast from the owner's keystores.
 |---|---|---|
 | **A UserOp landed by QDay's bundler** | Our UserOps are relayed with direct `handleOps` because the bundler rejects or doesn't bundle them | Re-test `spikes/S1-kernel-userop` after QDay answers the [issue](ecosystem/qday-issues.md) |
 | **Kill reset and revoke from the console on Aevum** | `POST /api/kill/reset` and `POST /api/revoke` are fork-tested only. The on-chain primitives are on Aevum (G1 #6 `disableDelegation`; #28 `resetRealm`) | Both routes need the gateway admin token, so the owner runs them. (1) Open the console's admin view with the token, or `curl -X POST <backend>/api/kill -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d '{"action":"tripDelegation","delegationHash":"<a sandbox session>","reason":"evidence"}'`, then `POST /api/kill/reset` with `{"action":"resetDelegation","delegationHash":"<same>"}`. (2) `POST /api/revoke` with `{"delegationHash":"<a judge-sandbox session>"}` (issuer-signed, not the live demo grants). Pick a sandbox branch, never the soak's chain. Then add both tx hashes to §3 |
-| **Soak** | ≥ 1,000 payments | Section 8 |
 | **MCP hand test** | PLAN asks for a session in Claude Desktop and Claude Code | Record one `pay_x402` from Claude Code against Aevum or the fork |
 | **Demo video, public repo, judged commit** | Required by DoraHacks | Owner |
 

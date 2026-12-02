@@ -62,7 +62,11 @@ export async function remoteSigner(url: string, token: string, agent: string, o:
         body: body === undefined ? undefined : wire(body),
         signal: AbortSignal.timeout(o.timeoutMs ?? 30_000),
       });
-    } catch {
+    } catch (e) {
+      // A timeout means the signer is up but slow (it reads the budget from the chain before signing); say so.
+      const name = (e as { name?: string } | null)?.name;
+      if (name === "TimeoutError" || name === "AbortError")
+        throw new SignerUnavailable(`The signer at ${base} didn't answer within ${Math.round((o.timeoutMs ?? 30_000) / 1000)} s, usually because the chain RPC is slow. Nothing was paid; try again shortly.`);
       throw new SignerUnavailable(`The signer at ${base} isn't reachable.`);
     }
     const out = (await res.json().catch(() => ({}))) as Record<string, unknown>;

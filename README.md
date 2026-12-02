@@ -66,7 +66,8 @@ and one transaction cuts off a branch.
 
 What it costs on Aevum today (measured, see [`docs/EVIDENCE.md`](docs/EVIDENCE.md)): a 3-level delegated payment is
 **~630k gas (≈ 0.00063 tQDAY)**, a branch freeze is **~51k gas**, and a judge goes from the landing page to a settled
-payment in **14.4 s**.
+payment in **14.4 s**. An unattended 25-hour soak settled **1,010 micro-payments** on Aevum (98.25 %, 0 reverted txs;
+[report](docs/evidence/soak-44005.md)).
 
 ## 2. 90-second quickstart
 
@@ -495,7 +496,7 @@ tools/              check-shanghai.mjs (the kit's opcode checker, hardened)
 
 | Package | Kind | Count |
 |---|---|---:|
-| contracts | unit + fuzz + invariants I1–I7 + ERC-8004 integration (local) | 62 |
+| contracts | unit + fuzz + invariants I1–I7 + ERC-8004 integration (local) | 66 |
 | contracts | fork tests against real Kernel v3.1, tUSD8 and the registries | 7 |
 | TypeScript packages (12) | unit tests, 2026-12-01; per-package table in [`docs/EVIDENCE.md`](docs/EVIDENCE.md#test-counts) | 345 (+ 29 fork/live tests that need a chain) |
 
@@ -503,13 +504,14 @@ Live gates on Aevum: [G1](docs/evidence/G1-44005.md) (grant → redelegate → p
 [G2](docs/evidence/G2-44005.md) (3-level x402 payment to ZK-verified, replay refused),
 [G3 showcase](docs/evidence/showcase-44005.md) (two consecutive unattended passes, 12/12 checks) and
 [red team](docs/evidence/redteam-44005.md) (7/7 blocked with reverted txs; cases 8–9 on the
-[fork](docs/evidence/redteam-440050.md)), [G4](docs/evidence/G4-44005.md) (landing → settled in 14.4 s).
+[fork](docs/evidence/redteam-440050.md)), [G4](docs/evidence/G4-44005.md) (landing → settled in 14.4 s),
+[soak](docs/evidence/soak-44005.md) (1,010 payments in 25 h; invariants I1–I7 also hold at 100,000 runs, [checklist](docs/security/CHECKLIST.md)).
 
 ## 13. Roadmap
 
 | When | What |
 |---|---|
-| Before judging | ≥ 1,000-payment soak on Aevum; publish `@quartermaster/sdk`, `@quartermaster/x402-aevum` and `@quartermaster/mcp` to npm ([plan](docs/ecosystem/npm-publish-plan.md)); announce the public facilitator and registries to Aevum builders ([draft](docs/ecosystem/discord-announcement.md)); file the bundler and RPC findings with QDay ([drafts](docs/ecosystem/qday-issues.md)); move DelegationManager and registry ownership off the deployer EOA; `setAgentURI` to the hosted vendor cards |
+| Before judging | Publish `@quartermaster/sdk`, `@quartermaster/x402-aevum` and `@quartermaster/mcp` to npm ([plan](docs/ecosystem/npm-publish-plan.md)); announce the public facilitator and registries to Aevum builders ([draft](docs/ecosystem/discord-announcement.md)); file the bundler and RPC findings with QDay ([drafts](docs/ecosystem/qday-issues.md)) |
 | Next | A `createSessionKey()` shim matching QDay's planned SDK API; facilitator `/verify` refusals → watchtower; a SQLite delivery store for merchants; a KMS signer adapter; x402 `batch-settlement` and `auth-capture` |
 | With QDay's roadmap | Use QDay's bundler and stablecoin paymaster when they land (treasury UserOps paid in tUSD8); "Q-Seal": co-sign root grants with a hash-based PQ signature (WOTS+ verify measured at 379k gas on Aevum, [S5](spikes/S5-aevum-counters/RESULT.md)), then QDay's ML-DSA-65 hybrid precompile in Phase 2 |
 | Mainnet | An audit; redeploy at the same CREATE2 addresses; native-stablecoin support; a hosted control plane (free up to 3 agents; Team $49/month + $5 per active agent) with a capped 10 bps facilitator fee |

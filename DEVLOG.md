@@ -2,6 +2,27 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-12-02 (evening): G5 passed (soak 1,010 payments, invariants at 100k runs); Phase 6 kit
+- **Gate G5 passed.**
+  - Docs are complete.
+  - Security checklist: C3 passed. Invariants I1–I7 hold at 100,000 runs × depth 64 (6.4M calls each, 0 failures, 4 h 31 min).
+  - **Soak:** 1,010 settled micro-payments on Aevum over 25.0 h, unattended on the public deployment ([report](docs/evidence/soak-44005.md)).
+    - Success and gas: 98.25 % of 1,028 attempts; 0 reverted settlement txs; 542,283 gas per payment; 0.548 tQDAY of gas in total.
+    - Latency and finality: p50 5.6 s, p95 15.3 s; 957 ZK-verified at the snapshot.
+    - Samples: first [0x81dd7d59…](https://explorer-test.qday.info/tx/0x81dd7d59516860467ec197d9c293e42cb26b10266db55154d20afd0b8688f14a), last [0x4309073a…](https://explorer-test.qday.info/tx/0x4309073ad185dbfaa9eb0f36bd769ecf27ebbc5b90a6277c67c085fc08030ac2).
+    - The run continues to 1,050, then stops.
+- **Fixes:**
+  - Aevum's JSON-RPC batch limit of 100 calls broke the receipts finality polls once about 185 blocks were pending. Receipts now split the polls into batches of 100, and the facilitator caps viem batches at 100 (`260f5eb`).
+  - The signer client reported a timeout as "isn't reachable". The signer was up but slow, because it reads the budget from the chain before signing and the RPC was slow. The client now says it didn't answer in time and that nothing was paid; 2 new tests (signer 54/54). **Not deployed yet:** this waits for the soak to finish, so the redeploy doesn't cut off payments mid-flight.
+- **Phase 6:**
+  - Video script with the 60-s teaser (`docs/demo/VIDEO_SCRIPT.md`).
+  - Recording runbook (`docs/demo/RECORDING.md`).
+  - DoraHacks text, ready to paste (`docs/SUBMISSION.md`). It still needs the video URL, the judged commit and the team list.
+  - The evidence gaps are closed on Aevum (entry below).
+- **Next:**
+  - Owner: record the video; run console revoke and kill-reset with the admin token; npm publish, the Discord post and the QDay issues (drafts in `docs/ecosystem/`).
+  - Me: deploy the signer wording fix after the soak stops; refresh the soak report at 1,050; check the submission checklist.
+
 ## 2026-12-02: Phase 6 evidence on Aevum (eip3009 ×2, escrow accept + refund, ERC-8004 feedback, setup wizard, realm freeze)
 - **Done** (scripts `services/gateway/scripts/phase6/`, report [`docs/evidence/phase6-44005.md`](docs/evidence/phase6-44005.md)): x402 `eip3009` from an EOA ([0xb6fc4028…](https://explorer-test.qday.info/tx/0xb6fc40280fca476e975d6b7873a3704b21386c3e59a9d6d4158fa0a0ebc210dc)) and from the Kernel treasury via ERC-1271 ([0x463ba0e3…](https://explorer-test.qday.info/tx/0x463ba0e3424a92bcad312047a4614d2fa4fda7bfa3611f3d5d0a1a4ff91c1699)); escrow `accept` by a treasury UserOp ([0x156153da…](https://explorer-test.qday.info/tx/0x156153da8840c3b8e973d816b7b9ea123295d5f8962472b918079b0d8c366202)) and `refund` after the deadline ([0x34c43312…](https://explorer-test.qday.info/tx/0x34c4331260832124f44b2800f92546de74a5f12b094d61bad715c02c25cf4f77)), escrow totals 62,000 = 61,000 + 1,000 + 0; ERC-8004 `giveFeedback` from the paying treasury with a proof-of-payment feedback file ([0x59ed4256…](https://explorer-test.qday.info/tx/0x59ed4256791585312ebb700f562a01ed4570c070ac943f5522e1fec7018fd6b4)); setup wizard via the live gateway with a fresh wallet ([0x1c71431b…](https://explorer-test.qday.info/tx/0x1c71431b261fcf786896ff97c46ef045c00ba574d495393717349d2146c57ef5)); `tripRealm` by the guardian on that throwaway realm ([0x4fb96e12…](https://explorer-test.qday.info/tx/0x4fb96e1231e673784af0b8d21c3843c5700b8ea52e144f5f393afa13b96214be)) and `resetRealm` by the realm. EVIDENCE.md §3 rows 21–28.
 - **Decisions:** feedback comes from the treasury (the actual payer), not the CFO reviewer, so the curated scores stay as they were. The realm freeze used a new throwaway key (`qm-throwaway-p6`, its wizard Kernel `0x16D76307…`), never the live realm.
