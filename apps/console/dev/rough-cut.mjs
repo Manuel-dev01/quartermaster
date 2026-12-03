@@ -5,7 +5,8 @@
  *
  *   FFMPEG=<ffmpeg with libx264> node dev/rough-cut.mjs [videoDir=../../tmp/video]
  *
- * Writes quartermaster-roughcut.mp4 / .srt and quartermaster-teaser.mp4 / .srt into videoDir.
+ * Writes Quartermaster-demo-full.mp4 / .srt / -voiceover.txt (crossfaded, one continuous video) and the same for
+ * Quartermaster-teaser into videoDir.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
@@ -115,6 +116,14 @@ const FULL = [
     ],
   },
   {
+    section: "Run it live",
+    shots: [["17-live-run", 7.5, 90.5, 7]],
+    lines: [
+      "The whole agent story isn't only a recording either. Anyone can press Run it live.",
+      "This is a real run from today, sped up: thirteen beats, every check passed.",
+    ],
+  },
+  {
     section: "Receipts",
     shots: [
       ["10-receipts", 0, 8],
@@ -155,40 +164,72 @@ const ts = (s) => {
   return `${p(Math.floor(ms / 3_600_000))}:${p(Math.floor(ms / 60_000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`;
 };
 
-function build(name, plan) {
-  const shots = plan.flatMap((s) => s.shots);
-  const inputs = [...new Set(shots.map(([c]) => c))];
+/** Renders plan to <name>.mp4 + .srt (+ <name>-voiceover.txt). xf = crossfade seconds between shots (0 = hard cuts). */
+function build(name, plan, xf = 0) {
+  const shots = plan.flatMap((sec) => sec.shots.map(([c, a, b, speed = 1]) => ({ c, a, b, speed, len: (b - a) / speed })));
+  const inputs = [...new Set(shots.map((x) => x.c))];
   const args = ["-y", "-loglevel", "error"];
   for (const c of inputs) args.push("-i", join(DIR, `${c}.mp4`));
-  const parts = shots.map(([c, a, b], i) => `[${inputs.indexOf(c)}:v]trim=${a}:${b},setpts=PTS-STARTPTS,fps=30[s${i}]`);
-  const total = shots.reduce((t, [, a, b]) => t + (b - a), 0);
-  const graph = `${parts.join(";")};${shots.map((_, i) => `[s${i}]`).join("")}concat=n=${shots.length}:v=1:a=0,fade=t=in:st=0:d=0.8,fade=t=out:st=${(total - 1.2).toFixed(2)}:d=1.2,scale=out_range=tv,format=yuv420p[v]`;
+  const parts = shots.map((x, i) => `[${inputs.indexOf(x.c)}:v]trim=${x.a}:${x.b},setpts=(PTS-STARTPTS)/${x.speed},fps=30,settb=1/30[s${i}]`);
+  // where each shot starts in the output (each crossfade overlaps the next shot onto the previous one)
+  const starts = [];
+  let len = 0;
+  shots.forEach((x, i) => {
+    starts.push(i ? len - xf : 0);
+    len = i ? len - xf + x.len : x.len;
+  });
+  let chain;
+  if (xf > 0) {
+    chain = "";
+    let prev = "s0";
+    for (let i = 1; i < shots.length; i++) {
+      chain += `[${prev}][s${i}]xfade=transition=fade:duration=${xf}:offset=${starts[i].toFixed(3)}[x${i}];`;
+      prev = `x${i}`;
+    }
+    chain += `[${prev}]`;
+  } else chain = `${shots.map((_, i) => `[s${i}]`).join("")}concat=n=${shots.length}:v=1:a=0,`;
+  const tail = `fade=t=in:st=0:d=0.8,fade=t=out:st=${(len - 1.2).toFixed(2)}:d=1.2,scale=out_range=tv,format=yuv420p[v]`;
+  const graph = `${parts.join(";")};${chain}${tail}`;
   args.push("-filter_complex", graph, "-map", "[v]", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-movflags", "+faststart", join(DIR, `${name}.mp4`));
   const r = spawnSync(FFMPEG, args, { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`ffmpeg: ${r.stderr}`);
 
-  // captions: each section's lines share its time, weighted by length
-  let t = 0;
+  // captions and the voice-over sheet: each section's lines share its time, weighted by length
   let n = 0;
+  let k = 0;
   let srt = "";
+  let vo = `${name}.mp4 · ${mmss(len)} · read at about 140 words a minute; each block starts at its timecode.
+
+`;
   const sections = [];
-  for (const s of plan) {
-    const dur = s.shots.reduce((x, [, a, b]) => x + (b - a), 0);
-    sections.push({ section: s.section, from: t, to: t + dur });
-    const chars = s.lines.reduce((x, l) => x + l.length, 0);
-    let at = t + 0.4;
-    const usable = dur - 0.8;
-    for (const l of s.lines) {
+  plan.forEach((sec, si) => {
+    const from = starts[k];
+    k += sec.shots.length;
+    const to = si + 1 < plan.length ? starts[k] : len;
+    sections.push({ section: sec.section, from, to });
+    vo += `[${mmss(from)}–${mmss(to)}] ${sec.section.toUpperCase()}
+${sec.lines.join(" ")}
+
+`;
+    const chars = sec.lines.reduce((x, l) => x + l.length, 0);
+    let at = from + 0.4;
+    const usable = to - from - 0.8;
+    for (const l of sec.lines) {
       const d = (usable * l.length) / chars;
-      srt += `${++n}\n${ts(at)} --> ${ts(at + d - 0.1)}\n${l}\n\n`;
+      srt += `${++n}
+${ts(at)} --> ${ts(at + d - 0.1)}
+${l}
+
+`;
       at += d;
     }
-    t += dur;
-  }
+  });
   writeFileSync(join(DIR, `${name}.srt`), srt);
-  console.log(`${name}.mp4  ${total.toFixed(1)} s (${Math.floor(total / 60)}:${String(Math.round(total % 60)).padStart(2, "0")})`);
-  for (const s of sections) console.log(`  ${ts(s.from).slice(3, 8)}–${ts(s.to).slice(3, 8)}  ${s.section}`);
+  writeFileSync(join(DIR, `${name}-voiceover.txt`), vo);
+  console.log(`${name}.mp4  ${len.toFixed(1)} s (${mmss(len)})`);
+  for (const x of sections) console.log(`  ${mmss(x.from)}–${mmss(x.to)}  ${x.section}`);
 }
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-build("quartermaster-roughcut", FULL);
-build("quartermaster-teaser", TEASER);
+build("Quartermaster-demo-full", FULL, 0.6);
+build("Quartermaster-teaser", TEASER, 0.4);
