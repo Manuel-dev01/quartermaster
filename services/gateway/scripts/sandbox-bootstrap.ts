@@ -4,13 +4,18 @@
  *
  *   pnpm --filter @quartermaster/gateway sandbox:bootstrap -- [--issuer 0x…] [--cap 1] [--per-day 0.5]
  *        [--expires 2026-12-31T23:59:59Z] [--out services/gateway/data/sandbox-root.json] [--no-register]
+ *        [--owner-from-signer cfo]
+ *
+ * --owner-from-signer <key>: sign as that key in the signer's vault (it must be a Kernel owner there) instead of the
+ * qm-cfo keystore. The Docker fork stack uses it: its throwaway vault "cfo" is made the treasury's owner on the fork.
  *
  * The issuer defaults to the signer's `sandbox` key (QM_SIGNER_URL + QM_SIGNER_TOKEN_FILE, GET /agents/sandbox); the
  * grant is then registered with the signer (POST /delegations) so it can check the sessions it signs against it.
  * Env: QM_RPC_URL, QM_TREASURY, QM_DEPLOYMENTS_FILE, QM_GATEWAY_CFO_QM (default qm-cfo).
  */
 import { formatUnits, getAddress, parseUnits, type Address } from "viem";
-import { castSigner } from "@quartermaster/sdk";
+import { castSigner, type DelegateSigner } from "@quartermaster/sdk";
+import { remoteSigner } from "@quartermaster/signer";
 import { makeContext } from "../src/chain";
 import { REPO, readGatewayConfig } from "../src/config";
 import { SANDBOX_DEFAULTS, bootstrapSandbox, writeSandboxRoot } from "../src/bootstrap";
@@ -34,7 +39,12 @@ async function main() {
     if (!r.ok) throw new Error(`The signer has no "${cfg.keys.issuer}" key (HTTP ${r.status}); create it with: pnpm --filter @quartermaster/signer vault generate ${cfg.keys.issuer}`);
     issuer = getAddress(((await r.json()) as { address: string }).address);
   }
-  const owner = castSigner(process.env.QM_GATEWAY_CFO_QM ?? "qm-cfo", REPO);
+  const fromSigner = flag("owner-from-signer");
+  let owner: DelegateSigner;
+  if (fromSigner) {
+    if (!cfg.signerUrl || !cfg.signerToken) throw new Error("--owner-from-signer needs QM_SIGNER_URL and QM_SIGNER_TOKEN_FILE.");
+    owner = await remoteSigner(cfg.signerUrl, cfg.signerToken, fromSigner);
+  } else owner = castSigner(process.env.QM_GATEWAY_CFO_QM ?? "qm-cfo", REPO);
   const cap = flag("cap") ? parseUnits(flag("cap")!, 6) : SANDBOX_DEFAULTS.cap;
   const perDay = flag("per-day") ? parseUnits(flag("per-day")!, 6) : SANDBOX_DEFAULTS.perDay;
   const expiresAt = flag("expires") ? BigInt(Math.floor(Date.parse(flag("expires")!) / 1000)) : SANDBOX_DEFAULTS.expiresAt;

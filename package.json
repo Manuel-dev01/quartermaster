@@ -14,9 +14,10 @@
     "dev": "pnpm --filter @quartermaster/console dev",
     "build": "pnpm --filter @quartermaster/console build",
     "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present --workspace-concurrency=1 test",
     "fork": "bash scripts/fork.sh",
     "contracts:build": "cd contracts && forge build && cd .. && node tools/check-shanghai.mjs contracts/out --include lib/delegation-framework/src/",
-    "contracts:test": "cd contracts && forge test --no-match-path 'test/fork/*' -vv",
+    "contracts:test": "cd contracts && forge test --no-match-path \"test/fork/*\" -vv",
     "check:shanghai": "node tools/check-shanghai.mjs contracts/out --include lib/delegation-framework/src/",
     "secrets:scan": "gitleaks git --redact --verbose"
   },

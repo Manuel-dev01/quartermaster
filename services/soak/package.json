@@ -13,7 +13,7 @@
     "start": "tsx src/main.ts",
     "report": "tsx src/main.ts report",
     "bootstrap": "tsx scripts/bootstrap.ts",
-    "test": "vitest run --exclude 'test/fork/**'",
+    "test": "vitest run --exclude \"test/fork/**\"",
     "test:fork": "vitest run test/fork"
   },
   "devDependencies": {

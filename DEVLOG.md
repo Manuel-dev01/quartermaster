@@ -2,6 +2,19 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-12-03: a judge's walk through the README, from a fresh public clone
+- **Method:** fresh `git clone` of the public repo into a deep Windows folder; then every README path as written: try it live (curl), the Docker stack (`demo-up.sh fork --console`, then Try it in a browser), and Develop (submodules, install, both contract builds, contract tests, typecheck, tests, fork).
+- **Found and fixed:**
+  - No clone instructions → added a "Get the code" step with Windows notes.
+  - Submodules failed on Windows with "Filename too long" (nested delegation-framework paths) → `init-submodules.sh` sets `core.longpaths`.
+  - `pnpm contracts:test` ran the Aevum fork tests and failed 3 on Windows: cmd.exe doesn't treat `'…'` as quotes → double quotes in the root, agents, gateway and soak scripts. Fresh clone: 66/66.
+  - No root `pnpm test` → added. Fresh clone: 390 passed, 29 skipped (need a chain), across 13 packages. README, EVIDENCE and SUBMISSION counts updated (were 345).
+  - Docker fork stack: Try it answered "The sandbox isn't set up yet", because the root grant needs the treasury owner's key.
+    - `demo-up.sh fork` now impersonates the treasury on the fork, re-points its ECDSA validator at the vault's throwaway cfo, and signs the root grant through the local signer (`sandbox-bootstrap.ts --owner-from-signer`).
+    - Fresh clone: sandbox ready in 6.6 s; all three vendors paid correctly; three attacks refused; local console screens clean.
+  - A stale fork vault from an earlier run gave a bare "Wrong vault master password" → the script now explains it and says to run `down fork --wipe`. A `pipefail` bug hid that message at first.
+- **Also:** the escrow refund from the failed hosted attempt landed ([0x2af088d9…](https://explorer-test.qday.info/tx/0x2af088d976571c55d019dd1860bc1d22d829defa23be032b43c933ad4cd37dd6), 0.03 tUSD8 back to the treasury).
+
 ## 2026-12-02 (late): Demo Day prep; the live showcase runs on the hosted stack, open to judges
 - **Prep:**
   - `docs/demo/DEMO_DAY.md`: formats A and B, the live script, timeline, on-stage fallbacks, funding table and rehearsal log.

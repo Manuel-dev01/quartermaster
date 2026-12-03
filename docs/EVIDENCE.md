@@ -182,7 +182,7 @@ From the live receipts service (`GET /api/receipts`, 2026-12-01). All 15 have re
 
 ## Test counts
 
-Run on 2026-12-01 for this pack (read-only: `pnpm --filter <pkg> test`, `forge test --no-match-path 'test/fork/*'`).
+Re-run on 2026-12-03 from a fresh public clone, following the README (`pnpm test`, `pnpm contracts:test`).
 "Skipped" are fork or live tests that need a running chain; their last green runs are recorded in each package's
 handoff.
 
@@ -191,17 +191,18 @@ handoff.
 | contracts (unit, fuzz, invariants I1–I7, ERC-8004 integration) | see below | — | 7/7 fork tests vs Aevum ([handoff](../contracts/HANDOFF-erc8004.md)) |
 | `@quartermaster/x402-aevum` | 47 | 17 | 17/17 fork |
 | `@quartermaster/facilitator` | 6 | 6 | 6/6 fork end to end |
-| `@quartermaster/gateway` | 44 | — (fork suite separate) | 23/23 fork (sandbox, setup, reset, revoke, first budget) |
-| `@quartermaster/signer` | 52 | 0 | — |
-| `@quartermaster/watchtower` | 11 | 3 | 3/3 fork |
-| `@quartermaster/agents` | 36 | — (fork suite separate) | escrow + approval fork tests, showcase on Aevum |
+| `@quartermaster/gateway` | 48 | — (fork suite separate) | 23/23 fork (sandbox, setup, reset, revoke, first budget) |
+| `@quartermaster/signer` | 54 | 0 | — |
+| `@quartermaster/watchtower` | 13 | 3 | 3/3 fork |
+| `@quartermaster/agents` | 37 | — (fork suite separate) | escrow + approval fork tests, showcase on Aevum |
 | `@quartermaster/redteam` | 20 | 0 | 7/7 Aevum, 9/9 fork |
 | `@quartermaster/mcp` | 37 | — (fork suite separate) | 8/8 fork |
 | `@quartermaster/vendors` | 6 | 0 | — |
 | `@quartermaster/indexer` | 26 | 2 | 2/2 live on Aevum |
-| `@quartermaster/receipts` | 32 | 1 | 1/1 live on Aevum |
-| `@quartermaster/console` | 28 | 0 | G4 on the live site |
-| **TypeScript total** | **345** | **29** | |
+| `@quartermaster/receipts` | 34 | 1 | 1/1 live on Aevum |
+| `@quartermaster/console` | 33 | 0 | G4 on the live site |
+| `@quartermaster/soak` | 29 | — (fork suite separate) | 1,050 payments on Aevum |
+| **TypeScript total** | **390** | **29** | |
 
 Contracts: **66 passing** (Phase 5 security pass: 37 unit + fuzz, 7 invariant, ERC-8004 integration, Checkout), with
 invariants I1–I7 at 256 runs × 16,384 calls each in CI. The deep profile runs them at **100,000 runs × depth 64**

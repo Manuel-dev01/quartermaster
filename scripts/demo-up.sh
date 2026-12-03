@@ -85,6 +85,34 @@ rpc() { curl -sf -H 'content-type: application/json' --data "{\"jsonrpc\":\"2.0\
 
 vault_has() { "${DC[@]}" --profile tools run --rm -T vault-init list 2>/dev/null | awk '{print $1}' | grep -qx "$1"; }
 
+# Fork only: the judge sandbox (console "Try it") needs a root grant signed by the treasury's owner. On Aevum that's
+# the owner's qm-cfo key, which nobody else has; on the fork, anvil impersonates the treasury and re-points its
+# Kernel's ECDSA validator at the vault's throwaway "cfo" (onUninstall, then onInstall), which then signs the grant
+# through the local signer. Nothing here touches the testnet.
+ECDSA_VALIDATOR=0x845ADb2C711129d4f3966735eD98a9F09fC4cE57
+fork_sandbox() {
+  local root="/data/sandbox-root-440050.json"
+  "${DC[@]}" exec -T gateway test -s "$root" 2>/dev/null && return 0
+  local treasury cfo
+  treasury=$(grep -E '^QM_TREASURY=' "$ENVF" | cut -d= -f2 | tr -d '
+')
+  cfo=$("${DC[@]}" --profile tools run --rm -T vault-init list 2>/dev/null | awk '$1=="cfo"{print $2}')
+  [ -n "$treasury" ] && [ -n "$cfo" ] || { echo "couldn't find the treasury or the vault's cfo key; the sandbox stays off" >&2; return 1; }
+  local owner=${cfo#0x}; owner=$(printf '%s' "$owner" | tr 'A-F' 'a-f')
+  local uninstall="0x8a91b0e3$(printf '%064x' 32)$(printf '%064x' 0)"
+  local install="0x6d61fe70$(printf '%064x' 32)$(printf '%064x' 20)${owner}000000000000000000000000"
+  rpc anvil_impersonateAccount "[\"$treasury\"]" >/dev/null
+  rpc anvil_setBalance "[\"$treasury\",\"0x56BC75E2D63100000\"]" >/dev/null
+  for data in "$uninstall" "$install"; do
+    rpc eth_sendTransaction "[{\"from\":\"$treasury\",\"to\":\"$ECDSA_VALIDATOR\",\"data\":\"$data\",\"gas\":\"0x30d40\"}]" >/dev/null ||
+      { echo "the fork wouldn't let the treasury change its owner; the sandbox stays off" >&2; return 1; }
+  done
+  rpc anvil_stopImpersonatingAccount "[\"$treasury\"]" >/dev/null
+  echo "fork only: the treasury's owner is now the vault's throwaway cfo $cfo"
+  MSYS_NO_PATHCONV=1 "${DC[@]}" exec -T -w /app/services/gateway gateway node --import tsx scripts/sandbox-bootstrap.ts --owner-from-signer cfo --out "$root" ||
+    { echo "the sandbox root grant couldn't be signed; Try it stays off (the rest of the stack works)" >&2; return 1; }
+}
+
 wait_healthy() {
   local deadline=$((SECONDS + ${1:-420}))
   until bash scripts/healthcheck.sh "${HC_ARGS[@]}" --quiet; do
@@ -120,6 +148,15 @@ up() {
       rpc anvil_setBalance "[\"$a\",\"0x56BC75E2D63100000\"]" >/dev/null # 100 tQDAY, on the fork only
       echo "funded the throwaway ${f%.env} key on the fork: $a"
     done
+    # a fork vault left in Docker by an earlier run (another checkout, or deleted .run files) can't be opened with this
+    # checkout's freshly generated master password: say how to start clean instead of failing on the first key
+    local vault_out
+    vault_out=$("${DC[@]}" --profile tools run --rm -T vault-init list 2>&1 || true) # pipefail would hide a match
+    if grep -q "Wrong vault master password" <<<"$vault_out"; then
+      echo "An earlier fork stack left a signer vault in Docker (volume qm-fork_signer-data) under a different password." >&2
+      echo "It holds only throwaway fork keys. Start clean with: bash scripts/demo-up.sh down fork --wipe" >&2
+      exit 1
+    fi
     # throwaway agent keys in the signer's vault (only qm-cfo is a Kernel owner on Aevum; QM_DEMO_KERNEL_OWNERS adds more)
     local owners=",${QM_DEMO_KERNEL_OWNERS:-cfo},"
     for n in cfo guardian ops sandbox growth research translator; do
@@ -137,6 +174,7 @@ up() {
   "${DC[@]}" "${profiles[@]}" up -d --no-build "${services[@]}" # images were built above
   echo "waiting for every health check (the indexer backfills from the deployment block first)…"
   if wait_healthy 600; then
+    [ "$MODE" = fork ] && [ $HAS_GATEWAY = 1 ] && { fork_sandbox || true; }
     bash scripts/healthcheck.sh "${HC_ARGS[@]}"
     echo
     echo "Quartermaster ($MODE) is up: edge http://localhost:$EDGE_PORT$([ $CONSOLE = 1 ] && echo ", console http://localhost:${QM_PORT_CONSOLE:-13000}")"

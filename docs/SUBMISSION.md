@@ -81,7 +81,7 @@ company. And when a prompt injection turns an agent against its owner, nothing o
 - **Tests and security:**
   - 66 contract tests;
   - invariants I1–I7 hold at 100,000 runs (6.4M calls each);
-  - 345 TypeScript tests;
+  - 390 TypeScript tests, all reproducible from a fresh clone with `pnpm test`;
   - a Slither pass and a written threat model.
 - **Admin powers:** handed from the deployer key to the treasury, so changing them takes a CFO-signed UserOp.
 

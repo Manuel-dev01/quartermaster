@@ -11,7 +11,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "start": "tsx src/main.ts",
-    "test": "vitest run --exclude 'test/fork/**'",
+    "test": "vitest run --exclude \"test/fork/**\"",
     "test:fork": "vitest run test/fork",
     "sandbox:bootstrap": "tsx scripts/sandbox-bootstrap.ts"
   },

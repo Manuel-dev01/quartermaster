@@ -86,6 +86,14 @@ curl -s https://backend-production-0fb17e65.up.railway.app/facilitator/supported
 curl -si https://backend-production-0fb17e65.up.railway.app/vendors/marketdata/report | head -1   # HTTP/1.1 402 Payment Required
 ```
 
+### Get the code
+```bash
+git clone https://github.com/Manuel-dev01/quartermaster.git
+cd quartermaster
+```
+On Windows, use Git Bash for every command below. The scripts set Git's long-path support for the nested Solidity
+submodules; if a plain `git` command still reports "Filename too long", clone into a short folder such as `C:\qm`.
+
 ### Run the whole stack locally (Docker)
 Needs Docker (Compose v2) and Git Bash on Windows. Fork mode starts an anvil fork of Aevum (`--hardfork shanghai`,
 chain 440050) and generates throwaway keys; it never touches the testnet.
@@ -95,8 +103,16 @@ bash scripts/demo-up.sh fork --console   # facilitator, vendors, indexer, receip
 bash scripts/demo-up.sh status
 bash scripts/demo-up.sh down fork --wipe
 ```
-On a fork the receipts service stays at "sequenced" because anvil has no `zkevm_*` methods; that's expected
-([DEPLOY §12](docs/DEPLOY.md#12-required-code-changes)).
+- **Timing:** the first run builds the images, about 12 minutes; later runs start in about 5.
+- **Try it works on the fork.** The script makes a throwaway key the treasury's owner on the fork only (anvil
+  impersonation), and that key signs the sandbox's root grant. Nothing touches the testnet.
+- **The fork's admin token** (kill switches, approvals, live runs) is in `deploy/.run/fork/gateway-admin-token`.
+- **AI features:** for the policy assistant, put `DEEPSEEK_API_KEY=…` in `deploy/.run/fork/gateway.env` and rerun.
+  The live agent showcase signs with the project's testnet keys, so run it on the hosted demo (**Run it live** on
+  `/story`).
+- **"An earlier fork stack left a signer vault":** start clean with `bash scripts/demo-up.sh down fork --wipe`.
+- **Finality:** on a fork, receipts stay at "sequenced" because anvil has no `zkevm_*` methods. That's expected
+  ([DEPLOY §12](docs/DEPLOY.md#12-required-code-changes)); the health check reports it as a warning.
 
 ### Develop
 Needs Node 22+, pnpm 11, Foundry and gitleaks (the pre-commit hook refuses to commit without it).
@@ -106,6 +122,7 @@ pnpm install                                         # also wires .githooks (git
 (cd contracts && npm ci && FOUNDRY_PROFILE=erc8004 forge build)   # ERC-8004 registries, own profile
 pnpm contracts:build && pnpm contracts:test          # forge build + Shanghai opcode check; unit, fuzz, invariants I1–I7
 pnpm typecheck
+pnpm test                                            # every package's unit tests (~6 min); chain-only tests skip
 bash scripts/fork.sh                                 # local Aevum fork, Shanghai rules, chain 440050, :8555
 ```
 Hosting it yourself (Railway, Fly, Vercel, secrets, top-ups, rollback): [`docs/DEPLOY.md`](docs/DEPLOY.md).
@@ -498,7 +515,7 @@ tools/              check-shanghai.mjs (the kit's opcode checker, hardened)
 |---|---|---:|
 | contracts | unit + fuzz + invariants I1–I7 + ERC-8004 integration (local) | 66 |
 | contracts | fork tests against real Kernel v3.1, tUSD8 and the registries | 7 |
-| TypeScript packages (12) | unit tests, 2026-12-01; per-package table in [`docs/EVIDENCE.md`](docs/EVIDENCE.md#test-counts) | 345 (+ 29 fork/live tests that need a chain) |
+| TypeScript packages (13) | unit tests (`pnpm test`), from a fresh clone on 2026-12-03; per-package table in [`docs/EVIDENCE.md`](docs/EVIDENCE.md#test-counts) | 390 (+ 29 fork/live tests that need a chain) |
 
 Live gates on Aevum: [G1](docs/evidence/G1-44005.md) (grant → redelegate → pay → trip → revoke),
 [G2](docs/evidence/G2-44005.md) (3-level x402 payment to ZK-verified, replay refused),
