@@ -155,7 +155,7 @@ export interface QmSettleExtension {
   explorerUrl?: string;
 }
 
-/** The user-facing lifecycle every async payment step reports (CLAUDE.md). */
+/** The user-facing lifecycle every async payment step reports: signed → submitted → sequenced → verified. */
 export type SettlementStatus = "signed" | "submitted" | "sequenced" | "verified" | "failed";
 
 /** Pretty-print a zod error as one plain-language line. */

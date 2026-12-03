@@ -28,7 +28,7 @@ export type SignerFactory = (role: Role) => DelegateSigner;
 export const tusd = (s: string) => parseUnits(s, 6);
 
 /**
- * PLAN §7.1 scaled to testnet: 1 story dollar = 0.01 tUSD8, so two unattended runs fit the G1 treasury.
+ * The showcase story scaled to testnet: 1 story dollar = 0.01 tUSD8, so two unattended runs fit the G1 treasury.
  *   Growth: $50/week (cap and period), payees ERC-8004-verified with reputation ≥ 80, ≤ $2 per payment, month end.
  *   Research: $5/day, data vendors only, 24 h. Translator: $2 expense allowance plus a $3 escrowed fee.
  */

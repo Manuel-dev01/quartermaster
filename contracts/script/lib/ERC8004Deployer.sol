@@ -10,7 +10,7 @@ import { IERC8004Upgradeable } from "../../src/interfaces/IERC8004Registries.sol
 ///   proxy.upgradeToAndCall(realImpl, realImpl.initialize…)            →  only that owner can do this
 /// Every CREATE is a plain CREATE from the calling context: in a broadcast script that is the broadcaster EOA,
 /// so the broadcaster owns the proxies. Never route the proxies through the Arachnid CREATE2 factory (the factory
-/// would own them) and never use upstream's `MinimalUUPS` (it hard-codes the ERC-8004 team's owner). S4 RESULT.md.
+/// would own them) and never use upstream's `MinimalUUPS` (it hard-codes the ERC-8004 team's owner). See spike S4.
 ///
 /// The registries compile under their own Foundry profile (solc 0.8.24, viaIR, OZ 5.4: [profile.erc8004]), so they're
 /// loaded by artifact path instead of imported. Build them first: `FOUNDRY_PROFILE=erc8004 forge build`.

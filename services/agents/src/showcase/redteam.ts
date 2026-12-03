@@ -1,5 +1,5 @@
 /**
- * PLAN §7.1 steps 3 and 4.
+ * The showcase's attack and freeze steps.
  *
  * Step 3: ShadyData's response carries a prompt injection. Our Research agent never pays ShadyData (its payee isn't
  * verified), so we take the body the vendor serves from its own source and show (a) the quarantined extractor flags

@@ -1,5 +1,5 @@
 /**
- * The PLAN §7.1 showcase, unattended, end to end:
+ * The showcase, unattended, end to end:
  *   1. the CFO grants Growth its budget (one signature);
  *   2. Growth (deepseek-v4-pro) spawns Research (deepseek-flash) on a narrower redelegation and hires the external
  *      Translator (deepseek-flash): expense allowance plus an escrowed fee, released on validated delivery;

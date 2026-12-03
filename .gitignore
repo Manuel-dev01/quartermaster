@@ -80,3 +80,20 @@ services/soak/data/
 
 # showcase rehearsals (QM_SHOWCASE_EVIDENCE_DIR=./tmp/rehearsals)
 tmp/
+
+# Internal working docs: kept on the owner's machine, not published
+/CLAUDE.md
+/AGENTS.md
+/MASTER_PROMPT.md
+/PLAN.md
+/DEVLOG.md
+**/AGENTS.md
+**/HANDOFF*.md
+/docs/DISCORD_QUESTIONS.md
+/docs/SUBMISSION_CHECKLIST.md
+/docs/ecosystem/
+/docs/demo/
+/spikes/README.md
+/spikes/*/RESULT.md
+/spikes/S5-aevum-counters/results/
+/docs/SUBMISSION.md

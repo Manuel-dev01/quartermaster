@@ -1,4 +1,4 @@
-/** Entrypoint: `pnpm --filter @quartermaster/gateway start` (env in HANDOFF.md). */
+/** Entrypoint: `pnpm --filter @quartermaster/gateway start` (env in docs/api/gateway.md#configuration). */
 import { serve } from "@hono/node-server";
 import { buildGateway } from "./build";
 import { readGatewayConfig } from "./config";

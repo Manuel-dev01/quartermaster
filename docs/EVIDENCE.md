@@ -135,7 +135,7 @@ Spike S5 on Aevum: 3-link redemption [0xa6c3ee43…](https://explorer-test.qday.
 |---|---|---|---|
 | G1 | Contracts live; grant → redelegate → pay → blocked → trip → blocked → sibling pays → revoke → blocked | All steps as expected, revert reasons on chain | [G1-44005.md](evidence/G1-44005.md) |
 | G2 | A scripted agent pays an x402 vendor from a 3-level chain; the receipt reaches ZK-verified; a replay is rejected | PASS (sequenced 12:55:37 → verified 14:12:49 UTC) | [G2-44005.md](evidence/G2-44005.md) |
-| G3 | The showcase (PLAN §7.1) runs unattended twice in a row; every red-team case is blocked with a reason and a tx | 2 consecutive passes, 12/12 checks each, ~150–166 s, $0.004–0.013 of LLM per run; red team 7/7 on Aevum, 9/9 on the fork | [showcase](evidence/showcase-44005.md), [red team](evidence/redteam-44005.md), [fork red team](evidence/redteam-440050.md) |
+| G3 | The showcase runs unattended twice in a row; every red-team case is blocked with a reason and a tx | 2 consecutive passes, 12/12 checks each, ~150–166 s, $0.004–0.013 of LLM per run; red team 7/7 on Aevum, 9/9 on the fork | [showcase](evidence/showcase-44005.md), [red team](evidence/redteam-44005.md), [fork red team](evidence/redteam-440050.md) |
 | G4 | A first-time visitor goes from the landing page to a settled payment in under 2 minutes with nothing installed | 25.7 s (2026-11-21), **14.4 s** on the redesigned console (2026-12-01); 3/3 break-it attempts refused | [G4-44005.md](evidence/G4-44005.md), screenshots in [`g4-44005-redesign/`](evidence/g4-44005-redesign) |
 
 Fork-only red-team cases (they need anvil cheats): relayer outage (8) and RPC timeout mid-settle (9), both blocked with
@@ -175,7 +175,7 @@ From the live receipts service (`GET /api/receipts`, 2026-12-01). All 15 have re
 | Treasury setup (deploy + executor + guardian, one UserOp) | 335,899 gas | gateway fork test |
 | Sequenced → virtual → ZK-verified | ~32 min → ~77 min | G2 |
 | Landing page → settled payment (phone, no wallet) | 14.4 s (session 3.3 s, pay → settled 6.5 s) | G4 re-run |
-| Facilitator verify / settle | ~1.4 s / ~0.6 s for 3 links | fork ([handoff](../packages/x402-aevum/HANDOFF.md)) |
+| Facilitator verify / settle | ~1.4 s / ~0.6 s for 3 links | fork |
 | Indexer head lag | p95 4.2 s | Aevum |
 | Showcase run | 144–166 s, 16 LLM steps, $0.004–0.013 (DeepSeek), 10 txs | Aevum |
 | `PAYMENT-SIGNATURE` size | 14,128 B (3 links), 17,028 B (4), 19,928 B (5) | red team |
@@ -188,7 +188,7 @@ handoff.
 
 | Package | Passed | Skipped (need a chain) | Last fork / live run |
 |---|---:|---:|---|
-| contracts (unit, fuzz, invariants I1–I7, ERC-8004 integration) | see below | — | 7/7 fork tests vs Aevum ([handoff](../contracts/HANDOFF-erc8004.md)) |
+| contracts (unit, fuzz, invariants I1–I7, ERC-8004 integration) | see below | — | 7/7 fork tests vs Aevum |
 | `@quartermaster/x402-aevum` | 47 | 17 | 17/17 fork |
 | `@quartermaster/facilitator` | 6 | 6 | 6/6 fork end to end |
 | `@quartermaster/gateway` | 48 | — (fork suite separate) | 23/23 fork (sandbox, setup, reset, revoke, first budget) |
@@ -233,12 +233,12 @@ stopped at its 1,050 target on 2026-12-02 17:53 UTC.
 
 ## 9. Evidence still missing
 
-These are named in PLAN §10 or the [submission checklist](SUBMISSION_CHECKLIST.md) but have no Aevum tx yet. Escrow refund/accept, both `eip3009` payments, ERC-8004 feedback with proof of payment, the setup wizard and the realm freeze were produced on 2026-12-02 (§3 #21–28, [phase 6](evidence/phase6-44005.md)). Each needs
+These were planned but had no Aevum tx yet. Escrow refund/accept, both `eip3009` payments, ERC-8004 feedback with proof of payment, the setup wizard and the realm freeze were produced on 2026-12-02 (§3 #21–28, [phase 6](evidence/phase6-44005.md)). Each needs
 a broadcast from the owner's keystores.
 
 | Missing | Why it matters | How to produce it |
 |---|---|---|
-| **A UserOp landed by QDay's bundler** | Our UserOps are relayed with direct `handleOps` because the bundler rejects or doesn't bundle them | Re-test `spikes/S1-kernel-userop` after QDay answers the [issue](ecosystem/qday-issues.md) |
+| **A UserOp landed by QDay's bundler** | Our UserOps are relayed with direct `handleOps` because the bundler rejects or doesn't bundle them | Re-test `spikes/S1-kernel-userop` after QDay fixes the bundler |
 | **Kill reset and revoke from the console on Aevum** | `POST /api/kill/reset` and `POST /api/revoke` are fork-tested only. The on-chain primitives are on Aevum (G1 #6 `disableDelegation`; #28 `resetRealm`) | Both routes need the gateway admin token, so the owner runs them. (1) Open the console's admin view with the token, or `curl -X POST <backend>/api/kill -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d '{"action":"tripDelegation","delegationHash":"<a sandbox session>","reason":"evidence"}'`, then `POST /api/kill/reset` with `{"action":"resetDelegation","delegationHash":"<same>"}`. (2) `POST /api/revoke` with `{"delegationHash":"<a judge-sandbox session>"}` (issuer-signed, not the live demo grants). Pick a sandbox branch, never the soak's chain. Then add both tx hashes to §3 |
 | **MCP hand test** | PLAN asks for a session in Claude Desktop and Claude Code | Record one `pay_x402` from Claude Code against Aevum or the fork |
 | **Demo video, judged commit** | Required by DoraHacks | Owner |

@@ -4,8 +4,8 @@
  * reached `failed` to the watchtower's `POST /events` as a facilitator report (the watchtower decodes the agent, leaf
  * and realm from the payment payload, and counts only real denials, not transient errors).
  *
- * Limits: only settle attempts reach the ledger; a payment refused at /verify never gets a row. The facilitator-side
- * change in HANDOFF.md closes that gap.
+ * Limits: only settle attempts reach the ledger; a payment refused at /verify never gets a row. Reporting /verify refusals
+ * from the facilitator itself would close that gap.
  */
 import { DatabaseSync } from "node:sqlite";
 import { existsSync } from "node:fs";

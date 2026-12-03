@@ -92,13 +92,12 @@ pnpm --filter @quartermaster/mcp fork:subagent -- --rpc http://127.0.0.1:8574 --
 
 ## Tests
 `pnpm --filter @quartermaster/mcp test`: 37 unit tests (in-memory MCP client, fake chain and vendor). `test:fork`: 8
-tests on an Aevum fork, including a 4-link sub-agent payment and `hire_agent` leaving the escrow untouched
-([handoff](../../packages/mcp/HANDOFF.md#tests-all-green-2026-11-20-fork-stack-14-restarted-after-bfc37ea)).
+tests on an Aevum fork, including a 4-link sub-agent payment and `hire_agent` leaving the escrow untouched.
 
 ## Known gaps
 - A hire approved by the CFO is funded by the gateway's sweep (within ~10 s) when the gateway runs against the same
   approvals database; there's no MCP tool to check a hire's status yet.
 - The expense allowance goes to the provider's registered ERC-8004 wallet, which may differ from the key the provider
   signs with.
-- PLAN §7.3 asks for a hand test in Claude Desktop and Claude Code; the automated stdio and HTTP subprocess tests pass,
+- A hand test in Claude Desktop and Claude Code is still to be recorded; the automated stdio and HTTP subprocess tests pass,
   but a recorded manual session isn't in the evidence yet.

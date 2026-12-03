@@ -10,7 +10,6 @@ Related documents:
 - [`THREAT_MODEL.md`](../../THREAT_MODEL.md)
 - [`slither-phase5.md`](slither-phase5.md)
 - [`slither-phase1.md`](slither-phase1.md)
-- [`HANDOFF-phase5.md`](HANDOFF-phase5.md)
 
 ## Contracts
 
@@ -29,7 +28,7 @@ Related documents:
 | # | Check | Result | Evidence and notes |
 |---|---|---|---|
 | O1 | No keys in source; gitleaks over the full history | **PASS**: 36 commits, no leaks; every uncommitted file is clean | `gitleaks git . --redact`. CI runs gitleaks first. |
-| O2 | The LLM process never sees keys | **PASS**: the runtime holds a URL, a token scoped to one agent and an address. Keys are decrypted only in the signer (`withAccount`). | `services/signer/test/vault.test.ts`, `services/signer/HANDOFF.md` |
+| O2 | The LLM process never sees keys | **PASS**: the runtime holds a URL, a token scoped to one agent and an address. Keys are decrypted only in the signer (`withAccount`). | `services/signer/test/vault.test.ts`, [signer](../api/signer.md#vault) |
 | O3 | Vault encryption | **PASS**: scrypt KEK, a data key per agent, AES-256-GCM with name and address in the AAD, tamper detection, 0600 atomic writes | `vault.test.ts` (round trip, wrong password, tamper) |
 | O4 | `/sign-tx` allowlists; raw-hash signing only for Kernel owners | **PASS**: guardian gets the breaker trips; ops gets `handleOps` and escrow fund/release/refund, with value, gas and gas-price caps. Others get `not-kernel-owner`. | `txsign.test.ts` (10), `app.test.ts` raw-hash owner-only |
 | O5 | Rate limits on public routes | **PASS***: sandbox, setup and policy are limited per IP and globally (no global cap on policy); facilitator per payer and globally. **QM-03 (Medium) FIXED:** the gateway now takes the client address `QM_GATEWAY_TRUSTED_HOPS` entries from the right of `X-Forwarded-For` (2 behind Railway + the edge, set by the supervisor), so a client-supplied entry is never used (`services/gateway/test/clientip.test.ts`). The policy assistant still has no global cap; per-IP limit 30/h. |
@@ -39,16 +38,16 @@ Related documents:
 | O9 | CORS | **PASS**: the edge strips upstream ACAO and allows only `QM_CORS_ORIGINS`. Images CI asserts that a foreign origin gets no ACAO. The gateway's own default `*` is never exposed directly. | `deploy/supervisor.mjs` proxy; `.github/workflows/images.yml` smoke |
 | O10 | Admin-token handling | **PASS**: ≥ 24 characters, compared using sha256 and `timingSafeEqual`; admin routes are off when no token is set; the console keeps it in sessionStorage and never in the bundle | `services/gateway/src/app.ts` `admin`; `apps/console/src/lib/api.ts` |
 | O11 | SSRF in the console x402 proxy | **PASS** (fixed in this pass): allowlist by origin (`QM_PROXY_ALLOW`, loopback only outside production), http(s) only, POST only to `/verify`, 128 KB body, 60 s timeout. **New:** `redirect: "manual"`, so an allowlisted origin can't bounce the relay to another host. | `apps/console/src/app/api/x402-proxy/route.ts` |
-| O12 | Secrets in images, uploads and logs | **PASS**: `.dockerignore`, `.railwayignore` and `.vercelignore` exclude `.env*`, `.secrets`, keystores, `*.pw`, vaults, SQLite and `deploy/secrets`. Images CI scans the built image. The supervisor decodes `QM_FILE_*_B64` to 0400 files and strips them from child environments. No code logs tokens or keys (grep). | `deploy/HANDOFF.md` "What I verified" |
+| O12 | Secrets in images, uploads and logs | **PASS**: `.dockerignore`, `.railwayignore` and `.vercelignore` exclude `.env*`, `.secrets`, keystores, `*.pw`, vaults, SQLite and `deploy/secrets`. Images CI scans the built image. The supervisor decodes `QM_FILE_*_B64` to 0400 files and strips them from child environments. No code logs tokens or keys (grep). | `.dockerignore`, `.railwayignore`, `.vercelignore` |
 | O13 | Dependency audit (`pnpm audit --prod`) | **PASS*** / **OPEN (lead)**: 17 advisories. 16 are only in `spikes/` (S6 ponder, S1 zerodev), which are never deployed. **1 critical: `cross-spawn <7.1.0` (GHSA-ghv9-86vm-4v8m) via `packages/mcp > @modelcontextprotocol/sdk`.** Our MCP server doesn't spawn processes through it (it's the SDK's stdio *client* path), but the package is published to npm. **Fix:** a root `pnpm.overrides` entry `"cross-spawn": ">=7.1.0"` plus a lockfile refresh before `npm publish`. | `pnpm audit --prod` **Decision (lead, 2026-12-01):** not reachable in shipped code: only the SDK's MCP *client* stdio launcher (`client/stdio.js`) imports cross-spawn; our server never does (only a test uses the client). The patched 7.1.x was published 2026-11-28, under our two-week rule for new versions, so the override (`cross-spawn: ">=7.1.0"` in pnpm-workspace.yaml) waits until it has aged or until the npm publish, whichever comes first. |
-| O14 | Public read routes | **PASS***: `GET /api/approvals`, tree, receipts and alerts are public by design (a demo org's transparency); no secrets, and alerts pass through the watchtower admin token server-side | gateway HANDOFF route table |
+| O14 | Public read routes | **PASS***: `GET /api/approvals`, tree, receipts and alerts are public by design (a demo org's transparency); no secrets, and alerts pass through the watchtower admin token server-side | [gateway routes](../api/gateway.md#routes) |
 | O15 | Watchtower response to a stolen key | **OPEN (lead, recommendation)**: the live action quarantines the leaf's delegator, which a malicious key holder can bypass inside its cap (QM-02). For sandbox sessions, also trip the issuer→visitor link (`QM_WATCHTOWER_ACTION=trip-delegation` aimed at the parent link, which needs a small watchtower change: walk the chain to the link whose delegate is the offender). | THREAT_MODEL §1 |
 
 ## Result
 
 **G5 security checklist: PASS with open items. Nothing Critical or High is open in our code.**
 - C3 passed: I1–I7 hold at 100,000 runs × depth 64.
-- These items need the lead:
+- Open items:
   - O13: the cross-spawn override before the npm publish.
   - QM-04: the payee binding on the leaf (needs a deploy). Acceptable to leave documented for the hackathon.
   - QM-01: the escrow redeploy. Documented; the recommendation is not to redeploy.

@@ -7,8 +7,7 @@ through the `erc7710` method. It never asks for a private key: you pass a signer
 - Source: [`packages/sdk/src`](../../packages/sdk/src) (entry [`index.ts`](../../packages/sdk/src/index.ts); browser
   entry [`browser.ts`](../../packages/sdk/src/browser.ts) leaves out the Node-only `castSigner`).
 - Built on [`@quartermaster/x402-aevum`](../../packages/x402-aevum/README.md) and viem 2.57.
-- Status: workspace package (`"private": true`), not on npm yet. The publish plan is in
-  [`docs/ecosystem/npm-publish-plan.md`](../ecosystem/npm-publish-plan.md). Until then, use it from this monorepo.
+- Status: workspace package (`"private": true`), not on npm yet. Until it's published, use it from this monorepo.
 
 Units: amounts are **atomic tUSD8 as `bigint`** (6 decimals: `10_000n` = 0.01 tUSD8). Times are unix seconds as
 `bigint`. A chain is always **leaf-most first, root last** (`[agent's own delegation, …, root]`), the
@@ -304,6 +303,6 @@ reason to a human. Revert reasons from the chain are translated by `translateRev
 [`packages/x402-aevum/src/errors.ts`](../../packages/x402-aevum/src/errors.ts), keeping the raw reason in brackets.
 
 ## Not in the SDK yet
-- The `createSessionKey()` compatibility shim for QDay's planned SDK API (PLAN §7.3 item 16) isn't built; the package
+- The `createSessionKey()` compatibility shim for QDay's planned SDK API isn't built; the package
   description mentions it. See the [roadmap](../../README.md#13-roadmap).
 - `deliverableUri` uses Node's `Buffer`; in a browser bundle, provide a polyfill or build the data URI yourself.

@@ -19,7 +19,7 @@ Explorer links use `https://explorer-test.qday.info/tx/<hash>`.
 - tUSD8 held in escrow `0x96A44Cc7fe66200B4FD4B4aF9D872D84D0012fb5`;
 - gas held by the relayer, guardian and ops keys.
 
-**What must always hold** (from CLAUDE.md, fuzzed in `contracts/test/invariant/`):
+**What must always hold** (the invariants, fuzzed in `contracts/test/invariant/`):
 
 | Id | Invariant |
 |---|---|
@@ -144,7 +144,7 @@ of reviewers, is the long-term control.
 **Exception, QM-04 (Low–Medium):** an `erc7710` payment leaf binds the facilitator, the amount and single use, but
 **not `payTo`**. A malicious facilitator, or anyone who sees the `PAYMENT-SIGNATURE` header before it settles, could
 redeem the leaf to a *different verified payee* for the same amount. `eip3009` payments do bind `to`.
-- **Fix (for the lead):** add the stock `AllowedCalldataEnforcer` to the leaf, pinning the transfer recipient. This
+- **Fix:** add the stock `AllowedCalldataEnforcer` to the leaf, pinning the transfer recipient. This
   needs a deploy, which is a broadcast.
 - **Until then:** the loss is bounded by one payment's amount, and only to a curated vendor.
 

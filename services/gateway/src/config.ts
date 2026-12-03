@@ -1,5 +1,5 @@
 /**
- * Gateway configuration, read only from the environment (see HANDOFF.md for the full table). Secrets (tokens) are
+ * Gateway configuration, read only from the environment (docs/api/gateway.md#configuration has the full table). Secrets (tokens) are
  * referenced by *path* (`..._FILE`); a plain env value is accepted too for hosting platforms that inject secrets as
  * env vars. Nothing here is ever logged.
  */

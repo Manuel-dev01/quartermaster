@@ -1,8 +1,8 @@
 # Deploying Quartermaster
 
-This is the runbook for the public demo (gate G4, and Judging and Demo Day, `PLAN.md` §8). It also covers the local `docker compose` stack. Everything here is prepared for the owner to run.
+How to host Quartermaster yourself: the public demo's setup (Railway or Fly for the backend, Vercel for the console) and the local `docker compose` stack.
 
-> **Owner-only steps.** Never run these from an agent session (CLAUDE.md):
+> **Run these yourself, by hand.** Never hand them to an automated agent:
 > - deploying to Fly, Vercel or Railway;
 > - setting platform secrets;
 > - any broadcast from the qm-* keystores (gas top-ups, the sandbox root, going live).
@@ -25,7 +25,7 @@ Contents:
 9. [Rollback](#9-rollback)
 10. [Local stack (`docker compose`)](#10-local-stack)
 11. [Railway (alternative host)](#11-railway)
-12. [Required code changes (owned by other agents)](#12-required-code-changes)
+12. [Required code changes](#12-required-code-changes)
 13. [Known limits and checks before G4](#13-known-limits)
 
 ---
@@ -74,7 +74,7 @@ browser ──► https://<console>.vercel.app                         (Vercel: 
 | **Reown (WalletConnect) project id** | The console's wallet connect, `NEXT_PUBLIC_WC_PROJECT_ID` | https://cloud.reown.com → Create project → copy the **Project ID**. Add your Vercel domain under the project's allowed domains. | No, it's public. |
 | **DeepSeek API key** | The gateway's policy assistant, `DEEPSEEK_API_KEY` (ADR-002) | https://platform.deepseek.com → API keys → Create. Top up a few dollars. | **Yes** |
 | **Cloudflare Turnstile** (optional) | Captcha on `POST /api/sandbox/session` | https://dash.cloudflare.com → Turnstile → Add site (your Vercel domain). The site key goes to the console; the secret key goes to the gateway as `QM_SANDBOX_CAPTCHA_SECRET`, with `QM_SANDBOX_CAPTCHA_VERIFY_URL=https://challenges.cloudflare.com/turnstile/v0/siteverify`. | The secret key is |
-| **qm-* keystores** | Relayer, receipts, guardian, CFO, ops, agents | Already in `.secrets/keystores/` with their `.secrets/<name>.pw` files (`scripts/qm-keys.sh`). Fresh, pre-funded demo accounts (PLAN §8) are made the same way: `cast wallet new` into a keystore. | **Yes** |
+| **qm-* keystores** | Relayer, receipts, guardian, CFO, ops, agents | Already in `.secrets/keystores/` with their `.secrets/<name>.pw` files (`scripts/qm-keys.sh`). Fresh, pre-funded demo accounts are made the same way: `cast wallet new` into a keystore. | **Yes** |
 | **API tokens** (signer, watchtower, gateway admin, receipts admin) | Service-to-service auth | Generated locally (§3.2). Each must be at least 24 characters. | **Yes** |
 | **tQDAY (gas) / tUSD8** | Relayer, guardian and ops gas; treasury and sandbox funds | https://faucet.qday.info (5 tQDAY per 24 h), Discord `/faucet <addr>` (1 tQDAY + 5 tUSD8, once per account) | n/a |
 | **Uptime monitor** (optional) | Judging, 12–15 Dec | Any monitor that can run a command, or an HTTP monitor such as UptimeRobot (free) on `https://<app>.fly.dev/healthz` with keyword `"ok":true` | No |
@@ -124,7 +124,7 @@ Build the vault locally and offline. The CLI decrypts each keystore by path insi
   - ops may call EntryPoint `handleOps` and the escrow's `fund`, `release` and `refund`, with gas ≤ 2M;
   - both are capped at 100 gwei and value 0.
 - **Configuration:** already set in compose, the env templates and `deploy/fly.toml`: `QM_SIGNER_TX_KEYS=guardian:guardian,ops:ops`, plus `QM_SIGNER_POLICIES_FILE=/app/deploy/config/signer-policies.json`, which gives the sandbox issuer `maxRedelegationCap 50000`, 120 per minute and a burst of 20.
-- **Overrides:** to tighten a preset, add a `"tx": {...}` entry for that key in the policies file (format: `services/signer/HANDOFF.md`, `/sign-tx` addendum). That file is in the image, so an override means a rebuild. Alternatively, mount a file and point `QM_SIGNER_POLICIES_FILE` at it.
+- **Overrides:** to tighten a preset, add a `"tx": {...}` entry for that key in the policies file (format: [signer transaction policies](api/signer.md#transaction-policies-sign-tx)). That file is in the image, so an override means a rebuild. Alternatively, mount a file and point `QM_SIGNER_POLICIES_FILE` at it.
 
 ```bash
 export QM_SIGNER_MASTER_PASSWORD_FILE="$PWD/deploy/secrets/signer-master.pw" QM_SIGNER_VAULT_DIR="$PWD/deploy/secrets/vault"
@@ -210,7 +210,7 @@ fly machine restart -a <app>     # the supervisor chowns /data and starts the si
 ```
 
 ### 4.6 Sandbox root (judge sandbox)
-This is signed off-chain by qm-cfo and does not broadcast. Run the gateway's bootstrap locally (`services/gateway/HANDOFF.md`; check its current flags), with:
+This is signed off-chain by qm-cfo and does not broadcast. Run the gateway's bootstrap locally (`services/gateway/scripts/sandbox-bootstrap.ts`; `--help` lists its flags), with:
 - the issuer = the vault's `sandbox` address;
 - the output file = `deploy/secrets/sandbox-root-44005.json`.
 
@@ -276,14 +276,14 @@ fly secrets set -a <app> QM_GATEWAY_LIVE=1 QM_WATCHTOWER_LIVE=1   # overrides [e
      <relayer-address> --value 1ether
    ```
 
-Then append the tx hash and its explorer link (`https://explorer-test.qday.info/tx/<hash>`) to `DEVLOG.md`.
+Then keep the tx hash and its explorer link (`https://explorer-test.qday.info/tx/<hash>`) with your deployment notes.
 
 ## 7. Monitoring
 - `https://<app>.fly.dev/healthz` returns 200 only when every service (the signer included) answers its own `/health`. It returns 503 otherwise, with which one failed. Use it for the uptime monitor.
 - Fly's own check uses `/livez`, so one degraded service never pulls the whole API out of routing.
 - Run `bash scripts/healthcheck.sh --base https://<app>.fly.dev --watch 60` in a terminal during judging. It prints one line per minute and details only on problems.
 - Logs: `fly logs -a <app>`. Each line is JSON with its service prefix. Restarts are logged by `[supervisor] ... "exited; restarting"`.
-- **Breaker on the demo treasury (PLAN §8):** the watchtower trips it automatically after 3 refusals in 10 minutes, once `QM_WATCHTOWER_LIVE=1`. The console's kill switch (`POST /api/kill`, admin token) trips it by hand.
+- **Breaker on the demo treasury:** the watchtower trips it automatically after 3 refusals in 10 minutes, once `QM_WATCHTOWER_LIVE=1`. The console's kill switch (`POST /api/kill`, admin token) trips it by hand.
 
 ## 8. Rotation
 Put the new file in `deploy/secrets/`, then rebuild just that line into `fly.secrets` and `fly secrets import`. Fly restarts the machine. Specifics:
@@ -316,7 +316,7 @@ fly deploy . --config deploy/fly.toml -a <app> --image registry.fly.io/<app>:dep
 **Data:** restore from a snapshot only for real corruption: `fly volumes create qm_data --snapshot-id <id> -a <app> --region <r>`, then destroy the bad volume and restart. What is safe to lose, and what isn't:
 - `indexer-*.sqlite` rebuilds itself from the chain.
 - `receipts-*.sqlite` rebuilds from the indexer. Receipts get re-signed.
-- `facilitator-*.sqlite` is the **settlement idempotency ledger** (EIP-3009 nonces, pending settlements). **Never delete it while settlements are pending.** Reconcile with `authorizationState` and receipts first (CLAUDE.md).
+- `facilitator-*.sqlite` is the **settlement idempotency ledger** (EIP-3009 nonces, pending settlements). **Never delete it while settlements are pending.** Reconcile with `authorizationState` and receipts first.
 - `vault/` can't be recovered without the qm-* keystores. Keep the local `deploy/secrets/vault` copy.
 
 **Console:** Vercel dashboard → Deployments → the previous production deployment → **Promote to Production**. Or `vercel rollback <deployment-url>`.
@@ -385,7 +385,7 @@ This is the same `all` image: the Dockerfile's last stage is the default.
 6. Upload the vault with `railway ssh`, or seed it from a temporary `QM_FILE_*` secret.
 
 ## 12. Required code changes
-These belong to other agents. None of them block `docker compose up` on a fork; the first two matter for G4.
+Code changes the deployment depends on. None of them block `docker compose up` on a fork; the first two matter for G4.
 
 1. **receipts: `/health` on forks.** This was confirmed with `demo-up fork` on 2026-11-21.
    - **What happens:**
@@ -415,11 +415,11 @@ These belong to other agents. None of them block `docker compose up` on a fork; 
 3. **gateway: client IP.** Behind the edge, the visitor's IP is the first `X-Forwarded-For` hop. On Fly that is the client IP, because Fly's proxy sets it, and the edge appends.
 4. **console:** use `NEXT_PUBLIC_GATEWAY_URL`, and keep secrets out of `NEXT_PUBLIC_*`. Remove the starter kit's `RELAYER_PRIVATE_KEY` relay route, or keep it disabled in production. Optional: `output: "standalone"` in `next.config.ts` for a smaller console image.
 5. **signer `POST /sign-tx`: done (no change needed).** Guardian and ops are non-Kernel-owner keys with allowlists (§3.3). `demo-up` generates only `cfo` as a Kernel owner (`QM_DEMO_KERNEL_OWNERS=cfo`).
-6. **vendors / facilitator CORS: done by the lead (no change needed).** Both read `QM_CORS_ORIGINS`, the same variable as the edge. The deploy sets it to the console origin everywhere.
+6. **vendors / facilitator CORS: done (no change needed).** Both read `QM_CORS_ORIGINS`, the same variable as the edge. The deploy sets it to the console origin everywhere.
    - The edge stays authoritative: it overwrites `Access-Control-Allow-Origin` with the allowed origin and drops it for any other origin, so the two layers can't disagree.
    - The edge answers preflights, including the `PAYMENT-SIGNATURE` request header.
    - It exposes `PAYMENT-REQUIRED` and `PAYMENT-RESPONSE`, and accepts headers up to 64 KB.
-   - The facilitator's watchtower reporting is tracked in the signer HANDOFF.
+   - The facilitator's watchtower reporting isn't wired yet.
 
 ## 13. Known limits
 - **Large x402 headers through Fly's proxy.** erc7710 `PAYMENT-SIGNATURE` headers are about 14 KB at 3 links and about 17 KB at 4 (32 KB at the 8-link maximum). The edge allows 64 KB. Fly's proxy limit is not yet measured: **send a 4-link payment through `https://<app>.fly.dev/vendors/...` before G4.**

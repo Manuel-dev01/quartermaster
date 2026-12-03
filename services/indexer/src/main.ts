@@ -1,6 +1,6 @@
 /**
  * Entry point: `node services/indexer/src/main.ts` (Node ≥ 22.18 strips the types natively).
- * Configuration is environment-only; see README.md in this package.
+ * Configuration is environment-only; see src/config.ts.
  */
 import { createApi } from "./api.ts";
 import { loadConfig } from "./config.ts";

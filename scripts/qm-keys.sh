@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Print forge/cast wallet flags for Quartermaster testnet hot keystores (see CLAUDE.md). Never prints secrets.
+# Print forge/cast wallet flags for Quartermaster testnet hot keystores. Never prints secrets.
 # Usage: forge script ... $(bash scripts/qm-keys.sh qm-ops qm-cfo qm-agent-growth)
 #        bash scripts/qm-keys.sh --addr qm-ops        → address only
 # Locally the keystores live in .secrets/keystores/<name> with .secrets/<name>.pw. On the hosted backend,

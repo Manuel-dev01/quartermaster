@@ -1,7 +1,7 @@
 # ADR-001: Delegation layer, bundler path, indexer
 
 - **Status:** Accepted (2026-11-16). §2 is confirmed on the fork and by a real-bundler estimate; one real UserOp on Aevum is still to run (S1).
-- **Evidence:** `spikes/S1-kernel-userop`, `S2-delegation-kernel`, `S3-erc1271-eip3009`, `S5-aevum-counters`, `S6-indexer` (each has a `RESULT.md`).
+- **Evidence:** `spikes/S1-kernel-userop`, `S2-delegation-kernel`, `S3-erc1271-eip3009`, `S5-aevum-counters`, `S6-indexer` (the spike code).
 
 ## 1. Delegation layer
 

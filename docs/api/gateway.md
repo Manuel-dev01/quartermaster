@@ -8,8 +8,7 @@ with code `contract_mismatch` (a bug, never silent drift).
 **Base URL:** `https://backend-production-0fb17e65.up.railway.app/api`
 (locally: `http://127.0.0.1:4500/api`, or `http://localhost:18080/api` behind the edge under `scripts/demo-up.sh`).
 
-Code: [`services/gateway/src/app.ts`](../../services/gateway/src/app.ts). Design notes and every env var:
-[`services/gateway/HANDOFF.md`](../../services/gateway/HANDOFF.md).
+Code: [`services/gateway/src/app.ts`](../../services/gateway/src/app.ts). Every env var: [Configuration](#configuration).
 
 ## Conventions
 - **Amounts** are atomic tUSD8 (6 decimals) as decimal strings: `"10000"` = 0.01 tUSD8.
@@ -122,7 +121,7 @@ parent, looser period). **Nothing is signed**: a human reviews it and signs in t
 ### Background runs (admin to start, public to watch)
 | Route | Body → result |
 |---|---|
-| `POST /api/showcase/run` | → `202 RunStarted {id, eventsUrl}`. Runs the scripted showcase (PLAN §7.1) |
+| `POST /api/showcase/run` | → `202 RunStarted {id, eventsUrl}`. Runs the scripted showcase |
 | `POST /api/redteam/run` | `{cases?: string[]}` → `202 RunStarted` |
 | `GET /api/runs/:id/events` | SSE: unnamed `data: <RunEvent JSON>` events with `id: <seq>`; resume with `Last-Event-ID` or `?after=`; `: ping` comments keep the stream alive |
 
@@ -141,3 +140,49 @@ The console's typed client and hooks validate the same schemas:
 import { Tree, Receipt } from "@quartermaster/api";
 const tree = Tree.parse(await (await fetch(`${GATEWAY}/api/tree`)).json());
 ```
+
+## Configuration
+Tokens are read from `NAME_FILE` (a path) or from plain `NAME`.
+
+| Var | Default | Notes |
+|---|---|---|
+| `QM_GATEWAY_HOST` / `QM_GATEWAY_PORT` (or `PORT`) | 127.0.0.1 / 4500 | use 0.0.0.0 in containers |
+| `QM_RPC_URL`, `QM_RPC_TIMEOUT_MS` | rpc-test.qday.info, 20000 | HTTPS |
+| `QM_DEPLOYMENTS_FILE`, `QM_AGENTS_FILE` | deployments/44005{,.agents}.json | |
+| `QM_TREASURY` | from docs/evidence/g1-44005-a.json | |
+| `QM_FACILITATOR_URL`, `QM_VENDORS_URL` | :8402, :4100 | server-side |
+| `QM_FACILITATOR_PUBLIC_URL`, `QM_VENDORS_PUBLIC_URL` | = server-side | what browsers get in sandbox sessions |
+| `QM_INDEXER_URL`, `QM_RECEIPTS_URL` | unset | the tree's indexer feed; receipts with indexer fallback |
+| `QM_WATCHTOWER_URL`, `QM_WATCHTOWER_TOKEN(_FILE)` | unset | admin token (`source: "*"`) for `/alerts` and the observer |
+| `QM_SIGNER_URL`, `QM_SIGNER_TOKEN(_FILE)` | unset | loopback signer |
+| `QM_GATEWAY_CFO_KEY`, `_GUARDIAN_KEY`, `_OPS_KEY`, `QM_SANDBOX_ISSUER_KEY` | cfo, guardian, ops, sandbox | vault names |
+| `QM_GATEWAY_ADMIN_TOKEN(_FILE)` | unset (admin routes off) | ≥ 24 characters |
+| `QM_GATEWAY_LIVE` | unset | `1` allows broadcasting on 44005 (kills, escrow funding, setup submits, runs) |
+| `QM_GATEWAY_DB`, `QM_APPROVALS_DB` | data/gateway.sqlite, the agents' queue | |
+| `QM_GATEWAY_CORS_ORIGINS` | `*` | comma-separated |
+| `QM_GATEWAY_TRUST_PROXY` | unset | `1` takes the client IP from `x-forwarded-for` (behind a proxy) |
+| `QM_GATEWAY_TREE_CACHE_MS`, `_TREE_HIDE_AFTER_S` | 2000, 86400 | |
+| `QM_GATEWAY_RUN_COOLDOWN_S`, `_RUN_TIMEOUT_S`, `_SHOWCASE_ARGS`, `_REDTEAM_ARGS` | 120, 900, "", "" | |
+| `QM_GATEWAY_ESCROW_GRACE_MS`, `_APPROVE_WAIT_MS` | 5000, 30000 | |
+| `QM_SANDBOX_CAP`, `_TTL_S`, `_DAILY_BUDGET`, `_IP_PER_HOUR`, `_GLOBAL_PER_MIN` | 50000, 1800, 1000000, 5, 20 | atomic tUSD8 |
+| `QM_SANDBOX_ROOT_FILE` | data/sandbox-root.json | written by the bootstrap |
+| `QM_SANDBOX_CAPTCHA_VERIFY_URL`, `QM_SANDBOX_CAPTCHA_SECRET(_FILE)` | unset | optional captcha |
+| `QM_FACILITATOR_DB`, `QM_GATEWAY_OBSERVE_POLL_MS` | unset, 5000 | facilitator ledger observer |
+| `QM_GATEWAY_POLICY_IP_PER_HOUR`, `_SETUP_IP_PER_HOUR`, `_SETUP_GLOBAL_PER_HOUR` | 30, 5, 30 | |
+| `QM_GATEWAY_ADDRESSES_FILE`, `QM_GATEWAY_LABELS` | unset | labels (`name 0xaddr` lines / JSON) |
+| `QM_GATEWAY_CFO_ADDRESS`, `_GUARDIAN_ADDRESS` | unset | /api/org fallback when the signer is down |
+| `DEEPSEEK_API_KEY` | unset | policy assistant (and inherited by the showcase child) |
+| `QM_EXPLORER_TX` | https://explorer-test.qday.info/tx/ | |
+
+### Run
+```bash
+# signer (loopback) with the gateway's keys and tx policies
+QM_SIGNER_MASTER_PASSWORD_FILE=<pw> QM_SIGNER_TOKEN_FILE=<tok> QM_SIGNER_TX_KEYS=guardian:guardian,ops:ops \
+  QM_SIGNER_POLICIES_FILE=<{"sandbox":{"maxRedelegationCap":"50000","ratePerMinute":120,"burst":20}}> pnpm --filter @quartermaster/signer start
+# gateway
+QM_RPC_URL=… QM_FACILITATOR_URL=… QM_VENDORS_URL=… QM_INDEXER_URL=… QM_RECEIPTS_URL=… QM_WATCHTOWER_URL=… QM_WATCHTOWER_TOKEN_FILE=… \
+QM_SIGNER_URL=http://127.0.0.1:7410 QM_SIGNER_TOKEN_FILE=<tok> QM_GATEWAY_ADMIN_TOKEN_FILE=<admin> \
+  pnpm --filter @quartermaster/gateway exec tsx --env-file-if-exists=../../.env src/main.ts
+```
+- **Packaging:** the gateway imports parts of `services/agents` by relative path, so its image needs the whole monorepo. Background runs also need `services/agents`, `services/redteam` and the agents' keystores.
+- **Health:** `/api/health` answers 200 whatever the result.

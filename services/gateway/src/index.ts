@@ -1,4 +1,4 @@
-/** @quartermaster/gateway: the console's one HTTP API (see app.ts for the routes and HANDOFF.md for the env). */
+/** @quartermaster/gateway: the console's one HTTP API (see app.ts for the routes and docs/api/gateway.md for the env). */
 export const PACKAGE = "@quartermaster/gateway" as const;
 export * from "./app";
 export * from "./build";

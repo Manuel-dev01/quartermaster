@@ -174,7 +174,7 @@ flowchart LR
 ```
 
 The console (Next.js on Vercel) talks only to the gateway. The signer listens on loopback and is the only process
-that decrypts agent keys; the LLM process never sees one ([CLAUDE.md security rules](CLAUDE.md)).
+that decrypts agent keys; the LLM process never sees one ([threat model](THREAT_MODEL.md)).
 
 ### A delegated payment, step by step
 ```mermaid
@@ -364,12 +364,12 @@ if (paid.ok) console.log(paid.tx); else console.log(paid.stage, paid.reason);   
 ## 8. Integration notes
 
 Each note says what we used, what we found and where the code is. The raw findings are in
-[`docs/AEVUM_REFERENCE.md`](docs/AEVUM_REFERENCE.md) and the spike results in [`spikes/`](spikes/README.md).
+[`docs/AEVUM_REFERENCE.md`](docs/AEVUM_REFERENCE.md) and the feasibility spikes in [`spikes/`](spikes/).
 
 ### Kernel v3.1 (ERC-7579 smart account)
 - The treasury is a Kernel v3.1 account with an ECDSA root validator, created straight from the live factory. The
   meta-factory (`0xd703…42d5`) isn't deployed on Aevum, so the ZeroDev SDK needs `useMetaFactory: false`
-  ([S1](spikes/S1-kernel-userop/RESULT.md)).
+  ([S1](spikes/S1-kernel-userop/)).
 - The stock MetaMask `DelegationManager` **can't be installed as a Kernel executor** (no `onInstall` / `isModuleType`).
   [`KernelDelegationManager`](contracts/src/delegation/KernelDelegationManager.sol) adds four stateless no-op hooks;
   redemption logic is inherited unchanged ([ADR-001](docs/adr/ADR-001-delegation-layer.md), S2).
@@ -380,17 +380,16 @@ Each note says what we used, what we found and where the code is. The raw findin
 ### EntryPoint v0.7 and QDay's bundler
 - QDay's bundler is Rundler at `https://bundler.qday.info` (`bundler.qday.io` is NXDOMAIN). It estimates correctly
   but, on our tests, **rejects UserOps with factory initCode** ("op code validation error") and **accepts but never
-  bundles** UserOps from a deployed Kernel (userOpHash `0xedb6cfbc…595e`) ([S1](spikes/S1-kernel-userop/RESULT.md)).
+  bundles** UserOps from a deployed Kernel (userOpHash `0xedb6cfbc…595e`) ([S1](spikes/S1-kernel-userop/)).
 - **Workaround in production:** treasury UserOps (install executor, revoke, approvals, breaker resets, the setup
   wizard) are relayed by our own EOA calling `EntryPoint.handleOps` directly, with explicit gas.
 - `eth_estimateGas` **under-sizes `handleOps`** and the tx reverts `AA95 out of gas`; the outer gas must cover
-  verification + call + preVerification gas plus overhead ([S5](spikes/S5-aevum-counters/RESULT.md)).
+  verification + call + preVerification gas plus overhead ([S5](spikes/S5-aevum-counters/)).
 - Aevum is a legacy-tx chain: pay one flat price (`maxFeePerGas == maxPriorityFeePerGas` ≥ `eth_gasPrice`).
-- Drafted bug reports for QDay: [`docs/ecosystem/qday-issues.md`](docs/ecosystem/qday-issues.md).
 
 ### tUSD8 (Circle FiatToken v2.2)
 - The bytes-signature overloads of `transferWithAuthorization` / `receiveWithAuthorization` accept **ERC-1271**
-  signatures, so a Kernel treasury can sign gasless transfers ([S3](spikes/S3-erc1271-eip3009/RESULT.md)).
+  signatures, so a Kernel treasury can sign gasless transfers ([S3](spikes/S3-erc1271-eip3009/)).
 - `EngagementEscrow` pulls a hired agent's fee with `receiveWithAuthorization` signed by the treasury. The EIP-3009
   nonce **is** `engagementId(terms)`, so the CFO's single signature commits to payee, amount, deadline, validator,
   threshold and job hash, and can be used once.
@@ -418,7 +417,7 @@ Each note says what we used, what we found and where the code is. The raw findin
 ### ERC-8004 (Identity, Reputation, Validation)
 - Not deployed on Aevum before us. We deployed the `erc-8004-contracts` registries (`b9e466c`, Shanghai, UUPS proxies
   via `HardhatMinimalUUPS`) and registered five agents with `agentWallet` proofs (EIP-712 for vendors, Kernel ERC-1271
-  for the treasury) ([S4](spikes/S4-erc8004/RESULT.md), [handoff](contracts/HANDOFF-erc8004.md)).
+  for the treasury) ([S4](spikes/S4-erc8004/)).
 - `getSummary` is O(feedback), too heavy per payment, so
   [`VerifiedPayeeRegistry`](contracts/src/payees/VerifiedPayeeRegistry.sol) caches a 0–100 score from curated
   reviewers that anyone can refresh; the enforcer checks `getAgentWallet == payee` plus that cache in O(1).
@@ -429,7 +428,7 @@ Each note says what we used, what we found and where the code is. The raw findin
 - Receipts move signed → submitted → sequenced → virtual → **verified** using the `zkevm_*` RPCs. Measured on Aevum:
   ~30 min to virtual and ~77–80 min to ZK-verified ([G2](docs/evidence/G2-44005.md)).
 - `zkevm_estimateCounters` crashes ("method handler crashed"), so counter limits can't be pre-checked; we measured
-  gas instead ([S5](spikes/S5-aevum-counters/RESULT.md)) and keep chains ≤ 8 links (a 4-link payment is ~885k gas).
+  gas instead ([S5](spikes/S5-aevum-counters/)) and keep chains ≤ 8 links (a 4-link payment is ~885k gas).
 - No WebSocket: the indexer polls `eth_getLogs` in ≤ 1,000-block chunks (head lag p95 4.2 s on Aevum).
 
 ## 9. Assumptions and limitations
@@ -476,8 +475,8 @@ Secrets are always passed as **file paths** (`*_FILE`, keystore + password file)
 | `DEEPSEEK_API_KEY` | agents, gateway policy assistant | LLM key (in `.env` locally, a platform secret when hosted) |
 | `NEXT_PUBLIC_GATEWAY_URL`, `NEXT_PUBLIC_WC_PROJECT_ID`, `NEXT_PUBLIC_REPO_URL`, `QM_PROXY_ALLOW` | console | Gateway origin, WalletConnect id, repo link, x402 proxy allowlist |
 
-Per-service tables: [facilitator](docs/api/facilitator.md#configuration), [gateway](services/gateway/HANDOFF.md#env-vars),
-[MCP](docs/api/mcp.md#configuration), [signer](services/signer/HANDOFF.md).
+Per-service tables: [facilitator](docs/api/facilitator.md#configuration), [gateway](docs/api/gateway.md#configuration),
+[MCP](docs/api/mcp.md#configuration), [signer](docs/api/signer.md#run).
 
 ## 11. Repository layout and tech
 
@@ -493,7 +492,7 @@ packages/aevum/     Starter-kit helpers: chain config, ABIs, getLogsChunked
 services/           facilitator, vendors, gateway, signer, watchtower, indexer, receipts, agents, redteam
 apps/console/       Next.js 16 console (landing, Try it, Story, Console, Lab, Directory)
 deploy/             Dockerfile, compose, supervisor + edge proxy, Railway/Fly/Vercel config
-spikes/             S1–S7 feasibility spikes, one RESULT.md each
+spikes/             S1–S7 feasibility spikes (code)
 docs/               this documentation (index: docs/README.md)
 tools/              check-shanghai.mjs (the kit's opcode checker, hardened)
 ```
@@ -528,9 +527,9 @@ Live gates on Aevum: [G1](docs/evidence/G1-44005.md) (grant → redelegate → p
 
 | When | What |
 |---|---|
-| Before judging | Publish `@quartermaster/sdk`, `@quartermaster/x402-aevum` and `@quartermaster/mcp` to npm ([plan](docs/ecosystem/npm-publish-plan.md)); announce the public facilitator and registries to Aevum builders ([draft](docs/ecosystem/discord-announcement.md)); file the bundler and RPC findings with QDay ([drafts](docs/ecosystem/qday-issues.md)) |
+| Before judging | Publish `@quartermaster/sdk`, `@quartermaster/x402-aevum` and `@quartermaster/mcp` to npm; announce the public facilitator and registries to Aevum builders; file the bundler and RPC findings with QDay |
 | Next | A `createSessionKey()` shim matching QDay's planned SDK API; facilitator `/verify` refusals → watchtower; a SQLite delivery store for merchants; a KMS signer adapter; x402 `batch-settlement` and `auth-capture` |
-| With QDay's roadmap | Use QDay's bundler and stablecoin paymaster when they land (treasury UserOps paid in tUSD8); "Q-Seal": co-sign root grants with a hash-based PQ signature (WOTS+ verify measured at 379k gas on Aevum, [S5](spikes/S5-aevum-counters/RESULT.md)), then QDay's ML-DSA-65 hybrid precompile in Phase 2 |
+| With QDay's roadmap | Use QDay's bundler and stablecoin paymaster when they land (treasury UserOps paid in tUSD8); "Q-Seal": co-sign root grants with a hash-based PQ signature (WOTS+ verify measured at 379k gas on Aevum, [S5](spikes/S5-aevum-counters/)), then QDay's ML-DSA-65 hybrid precompile in Phase 2 |
 | Mainnet | An audit; redeploy at the same CREATE2 addresses; native-stablecoin support; a hosted control plane (free up to 3 agents; Team $49/month + $5 per active agent) with a capped 10 bps facilitator fee |
 
 ## 14. Licenses

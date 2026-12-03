@@ -1,5 +1,5 @@
 # Spike S5: gas and zkEVM-counter acceptance on real Aevum (3-link redemption, keccak loop, WOTS+ verify).
-# Local: forge test -vv   Fork dry run + Aevum run: see RESULT.md
+# Local: forge test -vv   Fork dry run + Aevum run: scripts/s5.sh
 #
 [profile.default]
 src = "src"

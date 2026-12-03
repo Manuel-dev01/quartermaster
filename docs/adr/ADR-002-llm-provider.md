@@ -1,6 +1,6 @@
 # ADR-002: Agent LLM provider is DeepSeek
 
-- **Status:** Accepted, 2026-11-19 (owner's decision; supersedes the Claude/Anthropic agent stack in PLAN.md §3 and §7.3 item 9).
+- **Status:** Accepted, 2026-11-19 (owner's decision; supersedes the original Claude/Anthropic agent stack).
 - **Context:** the owner chose DeepSeek and supplied `DEEPSEEK_API_KEY`. Docs read 2026-11-19 (changelog 2026-11-13):
   OpenAI-compatible Chat Completions at `https://api.deepseek.com` (beta features at `/beta`), models
   `deepseek-v4-pro` (V4-Pro-0813) and `deepseek-flash` (V4.1-Flash-1017), 1M context, thinking on by default with

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Records the demo video's screen takes from the hosted console, one MP4 per section of docs/demo/VIDEO_SCRIPT.md.
+ * Records the demo video's screen takes from the hosted console, one MP4 per section of the demo video script.
  * Headless Chrome over the DevTools protocol (no npm dependencies; Node 22). The page is 1536×864 CSS px at 1.25×, so
  * every frame is 1920×1080 and text reads like a 125% browser zoom. A drawn cursor follows eased mouse moves, clicks
  * show a ripple, scrolls are eased, and frames come from Page.startScreencast with their own timestamps, so the MP4s
@@ -11,7 +11,7 @@
  *        "Run it live" on /story: real DeepSeek calls and about 0.07 tUSD8 of testnet spend)
  *
  * Each clip writes <name>.mp4 and <name>.json (markers: seconds into the clip where each action starts), which the
- * edit notes (docs/demo/EDIT.md) use for cut points.
+ * edit notes use for cut points.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

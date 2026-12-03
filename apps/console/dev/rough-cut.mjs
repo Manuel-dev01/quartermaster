@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cuts the takes from record-video.mjs into a silent rough cut that follows docs/demo/VIDEO_SCRIPT.md, plus burn-free
+ * Cuts the takes from record-video.mjs into a silent rough cut that follows the demo video script, plus burn-free
  * captions (SRT) of the narration timed to it, and the 60-second teaser. Narration and music go on top in the editor.
  *
  *   FFMPEG=<ffmpeg with libx264> node dev/rough-cut.mjs [videoDir=../../tmp/video]

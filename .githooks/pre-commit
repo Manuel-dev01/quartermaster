@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Secret scan on every commit (CLAUDE.md: gitleaks must pass). Enabled by `pnpm install` (core.hooksPath).
+# Secret scan on every commit (gitleaks must pass). Enabled by `pnpm install` (core.hooksPath).
 if ! command -v gitleaks >/dev/null 2>&1; then
   echo "pre-commit: gitleaks isn't installed, so the secret scan can't run and the commit is blocked." >&2
   echo "Install it (Windows: winget install gitleaks.gitleaks · macOS: brew install gitleaks) and commit again." >&2

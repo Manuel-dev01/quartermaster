@@ -1,4 +1,4 @@
-# Order (CLAUDE.md / MASTER_PROMPT): secret scan → forge build → Shanghai opcode check → forge test → typecheck.
+# Order: secret scan → forge build → Shanghai opcode check → forge test → typecheck.
 # Adapted from the Aevum Starter Kit's CI (MIT, PQA Labs).
 name: CI
 
