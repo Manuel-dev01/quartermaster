@@ -13,6 +13,11 @@ const TREASURY = "0xC19314F353a846E5E3332c69B596CC7731295A68";
 const RELAYER = "0x1dD58Fb4531b58DC4C84b7bEB2F4F693eEBF5ACD";
 const GUARDIAN = "0xb1489730875fB2B2830187cB2e679561885580F1";
 const OPS = "0xdaDB5BC359DCBE591Bb7bB64831625f97fD272D0";
+const SHOWCASE_AGENTS = {
+  growth: "0x50e77d69C43c874423367f6F32a8C69923259825",
+  research: "0x3Ab772Fb4c81a80dB24631155d06372b6E5faCAF",
+  translator: "0x486a10005F478851214e26518079D958193e7B49",
+};
 
 const results = [];
 const add = (level, what, detail) => results.push({ level, what, detail });
@@ -84,6 +89,14 @@ await check("ops gas", async () => {
   const v = eth(await rpc("eth_getBalance", [OPS, "latest"]));
   add(tier(v, 0.002, 0.01), "ops gas", `${v.toFixed(4)} tQDAY (setup wizard, escrow, UserOps)`);
 });
+// The live showcase ("Run it live") refuses to start if any agent key it sends from has under 0.001 tQDAY
+// (services/agents/src/showcase/setup.ts); the guardian doubles as the validator and is checked above.
+for (const [role, addr] of Object.entries(SHOWCASE_AGENTS)) {
+  await check(`${role} gas`, async () => {
+    const v = eth(await rpc("eth_getBalance", [addr, "latest"]));
+    add(tier(v, 0.001, 0.004), `${role} gas`, `${v.toFixed(5)} tQDAY (the ${role} agent sends transactions in "Run it live"; it won't start under 0.001)`);
+  });
+}
 await check("treasury tUSD8", async () => {
   const v = await tusd(TREASURY);
   add(tier(v, 0.15, 0.5), "treasury tUSD8", `${v.toFixed(4)} tUSD8 (sandbox sessions and showcase runs draw on it)`);

@@ -80,6 +80,7 @@ The preflight thresholds (FAIL / WARN):
 | **Treasury tUSD8** `0xC193…5A68` | FAIL below 0.15, WARN below 0.5 | `cast send 0x4565…3483 "transfer(address,uint256)" 0xC19314F353a846E5E3332c69B596CC7731295A68 <atomic> --legacy --gas-price 1gwei --rpc-url https://rpc-test.qday.info --keystore .secrets/keystores/qm-ops --password-file .secrets/qm-ops.pw` (qm-ops holds about 3.75 tUSD8; `<atomic>` = tUSD8 × 10⁶) |
 | **Sandbox lifetime cap** (the issuer's root grant: 1 tUSD8 total, 0.5 per day) | FAIL below 0.1 left, WARN below 0.3 | Sign a new issuer grant (`pnpm --filter @quartermaster/gateway sandbox:bootstrap`, CFO key), update `QM_FILE_SANDBOX_ROOT_JSON_B64` on Railway, then redeploy |
 | **Guardian gas** / **ops gas** | 0.001 / 0.002 tQDAY | Send a little tQDAY from qm-ops or the faucet |
+| **Agent gas** (growth `0x50e7…9825`, research `0x3Ab7…aCAF`, translator `0x486a…7B49`) | FAIL below 0.001 tQDAY (**Run it live** refuses to start), WARN below 0.004 | `cast send <agent> --value 0.01ether --legacy --gas-price 1gwei --rpc-url https://rpc-test.qday.info --keystore .secrets/keystores/qm-ops --password-file .secrets/qm-ops.pw`. Research spends the most (it sends the reverted attack every run). Found on 3 Dec, when research ran dry after the rehearsals. The qm-ops keystore (`0xa476…aBD7`, not the signer's ops key) held only 0.0053 tQDAY after that top-up, so claim the faucet straight to the agent address next time |
 | **Frozen branches** | none on screen | After a format-B run, Growth stays frozen (by design). That's fine, but reset it from the tree with the admin token if it would confuse the story |
 
 ## 6. Rehearsal log
@@ -93,6 +94,8 @@ The target is 5 clean runs of the chosen format, each within 3:30–4:30.
 | 3 | 2–3 Dec | B, judge path (**Run it live** on the hosted /story, public; after a backend restart (fresh public counters)) | 73 s | READY | Nothing: 13/13 beats, every check passed, 7 tx links, no page errors | n/a |
 | 4 | 2–3 Dec | B, judge path (**Run it live** on the hosted /story, public; public slot 2) | 61 s | READY | Nothing: 13/13 beats, every check passed, 7 tx links, no page errors | n/a |
 | 5 | 2–3 Dec | B, judge path (**Run it live** on the hosted /story, public; after another restart) | 55 s | READY | Nothing: 13/13 beats, every check passed, 7 tx links, no page errors | n/a |
+
+| 6 | 3 Dec | B, judge path (**Run it live**, recorded for the video) | 84 s | READY (after the agent-gas top-up) | The first two tries failed at the showcase's preflight: the research key was below 0.001 tQDAY. Topped up all three agent keys; the preflight now checks them | Yes |
 
 **On-stage fallback checked (3 Dec):** the cap-used-up answer showed the token box, the admin token typed into it started the run, and it passed in 52 s.
 

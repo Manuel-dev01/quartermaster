@@ -2,6 +2,34 @@
 
 Newest entry first. For each entry: done, tx hashes (with explorer links), decisions, blockers, next.
 
+## 2026-12-03 (later): video screen takes recorded; agent gas found low
+- **Done:**
+  - `apps/console/dev/record-video.mjs`: headless Chrome over CDP drives the hosted site at 1920×1080 (1536×864 at 1.25×). It draws a cursor with eased moves and a click ripple, eases the scrolls, and encodes screencast frames with their own timestamps (real time, H.264).
+  - 16 takes, one per script section plus B-roll: the console overview, the tree, the policy assistant (a real DeepSeek draft) and alerts.
+  - `dev/rough-cut.mjs` cuts them to the script: rough cut 4:45, teaser 1:00, both with timed `.srt` captions.
+  - `docs/demo/EDIT.md`: the edit sheet (shot list with in and out points, narration, captions, callouts, export).
+  - VIDEO_SCRIPT.md now uses the real Try-it timing and the final soak numbers.
+- **Live on camera:**
+  - A Try-it sandbox payment: budget in 4 s, settled 7 s after the click ([0xb98a9bc6…](https://explorer-test.qday.info/tx/0xb98a9bc65269c03e1b500a8908d06ce277894fdd316a60f2c3a180afdba421f8)).
+  - The three break-it attempts, all refused.
+- **Found:** **Run it live** failed twice in 6 s, at the showcase's own preflight.
+  - Cause: the research agent key `0x3Ab7…aCAF` had 0.00096 tQDAY, under the 0.001 floor. It sends the reverted attack on every run, and the rehearsals drained it.
+  - Growth (0.0019) and translator (0.0025) are also low.
+  - Nothing was spent.
+  - The preflight now checks the three agent keys (FAIL below 0.001, WARN below 0.004), and DEMO_DAY.md's funding table has the top-up command.
+- **Gas top-up from qm-ops** (owner-approved):
+  - research 0.01 tQDAY: [0x64acf77c…](https://explorer-test.qday.info/tx/0x64acf77ce687e1219d6f2b1465657b505ea4d859450eb30e795fdd641c342b35)
+  - growth 0.01: [0x3d569e3a…](https://explorer-test.qday.info/tx/0x3d569e3a756718ea62cc3b3580df5b76ed38d593751265b300649872ca764f8e)
+  - translator 0.005: [0xa6da436a…](https://explorer-test.qday.info/tx/0xa6da436a370d428c873f3a997157b795fa730148afda7a8a889edacba567655b)
+  - The preflight then reported READY with all three agent keys OK.
+- **Live run re-recorded (take 17):** PASS in 84 s, 13/13 beats.
+  - Reverted attack: [0x41f805b8…](https://explorer-test.qday.info/tx/0x41f805b8ba05616cbcb347ffe0c400b53204a095f89071c0adc952e18bd692f3)
+  - Watchtower trip: [0x766d7a99…](https://explorer-test.qday.info/tx/0x766d7a99c4e7e535e443e323775f64058bdbfb37f7d09fda55220e935251f71e)
+  - Freeze Growth: [0x4d7a3389…](https://explorer-test.qday.info/tx/0x4d7a3389631cb7e68388a43bd66536b458fd99cca1d0610b7480f5bbbaf5610e)
+  - Validator score 95: [0x2e2e1f79…](https://explorer-test.qday.info/tx/0x2e2e1f79b6611609cbc8572c632772cb95871aefe1fd247514cded1f3180867d)
+  - Fee released: [0x9f215004…](https://explorer-test.qday.info/tx/0x9f215004552f091b10cad79b5f777794464ac58de9ca64eceb3bbec03f2df179)
+- **Next:** the owner records the voice-over over the rough cut and does the final edit, then publishes (RECORDING.md §4).
+
 ## 2026-12-03: a judge's walk through the README, from a fresh public clone
 - **Method:** fresh `git clone` of the public repo into a deep Windows folder; then every README path as written: try it live (curl), the Docker stack (`demo-up.sh fork --console`, then Try it in a browser), and Develop (submodules, install, both contract builds, contract tests, typecheck, tests, fork).
 - **Found and fixed:**

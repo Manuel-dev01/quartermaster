@@ -8,7 +8,9 @@ The spine of the video is the **Story** page in its default "recorded" mode: it 
 showcase of 2026-11-20 (165.8 s, 10 transactions, every check passed) beat by beat, so takes are repeatable and cost
 nothing. The **Try it** beat is live, because it's the strongest proof that anyone can use this today.
 
-Before recording, run through [RECORDING.md](RECORDING.md) (browser setup, tabs to open, a health check).
+Before recording, run through [RECORDING.md](RECORDING.md) (browser setup, tabs to open, a health check). The screen takes
+are already recorded (3 Dec, `apps/console/dev/record-video.mjs`); [EDIT.md](EDIT.md) maps each line to its take and has
+the rough cut, captions and callouts.
 
 ## Tabs to open, in order
 
@@ -88,12 +90,12 @@ Show Tab 4 for two seconds.
 Click **Try it**, pick MarketData, pay. Keep talking while it settles (about 10 seconds).
 
 > You don't have to trust our recording. On the site, a visitor gets a thirty-minute sandbox budget with no wallet and
-> no gas, and pays a verified vendor on Aevum in under fifteen seconds. Try the attack buttons too; they fail the same
-> way.
+> no gas, and pays a verified vendor on Aevum. This one settled seven seconds after the click. Try the attack buttons
+> too; they fail the same way.
 
 ### 4:00–4:15 · Proof and scale (Tab 7, Receipts; point at the finality chips)
 > Every receipt shows its lineage and its finality, from sequenced to ZK-verified on Ethereum. We also ran a soak of
-> over a thousand real micro-payments on Aevum through this exact path.
+> 1,050 real micro-payments on Aevum through this exact path, unattended for 26 hours.
 
 ### 4:15–4:30 · Why QDay, and the ask (Tab 8, Developers; then back to Tab 1)
 > One-second blocks, Kernel smart accounts, ERC-1271 tUSD8 and ZK finality make this possible on Aevum today. Our
@@ -126,4 +128,5 @@ Cut from the same takes. No more than 6 shots.
 | Validator score 95, fee released | showcase steps 39–40 ([0xeb877ab8…](https://explorer-test.qday.info/tx/0xeb877ab86c29dd7c25d27ce1ba26e0ec400f13f60274b58fb8b97a71c526efd7)) |
 | 7 of 7 red-team cases blocked on Aevum | [redteam-44005.md](../evidence/redteam-44005.md) |
 | Sandbox payment in under 15 s | [G4-44005.md](../evidence/G4-44005.md) (14.4 s landing → settled) |
-| Over 1,000 soak payments | [soak-44005.md](../evidence/soak-44005.md) (filled in when the soak finishes) |
+| 1,050 soak payments over 26 hours | [soak-44005.md](../evidence/soak-44005.md) |
+| Try-it payment settled 7 s after the click (3 Dec take) | `tmp/video/09-tryit.json` markers: pay 16.5 s → settled 23.5 s |
