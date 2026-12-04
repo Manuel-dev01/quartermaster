@@ -16,6 +16,7 @@ payment until its CDK batch is ZK-verified.
 | | |
 |---|---|
 | **Try it (no wallet, no gas)** | https://quartermaster-console.vercel.app → **Try it** |
+| **Demo video (4:21)** | https://youtu.be/xtsk5oKlQFc |
 | Public x402 facilitator (Aevum, `eip155:44005`) | https://backend-production-0fb17e65.up.railway.app/facilitator/supported |
 | Demo vendors (x402 paywalls) | https://backend-production-0fb17e65.up.railway.app/vendors/ |
 | Gateway API | https://backend-production-0fb17e65.up.railway.app/api/health · [reference](docs/api/gateway.md) |
