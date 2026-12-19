@@ -10,18 +10,23 @@ payment until its CDK batch is ZK-verified.
 
 *Budgets flow down. Revocation cascades. Every payment traces back to a human.*
 
+> **The hosted demo is retired (December 2026).** Quartermaster was built for QDay's Aevum Builder Challenge #1, and
+> the hosted backend (facilitator, vendors, gateway) has been shut down since the challenge ended, so the website's
+> Try it, Run it live and console no longer work. The contracts are still deployed on Aevum testnet, and every
+> transaction in the [evidence pack](docs/EVIDENCE.md) can still be checked on the explorer. To see it working, watch
+> the [demo video](https://youtu.be/xtsk5oKlQFc) or run the whole stack locally with the
+> [quickstart](#2-90-second-quickstart).
+
 > Based on Aevum Starter Kit (MIT, PQA Labs): https://github.com/qday-io/aevum-starter-kit (commit `b3ee8af`).
 > The kit's original README is kept at [`docs/STARTER_KIT_README.md`](docs/STARTER_KIT_README.md).
 
 | | |
 |---|---|
-| **Try it (no wallet, no gas)** | https://quartermaster-console.vercel.app → **Try it** |
 | **Demo video (4:21)** | https://youtu.be/xtsk5oKlQFc |
-| Public x402 facilitator (Aevum, `eip155:44005`) | https://backend-production-0fb17e65.up.railway.app/facilitator/supported |
-| Demo vendors (x402 paywalls) | https://backend-production-0fb17e65.up.railway.app/vendors/ |
-| Gateway API | https://backend-production-0fb17e65.up.railway.app/api/health · [reference](docs/api/gateway.md) |
-| Stack health | https://backend-production-0fb17e65.up.railway.app/healthz |
+| **Run it locally** | [90-second quickstart](#2-90-second-quickstart) (Docker, Aevum fork) |
 | Evidence pack (addresses, tx hashes, tests) | [`docs/EVIDENCE.md`](docs/EVIDENCE.md) |
+| Gateway API reference | [`docs/api/gateway.md`](docs/api/gateway.md) |
+| Hosted demo (retired) | ~~https://quartermaster-console.vercel.app~~, ~~backend-production-0fb17e65.up.railway.app~~ |
 | All docs | [`docs/README.md`](docs/README.md) |
 
 ---
@@ -72,19 +77,21 @@ payment in **14.4 s**. An unattended 26-hour soak settled **1,050 micro-payments
 
 ## 2. 90-second quickstart
 
-### Try it live (nothing to install)
-1. Open https://quartermaster-console.vercel.app and press **Try it**. Your browser makes a throwaway key and the
-   gateway issues it a sandbox budget: **0.05 tUSD8 for 30 minutes**, redelegated from a treasury grant.
-2. Pay MarketData 0.01 tUSD8. The browser signs an x402 `erc7710` payment; our facilitator's relayer pays the gas. You
-   get an explorer link in about 7 seconds. ([G4 evidence](docs/evidence/G4-44005.md): landing → settled in 14.4 s.)
-3. Try to break it: pay the unverified ShadyData, overspend the cap, replay the payment. Each one is refused by the
-   real stack with a plain-language reason.
-4. Open **Console** for the live budget tree, receipts with finality chips, approvals, alerts and the red-team panel.
+### What Try it does
+The hosted Try it is retired; the [local stack](#run-the-whole-stack-locally-docker) below serves the same flow at
+http://localhost:13000. While it was live, a first-time visitor went from the landing page to a settled payment on
+Aevum in 14.4 s ([G4 evidence](docs/evidence/G4-44005.md)):
+1. Press **Try it**. Your browser makes a throwaway key and the gateway issues it a sandbox budget: **0.05 tUSD8 for
+   30 minutes**, redelegated from a treasury grant.
+2. Pay MarketData 0.01 tUSD8. The browser signs an x402 `erc7710` payment; the facilitator's relayer pays the gas.
+3. Try to break it: pay the unverified ShadyData, overspend the cap, replay the payment. Each one is refused with a
+   plain-language reason.
+4. Open **Console** for the budget tree, receipts with finality chips, approvals, alerts and the red-team panel.
 
-Or poke the facilitator directly:
+With the local stack running, poke the facilitator directly:
 ```bash
-curl -s https://backend-production-0fb17e65.up.railway.app/facilitator/supported
-curl -si https://backend-production-0fb17e65.up.railway.app/vendors/marketdata/report | head -1   # HTTP/1.1 402 Payment Required
+curl -s http://localhost:18080/facilitator/supported
+curl -si http://localhost:18080/vendors/marketdata/report | head -1   # HTTP/1.1 402 Payment Required
 ```
 
 ### Get the code
@@ -109,8 +116,8 @@ bash scripts/demo-up.sh down fork --wipe
   impersonation), and that key signs the sandbox's root grant. Nothing touches the testnet.
 - **The fork's admin token** (kill switches, approvals, live runs) is in `deploy/.run/fork/gateway-admin-token`.
 - **AI features:** for the policy assistant, put `DEEPSEEK_API_KEY=…` in `deploy/.run/fork/gateway.env` and rerun.
-  The live agent showcase signs with the project's testnet keys, so run it on the hosted demo (**Run it live** on
-  `/story`).
+  The live agent showcase (**Run it live** on `/story`) signs with the project's testnet keys, so it ran only on the
+  hosted demo, which is retired; the demo video shows a real run, and `/story` still replays a recorded one.
 - **"An earlier fork stack left a signer vault":** start clean with `bash scripts/demo-up.sh down fork --wipe`.
 - **Finality:** on a fork, receipts stay at "sequenced" because anvil has no `zkevm_*` methods. That's expected
   ([DEPLOY §12](docs/DEPLOY.md#12-required-code-changes)); the health check reports it as a warning.
